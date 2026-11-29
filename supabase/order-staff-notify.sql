@@ -31,6 +31,7 @@ create or replace function public.html_esc(p text)
 returns text
 language sql
 immutable
+set search_path = ''
 as $fn$
   select replace(replace(replace(replace(replace(coalesce(p, ''),
     '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&#39;')
@@ -40,6 +41,7 @@ create or replace function public.money_mx(p numeric)
 returns text
 language sql
 immutable
+set search_path = ''
 as $fn$
   select '$' || btrim(to_char(coalesce(p, 0), 'FM999,999,990.00'))
 $fn$;

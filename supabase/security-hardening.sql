@@ -176,3 +176,7 @@ begin
   end loop;
 end;
 $$;
+
+-- 11. Ayudantes puros (solo funciones de pg_catalog): search_path fijo vacío
+alter function public.html_esc(text) set search_path = '';
+alter function public.money_mx(numeric) set search_path = '';
