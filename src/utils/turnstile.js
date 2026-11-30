@@ -7,7 +7,7 @@ const load = () => loading ??= new Promise((resolve, reject) => {
   const s = document.createElement('script')
   s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
   s.async = true
-  s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile')))
+  s.onload = () => { if (window.turnstile) return resolve(window.turnstile); loading = null; reject(new Error('turnstile')) }
   s.onerror = () => { loading = null; reject(new Error('turnstile')) }
   document.head.append(s)
 })
@@ -28,5 +28,6 @@ export function mountTurnstile(el) {
     token: () => token,
     failed: () => failed,
     reset() { token = ''; if (id !== undefined) window.turnstile.reset(id) },
+    remove() { if (id !== undefined) window.turnstile.remove(id); id = undefined },
   }
 }

@@ -36,7 +36,8 @@ Deno.serve(async (req) => {
   try {
     const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
-      body: new URLSearchParams({ secret, response: token, remoteip: ip }),
+      body: new URLSearchParams({ secret, response: token, ...(ip ? { remoteip: ip } : {}) }),
+      signal: AbortSignal.timeout(5000),
     })
     verdict = await r.json()
   } catch {
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
 
   // place_order cuenta la IP del cliente (request_ip acepta x-gl-client-ip solo con service role).
   const db = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), {
-    global: { headers: { 'x-gl-client-ip': ip } },
+    global: { headers: { 'x-gl-client-ip': ip || 'unknown' } },
   })
   const { error } = await db.rpc('place_order', order)
   if (error) return json(rpcError(error), 400)

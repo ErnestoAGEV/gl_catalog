@@ -775,6 +775,7 @@ export function pageCheckout(state) {
         ship.seq++
         unsubPromo()
         io.disconnect()
+        turnstile.remove()
       }
     },
   }
