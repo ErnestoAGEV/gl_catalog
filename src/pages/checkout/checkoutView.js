@@ -203,6 +203,9 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
               <div id="ship-block" class="mt-2" aria-live="polite"></div>
             </section>
 
+            <!-- Verificacion anti-bots (Turnstile) -->
+            <div id="turnstile-box" class="mt-4"></div>
+
             <!-- Form error -->
             <div id="form-error" role="alert" class="hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600 mt-4"></div>
 

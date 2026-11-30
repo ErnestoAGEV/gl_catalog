@@ -10,6 +10,9 @@ export const BRAND = {
 // Formato internacional sin '+' (ej: 5255XXXXXXXX). Reemplazar por el número real.
 export const STORE_WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '523121018263'
 
+// Clave pública de Cloudflare Turnstile (la secreta vive solo como secreto de la Edge Function).
+export const TURNSTILE_SITE_KEY = '0x4AAAAAAGaVXgGJXPjW0tQo'
+
 export const STORAGE_KEYS = {
   products: 'gl_products',
   cart: 'gl_cart',

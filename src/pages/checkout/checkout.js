@@ -1,6 +1,7 @@
 import { getProductById, getState, cartTotal, getCoupon, getDiscountAmount, applyCoupon, removeCoupon, saveOrder, clearCart, addToCart, quoteShipping, refreshPromotions, refreshProducts, subscribe } from '../../store/index.js'
 import { isValidWhatsapp } from '../../utils/phone.js'
 import { BRAND } from '../../utils/config.js'
+import { mountTurnstile } from '../../utils/turnstile.js'
 import { buildOrderMessage, openWhatsAppWithMessage } from '../../utils/whatsapp.js'
 import { on, qs } from '../../utils/dom.js'
 import { formatMoney } from '../../utils/format.js'
@@ -194,6 +195,7 @@ export function pageCheckout(state) {
       const form = qs(root, '#checkout-form')
       const addressWrap = qs(root, '#address-wrap')
       const errorBox = qs(root, '#form-error')
+      const turnstile = mountTurnstile(qs(root, '#turnstile-box'))
       const couponContent = root.querySelector('#coupon-content')
       const discountRow = root.querySelector('#discount-row')
       const discountCode = root.querySelector('#discount-code')
@@ -666,10 +668,14 @@ export function pageCheckout(state) {
           })),
         }
 
+        if (turnstile.failed()) return setError('No pudimos cargar la verificación de seguridad. Revisa tu conexión, recarga la página e intenta de nuevo.')
+        if (!turnstile.token()) return setError('Completa la verificación de seguridad antes de enviar tu pedido.')
+
         setSubmitting(true)
-        
-        saveOrder(orderData).then(({ error }) => {
+
+        saveOrder(orderData, turnstile.token()).then(({ error }) => {
           if (error) {
+            turnstile.reset() // el token es de un solo uso
             // place_order devuelve mensajes en claro (carrito vacio, limite de
             // pedidos, producto no disponible); si no, un texto generico.
             const usedCoupon = getCoupon()
@@ -748,6 +754,7 @@ export function pageCheckout(state) {
           // El cupon de bienvenida ya se uso: no debe quedar puesto para el siguiente pedido
           removeCoupon(true)
         }).catch(err => {
+          turnstile.reset()
           setError('Ocurrió un error inesperado al conectar con el servidor.')
           setSubmitting(false)
         })

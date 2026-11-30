@@ -22,12 +22,13 @@ const hashes = bootScripts.map((s) => sha(s.body))
 
 const CSP = [
   "default-src 'self'",
-  // Turnstile (Tarea 12): sumar https://challenges.cloudflare.com a script-src y frame-src cuando haya llaves.
-  `script-src 'self' ${hashes.join(' ')}`,
+  // Turnstile pide solo script-src y frame-src (developers.cloudflare.com/turnstile/reference/content-security-policy)
+  `script-src 'self' ${hashes.join(' ')} https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline'", // cientos de style=; no ejecuta codigo
   "font-src 'self' data:",
   "img-src 'self' data: blob: https:", // https: se queda hasta la Tarea 11 (fotos de productos en hosts ajenos)
   "connect-src 'self' https://bcnfbrhcubpysqpyhbvf.supabase.co wss://bcnfbrhcubpysqpyhbvf.supabase.co",
+  'frame-src https://challenges.cloudflare.com',
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'self'",

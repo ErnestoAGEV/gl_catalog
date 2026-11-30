@@ -8,9 +8,10 @@ import { toRpcArgs } from '../utils/manualOrder.js'
  * `products` y revalida el cupon antes de insertar. Aca solo se dice QUE se
  * quiere comprar. Ver supabase/place-order.sql
  */
-export async function saveOrder({ name, whatsapp, email, paymentMethod, deliveryMethod, address, items, couponCode, expectedTotal, shippingQuoteId, shippingTier, addressParts }) {
+export async function saveOrder({ name, whatsapp, email, paymentMethod, deliveryMethod, address, items, couponCode, expectedTotal, shippingQuoteId, shippingTier, addressParts }, token) {
   if (!supabase) return { error: { message: 'No hay conexión a la base de datos', details: null, hint: null } }
-  const { error } = await supabase.rpc('place_order', {
+  // Pasa por la Edge Function place-order, que verifica Turnstile antes de llamar a place_order
+  const order = {
     p_customer_name: name,
     p_customer_whatsapp: whatsapp,
     p_payment_method: paymentMethod,
@@ -24,9 +25,12 @@ export async function saveOrder({ name, whatsapp, email, paymentMethod, delivery
     p_shipping_quote_id: shippingQuoteId || null,
     p_shipping_tier: shippingQuoteId ? shippingTier : null,
     p_address_parts: addressParts || null,
-  })
-  // hint 'whatsapp': tope de pedidos alcanzado, el checkout ofrece pedir por WhatsApp
-  return { error: error ? { message: error.message, details: error.details, hint: error.hint } : null }
+  }
+  const { error } = await supabase.functions.invoke('place-order', { body: { token, order } })
+  if (!error) return { error: null }
+  // La función responde { error: { message, details, hint } } (hint 'whatsapp': tope de pedidos, el checkout ofrece WhatsApp)
+  const e = await error.context?.json?.().then((j) => j?.error).catch(() => null)
+  return { error: { message: e?.message || 'No se pudo registrar tu pedido. Intenta de nuevo por favor.', details: e?.details ?? null, hint: e?.hint ?? null } }
 }
 
 // Pedido capturado por el admin (WhatsApp). La base valida precios y cupon (el admin no esta limitado por stock); ver supabase/manual-orders.sql
