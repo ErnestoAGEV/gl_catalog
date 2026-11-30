@@ -136,7 +136,7 @@ export function pageAdminNewOrder() {
         const color = p.colors?.[0] || ''
         const same = form.items.find(i => String(i.productId) === String(p.id) && i.size === size && i.color === color)
         if (same) same.qty = Math.min(MAX_QTY, same.qty + 1)
-        else form.items.push({ productId: p.id, size, color, qty: 1, snap: { name: p.name, price: p.price, sizes: p.sizes, colors: p.colors } })
+        else form.items.push({ productId: p.id, size, color, qty: 1, snap: { name: p.name, price: p.price, sizes: p.sizes, colors: p.colors, images: p.images?.slice(0, 1) } })
         $('#no-search').value = ''
         renderResults(); renderItems(); itemsChanged()
         $('#no-search').focus()

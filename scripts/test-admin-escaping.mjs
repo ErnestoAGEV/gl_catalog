@@ -48,6 +48,11 @@ for (const html of [resultsHtml([evil], true), itemsHtml([{ productId: 1, size: 
   assert.ok(!/<img|<b>|<s>/.test(html), `Nuevo pedido sin escapar: ${html}`)
 }
 
+// Miniatura: la URL va escapada; sin foto, cuadro neutro y nada de <img>
+const withImg = resultsHtml([{ ...evil, name: 'ok', images: ['https://x.test/a.jpg" onerror="alert(1)'] }], true)
+assert.ok(withImg.includes('loading="lazy"') && !withImg.includes('" onerror="'), `Miniatura sin escapar: ${withImg}`)
+assert.ok(!resultsHtml([{ id: 2, name: 'ok', price: 1 }], true).includes('<img'), 'Sin foto no debe haber <img>')
+
 // El toast pinta con textContent: un ${message} en su plantilla lo reabriria.
 assert.ok(!readFileSync('src/utils/toast.js', 'utf8').includes('${message}'), 'toast.js interpola message en HTML')
 

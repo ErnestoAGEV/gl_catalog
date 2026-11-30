@@ -5,10 +5,15 @@ import { formatMoney } from '../../utils/format.js'
 const esc = (v) => escapeHtml(String(v ?? ''))
 export const MAX_QTY = 50
 
+// Miniatura de la primera foto; sin foto, un cuadro neutro del mismo tamaño. alt vacío: el nombre va al lado.
+const thumb = (p) => p?.images?.[0]
+  ? `<img src="${esc(p.images[0])}" alt="" loading="lazy" class="w-10 h-10 rounded-lg object-cover bg-line shrink-0" />`
+  : '<span class="w-10 h-10 rounded-lg bg-line shrink-0" aria-hidden="true"></span>'
+
 export function resultsHtml(list, hasTerm) {
   if (!hasTerm) return ''
   if (!list.length) return '<li class="text-[13px] text-muted">Sin resultados.</li>'
-  return list.map(p => `<li><button type="button" data-add="${esc(p.id)}" class="w-full flex items-center justify-between gap-3 text-left px-3 h-10 rounded-xl2 bg-canvas hover:bg-line/60 text-[13.5px]"><span class="truncate text-ink">${esc(p.name)}${p.brand ? ` <span class="text-faint">· ${esc(p.brand)}</span>` : ''}</span><span class="tnum text-muted shrink-0">${formatMoney(p.price)}</span></button></li>`).join('')
+  return list.map(p => `<li><button type="button" data-add="${esc(p.id)}" class="w-full flex items-center gap-3 text-left px-3 py-1 min-h-12 rounded-xl2 bg-canvas hover:bg-line/60 text-[13.5px]">${thumb(p)}<span class="truncate text-ink flex-1">${esc(p.name)}${p.brand ? ` <span class="text-faint">· ${esc(p.brand)}</span>` : ''}</span><span class="tnum text-muted shrink-0">${formatMoney(p.price)}</span></button></li>`).join('')
 }
 
 const selectHtml = (label, key, idx, opts, value) => opts?.length
@@ -19,7 +24,7 @@ export function itemsHtml(items, lookup) {
   return items.map((it, i) => {
     const p = lookup(it.productId)
     return `<div class="flex flex-wrap items-end gap-3 py-3 border-t border-line first:border-t-0">
-      <div class="flex-1 min-w-[160px]"><p class="text-[13.5px] font-semibold text-ink">${esc(p?.name || 'Producto')}</p><p class="text-[12px] text-muted tnum">${formatMoney(p?.price || 0)} c/u · precio de la tienda</p></div>
+      <div class="flex-1 min-w-[160px] flex items-center gap-3">${thumb(p)}<div><p class="text-[13.5px] font-semibold text-ink">${esc(p?.name || 'Producto')}</p><p class="text-[12px] text-muted tnum">${formatMoney(p?.price || 0)} c/u · precio de la tienda</p></div></div>
       ${selectHtml('Talla', 'size', i, p?.sizes, it.size)}
       ${selectHtml('Color', 'color', i, p?.colors, it.color)}
       <label class="text-[11px] text-faint block">Cant.<input data-key="qty" data-idx="${i}" type="number" min="1" max="${MAX_QTY}" step="1" value="${esc(it.qty)}" class="adm-fld tnum mt-0.5 py-2 w-20" /></label>
