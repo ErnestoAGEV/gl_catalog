@@ -138,9 +138,11 @@ begin
   assert has_function_privilege('anon', 'public.newsletter_confirm(uuid)', 'execute'), 'anon no ejecuta newsletter_confirm';
   assert has_function_privilege('anon', 'public.newsletter_unsubscribe(uuid)', 'execute'), 'anon no ejecuta newsletter_unsubscribe';
   assert has_function_privilege('anon', 'public.free_shipping_min()', 'execute'), 'anon no ejecuta free_shipping_min';
-  -- Tarea 12 no hecha: place_order sigue abierta a anon
-  assert has_function_privilege('anon', 'public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb)', 'execute'),
-    'anon no ejecuta place_order';
+  -- Tarea 12: el checkout pasa por la Edge Function place-order (service_role)
+  assert not has_function_privilege('anon', 'public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb)', 'execute'),
+    'anon ejecuta place_order';
+  assert has_function_privilege('service_role', 'public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb)', 'execute'),
+    'service_role no ejecuta place_order';
   assert has_function_privilege('authenticated',
     'public.admin_place_order(text, text, text, text, text, jsonb, text, text, uuid, text, jsonb, numeric, boolean, text)', 'execute'),
     'authenticated no ejecuta admin_place_order';

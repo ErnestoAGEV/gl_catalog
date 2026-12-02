@@ -129,9 +129,9 @@ begin
   update public.products set stock = null where id = v_p.id;
 
   -- Pedido web: canal web y 1 aviso al equipo
-  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- como la Edge Function place-order
   v0 := (select coalesce(max(id), 0) from net.http_request_queue);
-  execute 'set local role anon';
+  execute 'set local role service_role';
   select * into v_o from public.place_order('ZZ Prueba check', '3120000067', 'Transferencia', 'Recoger en tienda', null, v_items);
   execute 'reset role';
   assert v_o.channel = 'web', format('pedido web con canal %s', v_o.channel);

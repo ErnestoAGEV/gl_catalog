@@ -78,13 +78,17 @@ begin
   v_items3 := jsonb_build_array(jsonb_build_object('productId', v_p3.id,
                 'size', coalesce(to_jsonb(v_p3.sizes)->>0, ''), 'color', coalesce(to_jsonb(v_p3.colors)->>0, ''), 'qty', 1));
 
-  -- ── Pedido valido, como anon (igual que por PostgREST) ──
-  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  perform set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', true);
-  execute 'set local role anon';
+  -- ── Pedido valido, como la Edge Function place-order (service_role + IP del cliente) ──
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform set_config('request.headers', '{"x-gl-client-ip":"203.0.113.7"}', true);
+  execute 'set local role service_role';
   select * into v_order from public.place_order('ZZ Prueba check', '3120000001', 'Transferencia', 'Recoger en tienda',
                                                  null, v_items1 || v_items3);
   execute 'reset role';
+  -- El resto de los casos (como dueño de la función) con claims de visitante, como antes
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  assert (select count(*) from public.rate_events where bucket = 'order_ip' and key = public.ip_key('203.0.113.7')) = 1,
+    'la IP de x-gl-client-ip no se conto';
   assert v_order.status = 'pendientedepago', format('pedido valido: status %s', v_order.status);
   assert v_order.payment_method = 'Transferencia' and v_order.delivery_method = 'Recoger en tienda', 'pedido valido: metodos';
 
@@ -232,8 +236,10 @@ begin
   assert to_regprocedure('public.coupon_first_purchase_ok(text,text,text)') is null, 'sigue coupon_first_purchase_ok';
   select count(*) into v_n from pg_proc where proname = 'place_order' and pronamespace = 'public'::regnamespace;
   assert v_n = 1, format('%s versiones de place_order', v_n);
-  assert has_function_privilege('anon', 'public.place_order(text,text,text,text,text,jsonb,text,text,numeric,uuid,text,jsonb)', 'execute'),
-    'anon no ejecuta place_order';
+  assert not has_function_privilege('anon', 'public.place_order(text,text,text,text,text,jsonb,text,text,numeric,uuid,text,jsonb)', 'execute'),
+    'anon ejecuta place_order (debe entrar por la Edge Function)';
+  assert has_function_privilege('service_role', 'public.place_order(text,text,text,text,text,jsonb,text,text,numeric,uuid,text,jsonb)', 'execute'),
+    'service_role no ejecuta place_order';
   assert has_function_privilege('authenticated', 'public.place_order(text,text,text,text,text,jsonb,text,text,numeric,uuid,text,jsonb)', 'execute'),
     'authenticated no ejecuta place_order';
   assert (select prosecdef from pg_proc where oid = 'public.place_order(text,text,text,text,text,jsonb,text,text,numeric,uuid,text,jsonb)'::regprocedure),

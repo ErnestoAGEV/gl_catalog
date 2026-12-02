@@ -34,12 +34,12 @@ begin
   v_items := jsonb_build_array(jsonb_build_object('productId', v_p1.id,
                'size', coalesce(to_jsonb(v_p1.sizes)->>0, ''), 'color', coalesce(to_jsonb(v_p1.colors)->>0, ''), 'qty', 1));
 
-  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  perform set_config('request.headers', jsonb_build_object('cf-connecting-ip', v_ip)::text, true);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- como la Edge Function place-order
+  perform set_config('request.headers', jsonb_build_object('x-gl-client-ip', v_ip)::text, true);
 
   -- 1o: aviso normal
   v0 := (select coalesce(max(id), 0) from net.http_request_queue);
-  execute 'set local role anon';
+  execute 'set local role service_role';
   select * into v_order from public.place_order('ZZ Prueba check', '3120000051', 'Transferencia', 'Recoger en tienda', null, v_items);
   execute 'reset role';
   select count(*) into v_n from net.http_request_queue where id > v0;
@@ -49,7 +49,7 @@ begin
 
   -- 2o: tope lleno, sale la alerta de pausa
   v0 := (select coalesce(max(id), 0) from net.http_request_queue);
-  execute 'set local role anon';
+  execute 'set local role service_role';
   select * into v_order from public.place_order('ZZ Prueba check', '3120000052', 'Transferencia', 'Recoger en tienda', null, v_items);
   execute 'reset role';
   select count(*) into v_n from net.http_request_queue where id > v0;
@@ -59,7 +59,7 @@ begin
 
   -- 3o: ni aviso ni alerta (una alerta por hora)
   v0 := (select coalesce(max(id), 0) from net.http_request_queue);
-  execute 'set local role anon';
+  execute 'set local role service_role';
   select * into v_order from public.place_order('ZZ Prueba check', '3120000053', 'Transferencia', 'Recoger en tienda', null, v_items);
   execute 'reset role';
   select count(*) into v_n from net.http_request_queue where id > v0;
@@ -74,8 +74,8 @@ begin
 
   -- Si el tope falla (limite sin configurar), el pedido entra igual
   delete from public.security_limits where name = 'staff_mail';
-  perform set_config('request.headers', jsonb_build_object('cf-connecting-ip', v_ip)::text, true);
-  execute 'set local role anon';
+  perform set_config('request.headers', jsonb_build_object('x-gl-client-ip', v_ip)::text, true);
+  execute 'set local role service_role';
   select * into v_order from public.place_order('ZZ Prueba check', '3120000054', 'Transferencia', 'Recoger en tienda', null, v_items);
   execute 'reset role';
   assert v_order.id is not null, 'el pedido no entro cuando fallo el tope';

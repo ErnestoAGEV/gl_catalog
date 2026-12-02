@@ -151,7 +151,11 @@ revoke execute on function
   public.phone_key(text)
 from public, anon, authenticated;
 
--- 9. place_order: la Tarea 12 (Turnstile) no se hizo; anon la sigue ejecutando.
+-- 9. place_order: desde la Tarea 12 el checkout entra por la Edge Function
+--    place-order (Turnstile + service_role). Aplicado el 2026-12-01, 24 h
+--    después de publicar el captcha (migración revoke_place_order_anon).
+revoke execute on function public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb)
+from public, anon;
 
 -- 10. Toda función SECURITY DEFINER de public con pg_temp al final del
 --     search_path (sin él, un objeto temporal podría tapar uno de public).

@@ -415,10 +415,11 @@ begin
 end;
 $$;
 
--- Solo se ejecuta desde el sitio; nadie mas hereda el permiso. Desde la Fase 0
+-- Solo la Edge Function place-order (service_role, tras el captcha) y los
+-- usuarios con sesion; anon ya no (Tarea 12). Nadie mas hereda el permiso. Desde la Fase 0
 -- las funciones nuevas nacen sin EXECUTE: el grant va explicito.
 revoke all on function public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb) from public;
-grant execute on function public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb) to anon, authenticated, service_role;
+grant execute on function public.place_order(text, text, text, text, text, jsonb, text, text, numeric, uuid, text, jsonb) to authenticated, service_role;
 
 -- Se cierra la puerta vieja: ya no se puede insertar un pedido a mano.
 drop policy if exists "orders_public_insert" on public.orders;
