@@ -1265,10 +1265,13 @@ Estas rutas son transaccionales o privadas, no informativas:
 writeFileSync(join(DIST, 'llms.txt'), llms)
 // shortId -> ruta actual: la lee middleware.js para mandar con 308 las urls
 // viejas (slug renombrado, uuid completo) en vez de caer en el shell noindex.
-writeFileSync(
-  join(DIST, 'producto-paths.json'),
-  JSON.stringify(Object.fromEntries(products.map((p) => [String(p.id).replace(/-/g, '').slice(0, 8), productPath(p)])))
-)
+const productPaths = {}
+for (const p of products) {
+  const shortId = String(p.id).replace(/-/g, '').slice(0, 8)
+  if (productPaths[shortId]) throw new Error(`[prerender] shortId repetido ${shortId}: ${productPaths[shortId]} y ${productPath(p)}`)
+  productPaths[shortId] = productPath(p)
+}
+writeFileSync(join(DIST, 'producto-paths.json'), JSON.stringify(productPaths))
 console.log(`[llms.txt] ${categories.length} categorias, ${stores.length} sucursales`)
 
 console.log(

@@ -10,25 +10,33 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Misma regla que findProductByPath (src/utils/productCopy.js): uuid completo o
 // texto despues del ultimo guion.
 export function resolveProductRedirect(pathname, search, paths) {
-  const segment = pathname.slice('/producto/'.length)
-  const shortId = UUID.test(segment) ? segment.replace(/-/g, '').slice(0, 8) : segment.split('-').pop()
+  const segment = pathname.slice('/producto/'.length).replace(/\/$/, '')
+  if (segment.includes('/')) return null
+  const shortId = (UUID.test(segment) ? segment.replace(/-/g, '').slice(0, 8) : segment.split('-').pop()).toLowerCase()
   const target = Object.hasOwn(paths || {}, shortId) ? paths[shortId] : null
   // Solo rutas internas de producto; nunca un host externo
   if (typeof target !== 'string' || !target.startsWith('/producto/') || target === pathname) return null
   return target + search
 }
 
+// Una sola descarga por instancia; si falla se reintenta en la siguiente peticion
+let pathsPromise
+const loadPaths = (url) =>
+  (pathsPromise ??= fetch(new URL('/producto-paths.json', url), { signal: AbortSignal.timeout(1500) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .catch((e) => {
+      pathsPromise = undefined
+      throw e
+    }))
+
 export default async function middleware(request) {
   const url = new URL(request.url)
+  let location
   try {
-    const res = await fetch(new URL('/producto-paths.json', url))
-    if (res.ok) {
-      const location = resolveProductRedirect(url.pathname, url.search, await res.json())
-      if (location) return new Response(null, { status: 308, headers: { Location: location } })
-    }
+    location = resolveProductRedirect(url.pathname, url.search, await loadPaths(url))
   } catch {
-    // sin mapa: la peticion sigue su camino normal
+    return // sin mapa: la peticion sigue su camino normal
   }
-  // Equivale a next() de @vercel/functions
-  return new Response(null, { headers: { 'x-middleware-next': '1' } })
+  // no-store: si el producto se renombra antes de que termine el rebuild, un 308 cacheado quedaria al reves
+  if (location) return new Response(null, { status: 308, headers: { Location: location, 'Cache-Control': 'no-store' } })
 }
