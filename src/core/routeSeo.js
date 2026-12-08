@@ -156,7 +156,7 @@ export function getSeoForRoute(path, basePath, state) {
 
   const infoSeo = {
     '/sucursales': {
-      title: 'Tiendas de ropa para hombre en Colima y Villa de Álvarez | G&L',
+      title: 'Tiendas de ropa para hombre en Colima | G&L Boutique',
       description: 'Visítanos en el Centro de Colima o en Villa de Álvarez; ambas sucursales tienen el mismo surtido. Direcciones, horarios y cómo llegar.',
     },
     '/sucursales/colima-centro': {
