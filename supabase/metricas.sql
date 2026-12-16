@@ -26,7 +26,9 @@ revoke all on public.checkout_funnel from anon, authenticated;
 
 insert into public.security_limits (name, max_hits, win) values
   ('view_ip',   120, interval '10 minutes'),
-  ('funnel_ip',  60, interval '10 minutes')
+  ('funnel_ip',  60, interval '10 minutes'),
+  ('view_global',   5000, interval '1 hour'),
+  ('funnel_global', 2000, interval '1 hour')
 on conflict (name) do nothing;
 
 alter table public.categories add column if not exists image_url text;
@@ -43,6 +45,7 @@ begin
   -- El admin viendo productos no cuenta (cubre la carrera de sesion en carga directa)
   if public.is_admin() then return; end if;
   if not public.rate_check('view_ip', public.request_ip()) then return; end if;
+  if not public.rate_check('view_global', '*') then return; end if;
   if not exists (select 1 from public.products where id = p_product_id) then return; end if;
 
   insert into public.product_views (product_id, day, count)
@@ -82,7 +85,10 @@ set search_path = public, pg_temp
 as $$
 begin
   if p_session is null then return; end if;
+  if p_step is null or p_step not in ('cart_view','checkout_step1','checkout_step2','checkout_step3','order_sent') then return; end if;
+  if p_delivery is not null and p_delivery not in ('envio','recoger') then return; end if;
   if not public.rate_check('funnel_ip', public.request_ip()) then return; end if;
+  if not public.rate_check('funnel_global', '*') then return; end if;
 
   insert into public.checkout_funnel (session_id, step, delivery)
   values (p_session, p_step, p_delivery)
