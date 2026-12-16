@@ -78,7 +78,7 @@ Medición: **tabla propia en Supabase** en vez de una herramienta de analítica 
 - Tres pantallas dentro de `/checkout` con barra de progreso y "Paso N de 3":
   1. **Tus datos:** nombre y WhatsApp.
   2. **¿Cómo lo recibes?:** envío a domicilio ("precio según tu código postal") o recoger en tienda (gratis, sucursales **Centro · Villa de Álvarez**), y cómo pagas (transferencia / pago al recoger) con las mismas reglas de hoy.
-  3. **Dirección:** solo si eligió envío; con recoger en tienda se salta y el paso 2 termina en el envío del pedido. Incluye correo opcional, CP, calle, número, colonia, ciudad, estado, referencias. **Aquí aparece la cotización real** y la elección Estándar/Express del cotizador actual (necesita CP, estado y ciudad). Resumen (desplegable "N piezas · $total") disponible en el último paso.
+  3. **Dirección:** solo si eligió envío; con recoger en tienda se salta y el paso 2 termina en el envío del pedido. Incluye correo (obligatorio con envío, como hoy), CP, calle, número, colonia, ciudad, estado, referencias. **Aquí aparece la cotización real** y la elección Estándar/Express del cotizador actual (necesita CP, estado y ciudad). Resumen (desplegable "N piezas · $total") disponible en el último paso.
 - Botón fijo abajo: "Siguiente" en pasos intermedios, **"Enviar pedido por WhatsApp"** (verde) en el último.
 - **Errores (corrección de noviembre):** cada campo valida al salir de él y muestra su mensaje debajo; "Siguiente"/"Enviar" nunca se apagan sin razón: si falta algo, encima del botón dice **"Falta: …"** con los campos y lleva el foco al primero.
 - **Primer campo arriba (corrección de noviembre):** sin título gigante; el primer campo queda en la primera pantalla.
