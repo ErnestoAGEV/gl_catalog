@@ -120,6 +120,7 @@ export function pageCatalog(initialState) {
               <h1 id="hero-h1" class="font-display font-extrabold text-[30px] md:text-[44px] lg:text-[56px] leading-none tracking-[-0.035em] text-balance">${heroH1}</h1>
               <span id="resultCountHero" class="md:hidden shrink-0 font-mono text-[11px] tracking-[0.18em] uppercase tabular-nums text-ink/60" aria-live="polite">${publicProducts.length} piezas</span>
             </div>
+            <div id="search-pill" class="lg:hidden ${getSearchQuery() ? 'inline-flex' : 'hidden'} items-center gap-1 self-start rounded-full bg-fog pl-3 text-[13px] text-ink/80"><span id="search-pill-text" class="truncate max-w-[60vw]">Buscando: \u00AB${escapeHtml(getSearchQuery() || '')}\u00BB</span><button type="button" id="search-pill-clear" aria-label="Quitar b\u00FAsqueda" class="flex items-center justify-center w-11 h-11 rounded-full text-ink"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
             <p id="hero-desc" class="text-[13px] md:text-[14px] text-ink/65 max-w-[440px] leading-relaxed md:text-right line-clamp-2">${heroDesc}</p>
           </div>
         </div>
@@ -198,7 +199,7 @@ export function pageCatalog(initialState) {
               <span class="md:hidden">Filtros</span>
               <span id="filters-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] rounded-full bg-brand text-paper text-[11px] font-bold flex items-center justify-center px-1"></span>
             </button>
-            <div class="relative order-1 md:order-2 flex-1 min-w-[120px] md:flex-none md:w-[240px] md:shrink-0" id="search-container">
+            <div class="relative order-1 md:order-2 flex-1 min-w-[120px] md:flex-none md:w-[240px] md:shrink-0 max-lg:hidden" id="search-container">
               <div class="flex items-center w-full h-[44px] md:h-10 rounded-full border border-ink/10 focus-within:border-ink/50 bg-fog/50 px-3 md:px-4 gap-2">
                 <svg class="w-3.5 h-3.5 md:w-4 md:h-4 text-ink/60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <input type="search" id="catalog-search" class="flex-1 bg-transparent focus:outline-none text-[16px] md:text-[13px] font-mono min-w-0" autocomplete="off" placeholder="Buscar..." value="${escapeHtml(getSearchQuery() || '')}" aria-label="Buscar productos" />
@@ -784,6 +785,15 @@ export function pageCatalog(initialState) {
         const count = allFilteredProducts.length
         const searchQuery = getSearchQuery()
 
+        // Pastilla de busqueda (celular): sigue a la consulta, venga de donde venga
+        const pill = root.querySelector('#search-pill')
+        if (pill) {
+          pill.classList.toggle('hidden', !searchQuery)
+          pill.classList.toggle('inline-flex', !!searchQuery)
+          const pt = pill.querySelector('#search-pill-text')
+          if (pt) pt.textContent = `Buscando: \u00AB${searchQuery}\u00BB`
+        }
+
         // Result count
         const resultEl = root.querySelector('#resultCount')
         const resultElMobile = root.querySelector('#resultCountMobile')
@@ -1060,6 +1070,11 @@ export function pageCatalog(initialState) {
       on(root, 'input', '#filter-controls-mobile input', (ev, el) => {
         clearTimeout(priceTimer)
         priceTimer = setTimeout(() => applyControl(el), 250)
+      })
+
+      on(root, 'click', '#search-pill-clear', () => {
+        clearSearch()
+        renderGrid({ resetPage: true })
       })
 
       // ── Search (live filter) ──
