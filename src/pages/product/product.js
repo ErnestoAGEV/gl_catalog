@@ -308,14 +308,14 @@ export function pageProduct(initialState) {
                     </button>
                   </div>
                   ${images.length > 1 ? `
-                  <button id="pdp-prev" class="stage-btn absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center z-10" aria-label="Imagen anterior">
+                  <button id="pdp-prev" class="stage-btn max-md:hidden absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center z-10" aria-label="Imagen anterior">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                   </button>
-                  <button id="pdp-next" class="stage-btn absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center z-10" aria-label="Imagen siguiente">
+                  <button id="pdp-next" class="stage-btn max-md:hidden absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center z-10" aria-label="Imagen siguiente">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                   </button>
                   ` : ''}
-                  <button type="button" id="pdp-open-viewer" class="stage-chip md:hidden absolute left-4 top-4 z-10 h-11 px-4 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase"><span aria-hidden="true">⤢</span> Ver en grande</button>
+                  <button type="button" id="pdp-open-viewer" class="stage-btn md:hidden absolute left-4 top-4 z-10 w-11 h-11 rounded-full flex items-center justify-center text-[18px] leading-none" aria-label="Ver en grande"><span aria-hidden="true">⤢</span></button>
                   ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
                   <div class="absolute left-4 bottom-4 right-4 flex items-end justify-between text-paper z-10">
                     <span class="max-md:hidden font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
@@ -828,8 +828,20 @@ export function pageProduct(initialState) {
           document.body.classList.toggle('pdp-sticky-on', on)
         }
         if (addBtn) {
-          stickyIo = new IntersectionObserver(([e]) => show(!e.isIntersecting))
+          // Solo con el boton principal fuera de pantalla y la foto ya casi pasada:
+          // al cargar, la barra taparia la parte baja de la foto
+          let addOut = false, stageOut = false
+          const sync = () => show(addOut && stageOut)
+          stickyIo = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+              if (e.target === addBtn) addOut = !e.isIntersecting
+              else stageOut = e.intersectionRatio < 0.5
+            })
+            sync()
+          }, { threshold: [0, 0.5, 1] })
           stickyIo.observe(addBtn)
+          const stageEl = root.querySelector('#pdp-stage')
+          if (stageEl) stickyIo.observe(stageEl); else stageOut = true
         } else show(true)
         stickyBtn?.addEventListener('click', () => {
           if (canAdd()) return handleAdd()
