@@ -1,11 +1,9 @@
 import { BRAND } from '../../utils/config.js'
-import { productPath } from '../../utils/productCopy.js'
 import { getState, subscribeNewsletter, isSubscribedNewsletter, getMostViewedProducts } from '../../store/index.js'
 import { on, qs } from '../../utils/dom.js'
 import { navigate } from '../../core/router.js'
 import { bestSellerRow, homeSkeletonCard } from './homeCards.js'
-import { sanitizeEmail, escapeHtml } from '../../utils/sanitize.js'
-import { formatMoney } from '../../utils/format.js'
+import { sanitizeEmail } from '../../utils/sanitize.js'
 import { stores, reviews } from './homeData.js'
 import { resolveHomeContent } from './homeContent.js'
 import { region, heroLeftHtml, heroRightHtml, categoriesHtml, statsHtml, manifestoHtml, slideCountHtml, reviewsHtml } from './homeSections.js'
@@ -17,7 +15,6 @@ export function pageHome() {
   const state = getState()
   const isSubscribed = isSubscribedNewsletter()
   const bestSellers = getMostViewedProducts(6)
-  const topProduct = getMostViewedProducts(1)[0]
   const publicProducts = state.products.filter(p => p.badge !== 'Borrador')
   // Lo editable desde admin → Contenido; sin filas, los defaults de homeData.js.
   const { heroSlides, categoryTiles, stats, manifesto } = resolveHomeContent(state.siteContent, { marqueeDefault: '', optimize: import.meta.env.PROD })
@@ -26,18 +23,6 @@ export function pageHome() {
   function countByType(type) {
     return publicProducts.filter(p => p.type === type).length
   }
-
-  // "Más vendido" card (inline, goes next to ticker)
-  const topProductCard = topProduct ? `
-    <a href="${productPath(topProduct)}" class="hidden lg:flex items-center gap-4 bg-paper border border-ink/10 shadow-lg rounded-lg px-4 py-3 hover:shadow-xl hover:-translate-y-0.5 transition-[transform,box-shadow] duration-200 ease-out cursor-pointer">
-      <div class="flex items-center gap-2">
-        <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
-        <span class="font-mono text-[10px] tracking-[0.22em] uppercase text-ink/60">Más vendido</span>
-      </div>
-      <p class="font-heading font-bold text-[15px] text-ink leading-tight">${escapeHtml(topProduct.name)}</p>
-      <span class="font-mono text-[13px] text-ink/70 shrink-0">${formatMoney(topProduct.price)}</span>
-    </a>
-  ` : ''
 
   // Best sellers list
   const bestSellersHtml = bestSellers.length > 0
@@ -116,7 +101,6 @@ export function pageHome() {
             </div>
             <span class="font-mono text-[13px] tabular-nums text-ink/60">${region('hero-count', slideCountHtml(heroSlides.length))}</span>
           </div>
-          ${topProductCard}
           <div class="flex items-center gap-2 shrink-0">
             <button id="hero-prev" aria-label="Slide anterior" class="press w-11 h-11 rounded-full border border-ink/15 flex items-center justify-center text-ink hover:bg-ink hover:text-paper transition-colors">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
@@ -157,12 +141,12 @@ export function pageHome() {
         <!-- Ambient bg text -->
         <div class="absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
           <div class="marquee-track whitespace-nowrap opacity-[0.04]">
-            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS PEDIDO · 2026 &nbsp;&nbsp;</span>
-            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS PEDIDO · 2026 &nbsp;&nbsp;</span>
+            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS VISTO · 2026 &nbsp;&nbsp;</span>
+            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS VISTO · 2026 &nbsp;&nbsp;</span>
           </div>
           <div class="marquee-track-rev whitespace-nowrap opacity-[0.04] mt-[-40px]">
-            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS PEDIDO · 2026 &nbsp;&nbsp;</span>
-            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS PEDIDO · 2026 &nbsp;&nbsp;</span>
+            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS VISTO · 2026 &nbsp;&nbsp;</span>
+            <span class="font-heading font-[800] text-[180px] leading-none">FAVORITOS · LO MÁS VISTO · 2026 &nbsp;&nbsp;</span>
           </div>
         </div>
 
@@ -173,7 +157,7 @@ export function pageHome() {
               <h2 class="font-heading font-[800] text-[clamp(56px,8vw,128px)] max-md:text-[clamp(44px,14.4vw,56px)] leading-[0.88] tracking-[-0.045em]">Los <span class="text-brand italic">favoritos</span>.</h2>
             </div>
             <div class="md:col-span-5 md:text-right">
-              <p class="text-[15px] text-ink/60 leading-relaxed">Los productos que más eligen nuestros clientes esta temporada.<span class="hidden md:inline"> Pasa el cursor sobre cada uno para verlo.</span></p>
+              <p class="text-[15px] text-ink/60 leading-relaxed">Lo que más están viendo nuestros clientes este mes.<span class="hidden md:inline"> Pasa el cursor sobre cada uno para verlo.</span></p>
             </div>
           </div>
 

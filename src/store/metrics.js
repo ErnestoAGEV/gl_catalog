@@ -1,0 +1,43 @@
+import { state, emit } from './state.js'
+import { supabase } from '../core/supabase.js'
+import { shouldCountView, funnelSessionId } from '../utils/metrics.js'
+
+const isBot = () => typeof navigator !== 'undefined' &&
+  Boolean(navigator.webdriver || /bot|crawl|spider|lighthouse/i.test(navigator.userAgent))
+
+function viewedSet() {
+  try { return new Set(JSON.parse(sessionStorage.getItem('gl_viewed_session') || '[]')) } catch { return new Set() }
+}
+
+export async function loadTopViewed() {
+  try {
+    const { data, error } = await supabase.rpc('top_viewed_products', { p_days: 30, p_limit: 24 })
+    if (error) throw error
+    state.topViewed = (data || []).map((r) => ({ product_id: r.product_id, views: Number(r.views) || 0 }))
+    state.topViewedRev = (state.topViewedRev || 0) + 1
+    emit()
+  } catch (e) { console.warn('top_viewed_products', e) }
+}
+
+export function trackProductView(productId) {
+  try {
+    const seen = viewedSet()
+    if (!supabase || !shouldCountView(productId, seen, state.isAdminAuthed, isBot())) return
+    sessionStorage.setItem('gl_viewed_session', JSON.stringify([...seen]))
+    Promise.resolve(supabase.rpc('track_product_view', { p_product_id: productId }))
+      .then((r) => r?.error && console.warn('track_product_view', r.error), (e) => console.warn('track_product_view', e))
+  } catch (e) { console.warn('track_product_view', e) }
+}
+
+export function trackFunnelStep(step, opts = {}) {
+  try {
+    if (!supabase || state.isAdminAuthed || isBot()) return
+    const sid = funnelSessionId(localStorage, Date.now())
+    Promise.resolve(supabase.rpc('track_checkout_step', { p_session: sid, p_step: step, p_delivery: opts.delivery || null }))
+      .then((r) => r?.error && console.warn('track_checkout_step', r.error), (e) => console.warn('track_checkout_step', e))
+  } catch (e) { console.warn('track_checkout_step', e) }
+}
+
+export function rotateFunnelSession() {
+  try { localStorage.removeItem('gl_funnel_sid') } catch { /* sin storage */ }
+}

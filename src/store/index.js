@@ -1,6 +1,7 @@
 export { subscribe, getState } from './state.js'
 export { isAdminAuthed, initAdminSession, adminLogin, adminLogout, completeAdminLogin, getMfaStep, listMfaFactors, startMfaEnroll, verifyMfa } from './auth.js'
-export { loadProducts, refreshProducts, addProduct, updateProduct, deleteProduct, uploadProductImage, getProductById, trackProductView, getMostViewedProducts } from './products.js'
+export { loadProducts, refreshProducts, addProduct, updateProduct, deleteProduct, uploadProductImage, getProductById, getMostViewedProducts } from './products.js'
+export { loadTopViewed, trackProductView, trackFunnelStep, rotateFunnelSession } from './metrics.js'
 export { addToCart, setCartItemQty, removeCartItem, clearCart, cartCount, cartTotal } from './cart.js'
 export { applyCoupon, checkCoupon, removeCoupon, getCoupon, getDiscountAmount, getAdminCoupons, createCoupon, updateCoupon, deleteCoupon } from './coupons.js'
 export { setSearchQuery, getSearchQuery, searchProducts } from './search.js'

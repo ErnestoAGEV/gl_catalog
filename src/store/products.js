@@ -7,6 +7,8 @@ import { changedColumns } from '../utils/changedColumns.js'
 import { withTimeout } from '../utils/async.js'
 import { resizeForUpload } from '../utils/resizeImage.js'
 import { applyPromotions } from '../utils/promotions.js'
+import { rankFavorites } from '../utils/metrics.js'
+import { isInStock } from '../utils/stock.js'
 
 const CACHE_KEY = 'gl_products_cache'
 const CACHE_TIMESTAMP_KEY = 'gl_products_cache_timestamp'
@@ -399,32 +401,6 @@ export function getProductById(id) {
   return state.products.find((p) => p.id === id) || null
 }
 
-export function trackProductView(productId) {
-  const views = readJson(STORAGE_KEYS.productViews, {})
-  views[productId] = (views[productId] || 0) + 1
-  writeJson(STORAGE_KEYS.productViews, views)
-}
-
-export function getProductViewCounts() {
-  return readJson(STORAGE_KEYS.productViews, {})
-}
-
 export function getMostViewedProducts(limit = 4) {
-  const views = getProductViewCounts()
-  const products = state.products.filter(p => p.badge !== 'Borrador')
-
-  const sorted = [...products].sort((a, b) => {
-    const viewsA = views[a.id] || 0
-    const viewsB = views[b.id] || 0
-    return viewsB - viewsA
-  })
-
-  const hasViews = Object.keys(views).length > 0
-  if (!hasViews) return sorted.slice(0, limit)
-
-  const viewed = sorted.filter(p => (views[p.id] || 0) > 0)
-  if (viewed.length >= limit) return viewed.slice(0, limit)
-
-  const unviewed = sorted.filter(p => !(views[p.id] || 0))
-  return [...viewed, ...unviewed].slice(0, limit)
+  return rankFavorites(state.products, state.topViewed || [], limit, isInStock)
 }
