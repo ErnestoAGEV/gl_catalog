@@ -300,7 +300,7 @@ export function pageProduct(initialState) {
                 <!-- Stage -->
                 <div class="gallery-stage${isPerfume ? ' !bg-white is-contain' : ''}" id="pdp-stage">
                   <img id="pdp-stage-img" data-vt-hero style="view-transition-name:gl-product-hero" src="${escapeHtml(images[0])}" alt="${safeName}" fetchpriority="high" decoding="async" class="stage-main"/>
-                  ${badgesHtml ? `<div class="absolute top-4 left-4 flex gap-2 z-10">${badgesHtml}</div>` : ''}
+                  ${badgesHtml ? `<div class="absolute top-4 max-md:top-[4.5rem] left-4 flex gap-2 z-10">${badgesHtml}</div>` : ''}
                   <div class="absolute top-4 right-4 flex items-center gap-1.5 z-10">
                     <span class="stage-chip max-md:hidden font-mono text-[11px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full"><span id="pdp-cur">01</span> / <span id="pdp-tot">${String(images.length).padStart(2, '0')}</span></span>
                     <button id="pdp-share" class="stage-btn w-9 h-9 rounded-full flex items-center justify-center" aria-label="Compartir">
@@ -315,7 +315,7 @@ export function pageProduct(initialState) {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                   </button>
                   ` : ''}
-                  <button type="button" id="pdp-open-viewer" aria-label="Ver fotos en grande" class="stage-chip md:hidden absolute right-3 bottom-3 z-10 h-9 px-3 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase">⤢ Ver en grande</button>
+                  <button type="button" id="pdp-open-viewer" aria-label="Ver fotos en grande" class="stage-chip md:hidden absolute left-4 top-4 z-10 h-10 px-3 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase">⤢ Ver en grande</button>
                   ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
                   <div class="absolute left-4 bottom-4 right-4 flex items-end justify-between text-paper z-10">
                     <span class="max-md:hidden font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
