@@ -4,6 +4,7 @@ import { brandSlug, brandIntro } from '../../utils/brands.js'
 import { formatMoney } from '../../utils/format.js'
 import { on, qs, lockScroll, unlockScroll } from '../../utils/dom.js'
 import { navigate, normalizePath, onRouteChange } from '../../core/router.js'
+import { priceRanges } from '../../utils/priceRanges.js'
 import { uniqueSorted, getFilterState, applyFilters, getCategoryOrder } from './catalogFilters.js'
 import { skeletonGrid, productCard, colorNameToHex } from './catalogCard.js'
 import { handleQuickAdd } from './catalogQuickAdd.js'
@@ -140,26 +141,32 @@ export function pageCatalog(initialState) {
             <button type="button" data-reset-filters class="hidden lg:inline-flex items-center min-h-[32px] font-mono text-[11px] tracking-[0.18em] uppercase text-ink/60 hover:text-brand transition-colors">Limpiar</button>
           </div>
           <div class="px-6 pt-2 pb-6 lg:px-0 lg:pt-6 space-y-7">
+            <!-- Celular: sin categoria elegida no hay talla ni precio que tengan sentido -->
+            <div id="sheet-cats" class="lg:hidden" hidden>
+              <p class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Categoría</p>
+              <p class="mt-2 text-[13px] text-ink/65">Elige una categoría para filtrar por talla y precio.</p>
+              <div id="sheet-cat-list" class="mt-3 flex flex-wrap gap-2"></div>
+            </div>
             <fieldset class="hidden lg:block min-w-0">
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Categoría</legend>
               <div id="cat-list" class="mt-2 flex flex-col">${catListHtml}</div>
             </fieldset>
-            <fieldset class="min-w-0">
+            <fieldset id="fs-size" class="min-w-0">
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Talla</legend>
               <select name="size" class="hidden" tabindex="-1" aria-hidden="true">${options(sizes, 'Talla')}</select>
               <div id="size-picks" class="mt-3 flex flex-wrap gap-2"></div>
             </fieldset>
-            <fieldset class="min-w-0">
+            <fieldset id="fs-color" class="min-w-0">
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Color</legend>
               <select name="color" class="hidden" tabindex="-1" aria-hidden="true">${options(colors, 'Color')}</select>
               <div id="color-picks" class="mt-3 flex flex-wrap gap-2"></div>
             </fieldset>
-            <fieldset class="min-w-0">
+            <fieldset id="fs-price" class="min-w-0">
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Precio</legend>
-              <div class="mt-3 flex items-center gap-2">
+              <div id="price-picks" class="mt-3 flex flex-wrap gap-2"></div>
+              <div class="hidden">
                 <input name="minPrice" aria-label="Precio mínimo" aria-describedby="price-hint" inputmode="numeric" type="number" min="0" placeholder="Mín. $" class="flex-1 min-w-0 h-11 rounded-full border border-ink/15 bg-white px-4 font-mono text-[16px] lg:text-[13px] focus:outline-none focus:border-ink/60" />
-                <span class="text-ink/40" aria-hidden="true">–</span>
-                <input name="maxPrice" aria-label="Precio máximo" aria-describedby="price-hint" inputmode="numeric" type="number" min="0" placeholder="Máx. $" class="flex-1 min-w-0 h-11 rounded-full border border-ink/15 bg-white px-4 font-mono text-[16px] lg:text-[13px] focus:outline-none focus:border-ink/60" />
+                                <input name="maxPrice" aria-label="Precio máximo" aria-describedby="price-hint" inputmode="numeric" type="number" min="0" placeholder="Máx. $" class="flex-1 min-w-0 h-11 rounded-full border border-ink/15 bg-white px-4 font-mono text-[16px] lg:text-[13px] focus:outline-none focus:border-ink/60" />
               </div>
               <p id="price-hint" class="mt-2 text-[13px] font-medium text-ink empty:hidden" aria-live="polite"></p>
             </fieldset>
@@ -550,6 +557,48 @@ export function pageCatalog(initialState) {
         grid.parentElement.insertBefore(chip, grid)
       }
 
+      // Precio por rangos y "categoria primero". Los inputs de precio siguen
+      // siendo la fuente de verdad (URL, Limpiar, pildoras); los chips solo los escriben.
+      let priceKey = ''
+      let priceList = []
+      const syncPriceAndScope = (baseProducts, filters, currentTypes) => {
+        const noPrice = { ...filters, minPrice: null, maxPrice: null, type: grid.dataset.multiTypeFilter ? '' : filters.type }
+        priceList = priceRanges(applyFilters(baseProducts, noPrice).map(p => p.price))
+        const fsPrice = root.querySelector('#fs-price')
+        const wrap = root.querySelector('#price-picks')
+        if (fsPrice && wrap) {
+          fsPrice.hidden = !priceList.length
+          const key = priceList.map(r => r.label).join('|')
+          if (priceKey !== key) {
+            priceKey = key
+            wrap.innerHTML = priceList.map((r, i) => `<button type="button" class="chip !text-[11px]" data-price="${i}" aria-pressed="false">${escapeHtml(r.label)}</button>`).join('')
+          }
+          wrap.querySelectorAll('[data-price]').forEach(b => {
+            const r = priceList[Number(b.dataset.price)]
+            const on = r.min === filters.minPrice && r.max === filters.maxPrice
+            b.classList.toggle('active', on)
+            b.setAttribute('aria-pressed', String(on))
+          })
+        }
+        // Una sola categoria activa: la de la URL (/categoria/A) o la del select
+        const urlTypes = (grid.dataset.multiTypeFilter || '').split(',').filter(Boolean)
+        const noCat = urlTypes.length ? urlTypes.length !== 1 : !filters.type
+        const cats = root.querySelector('#sheet-cats')
+        if (cats) {
+          cats.hidden = !noCat
+          const wanted = orderTypes(currentTypes)
+          if (cats.dataset.types !== wanted.join('|')) {
+            cats.dataset.types = wanted.join('|')
+            root.querySelector('#sheet-cat-list').innerHTML = wanted.map(t => chipButton(t, false)).join('')
+          }
+        }
+        // Celular: Talla, Color y Precio esperan a la categoria. Escritorio: solo Talla.
+        // Clases y no el atributo hidden: syncPickers ya lo usa para "sin opciones".
+        root.querySelector('#fs-size')?.classList.toggle('hidden', noCat)
+        root.querySelector('#fs-color')?.classList.toggle('max-lg:hidden', noCat)
+        fsPrice?.classList.toggle('max-lg:hidden', noCat)
+      }
+
       const renderGrid = (options = {}) => {
         const filters = getFilterState(root)
         const searchQuery = getSearchQuery()
@@ -692,6 +741,8 @@ export function pageCatalog(initialState) {
         } else {
           allFilteredProducts = applyFilters(baseProducts, filters)
         }
+        syncPriceAndScope(baseProducts, filters, currentTypes)
+
         // "Destacados" agrupa por categoria y deshacia el orden de relevancia de
         // la busqueda: con una busqueda puesta manda la relevancia
         if (searchQuery && !filters.sort) {
@@ -968,6 +1019,18 @@ export function pageCatalog(initialState) {
       // La busqueda tiene su propia pildora: limpiar filtros no la borra
       root.querySelector('#reset-filters-mobile')?.addEventListener('click', () => resetAllFilters({ keepSearch: true }))
       root.querySelector('[data-reset-filters]')?.addEventListener('click', () => resetAllFilters({ keepSearch: true }))
+
+      // Rango de precio: escribe los mismos inputs que antes llenaba el comprador
+      on(root, 'click', '[data-price]', (ev, btn) => {
+        const r = priceList[Number(btn.dataset.price)]
+        if (!r) return
+        const f = getFilterState(root)
+        const same = r.min === f.minPrice && r.max === f.maxPrice
+        const set = (name, v) => root.querySelectorAll(`input[name="${name}"]`).forEach(i => { i.value = same || v == null ? '' : v })
+        set('minPrice', r.min)
+        set('maxPrice', r.max)
+        applyControl(root.querySelector('#filter-controls-mobile input[name="maxPrice"]'))
+      })
 
       // Tocar la talla o el color activo lo quita
       on(root, 'click', '[data-pick]', (ev, btn) => {
