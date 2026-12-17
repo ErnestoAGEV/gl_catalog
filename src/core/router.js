@@ -60,7 +60,7 @@ export function getRoute() {
   return `${path}${query}`
 }
 
-export function navigate(path) {
+export function navigate(path, { replace = false } = {}) {
   const url = new URL(path, window.location.origin)
   const next = `${normalizePath(url.pathname)}${url.search || ''}`
   const current = getRoute()
@@ -69,7 +69,7 @@ export function navigate(path) {
   // Save current scroll position before leaving
   scrollPositions.set(current, currentScrollY())
 
-  window.history.pushState(null, '', next)
+  window.history[replace ? 'replaceState' : 'pushState'](null, '', next)
   notify()
 }
 

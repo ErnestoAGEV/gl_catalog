@@ -100,7 +100,7 @@ export function pageCheckout(state) {
     html: checkoutHTML({ subtotal, discount, total, freeShipping, itemCount, coupon, upsellProducts }),
     onMount(root) {
       // Bolsa vacia al entrar: a /cart, que muestra el aviso. Solo al montar (no en subscribe), asi clearCart tras enviar no rebota.
-      if (!state.cart.length) { navigate('/cart'); return }
+      if (!state.cart.length) { navigate('/cart', { replace: true }); return }
       // Total que el cliente tiene a la vista: es el que se manda como expectedTotal.
       // Si una promo cambia los precios con la pagina abierta, no se envia otro sin avisar.
       let shownTotal = total
