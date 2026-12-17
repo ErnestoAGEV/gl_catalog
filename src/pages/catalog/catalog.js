@@ -869,6 +869,8 @@ export function pageCatalog(initialState) {
 
         renderGrid({ resetPage: true })
         animateCategoryChange()
+        // "Todo" no deja nada que afinar en la hoja: se cierra y muestra el catalogo
+        if (!val && mobilePanel?.contains(btn)) closeSheet()
       })
 
       // ── Sort ──

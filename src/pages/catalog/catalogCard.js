@@ -94,15 +94,16 @@ export function productCard(p, idx) {
           </button>
         </div>
       </div>
-      <div class="mt-4 flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink/60 mb-1.5">${eyebrow}</div>
-          <!-- Dos lineas reservadas: las tarjetas no bailan con modelos largos -->
-          <h2 class="font-display font-bold text-[15px] md:text-[18px] leading-tight tracking-[-0.02em] line-clamp-2 min-h-[2.5em]">${escapeHtml(hasBrand ? model : p.name)}</h2>
+      <div class="mt-4">
+        <div class="flex items-baseline justify-between gap-2 mb-1.5">
+          <div class="min-w-0 font-mono text-[11px] tracking-[0.22em] uppercase text-ink/60">${eyebrow}</div>
+          ${hasDiscount ? `<div class="font-mono text-[11px] text-ink/60 line-through whitespace-nowrap flex-shrink-0">${formatMoney(p.originalPrice)}</div>` : ''}
         </div>
-        <div class="text-right whitespace-nowrap flex-shrink-0">
-          ${hasDiscount ? `<div class="font-mono text-[11px] text-ink/60 line-through">${formatMoney(p.originalPrice)}</div>` : ''}
-          <div class="font-mono text-[13px] md:text-[14px] font-semibold ${priceClass}"${promoStyle(p.promo)}>${formatMoney(p.price)}</div>
+        <!-- Nombre y precio en la misma linea: las dos negritas quedan parejas -->
+        <div class="flex items-baseline justify-between gap-2">
+          <!-- Dos lineas reservadas: las tarjetas no bailan con modelos largos -->
+          <h2 class="min-w-0 font-display font-bold text-[15px] md:text-[18px] leading-tight tracking-[-0.02em] line-clamp-2 min-h-[2.5em]">${escapeHtml(hasBrand ? model : p.name)}</h2>
+          <div class="font-mono text-[13px] md:text-[14px] font-semibold whitespace-nowrap flex-shrink-0 ${priceClass}"${promoStyle(p.promo)}>${formatMoney(p.price)}</div>
         </div>
       </div>
       <div class="mt-2 flex items-center gap-1.5">
