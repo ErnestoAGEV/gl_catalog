@@ -1017,9 +1017,12 @@ select.bare { -webkit-appearance: none; appearance: none; }
    horizontales y los perfumes (.is-contain, lo pone product.js) se ven enteras
    sobre blanco. */
 @media (max-width: 767px) {
-  /* max-width: en un celular horizontal el 4:5 no pasa de la pantalla */
-  .gallery-stage { aspect-ratio: 4 / 5; border-radius: 0; max-width: calc(70svh * 0.8); margin-inline: auto; }
+  .gallery-stage { aspect-ratio: 4 / 5; border-radius: 0; }
   .gallery-stage:not(.is-contain) .stage-main { object-fit: cover; }
+}
+/* Celular horizontal: el 4:5 no pasa de la pantalla. En vertical va a sangre. */
+@media (max-width: 767px) and (orientation: landscape) {
+  .gallery-stage { max-width: calc(70svh * 0.8); margin-inline: auto; }
 }
 /* Puntos de la galeria en movil. Sin display aqui: lo manda md:hidden */
 .pdp-dots i { width: 6px; height: 6px; border-radius: 9999px; background: rgba(255,255,255,.65); box-shadow: 0 0 0 1px rgba(21,23,28,.25); transition: background-color .2s; }

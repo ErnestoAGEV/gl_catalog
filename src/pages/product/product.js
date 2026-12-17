@@ -315,7 +315,7 @@ export function pageProduct(initialState) {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                   </button>
                   ` : ''}
-                  <button type="button" id="pdp-open-viewer" class="stage-chip md:hidden absolute left-4 top-4 z-10 h-10 px-3 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase">⤢ Ver en grande</button>
+                  <button type="button" id="pdp-open-viewer" class="stage-chip md:hidden absolute left-4 top-4 z-10 h-10 px-3 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase"><span aria-hidden="true">⤢</span> Ver en grande</button>
                   ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
                   <div class="absolute left-4 bottom-4 right-4 flex items-end justify-between text-paper z-10">
                     <span class="max-md:hidden font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
