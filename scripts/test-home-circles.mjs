@@ -17,5 +17,5 @@ assert.ok(!ini.includes('<img') && ini.includes('bg-fog') && ini.includes('>G<')
 // Escapa nombres.
 const xss = categoryCirclesHtml([{ name: '<b>x' }], () => null)
 assert.ok(!xss.includes('<b>') && xss.includes('&lt;b&gt;'))
-console.log('test-home-circles OK')
 assert.ok(categoryCirclesHtml([{ name: 'Suéteres' }], () => null).includes('/img/cat-circle/sueteres.webp'))
+console.log('test-home-circles OK')

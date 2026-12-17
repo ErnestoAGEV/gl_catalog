@@ -138,7 +138,8 @@ export function bindHeaderSearch() {
   document.addEventListener('click', (e) => {
     const header = e.target.closest?.('header')
     const opener = e.target.closest?.('[data-hsearch-open]')
-    if (opener) return openSearch(header)
+    // El buscador de la home (en <main>) tambien abre el del header visible
+    if (opener) return openSearch(header || [...document.querySelectorAll('header')].find(h => h.offsetParent !== null) || document.querySelector('header'))
     if (e.target.closest?.('[data-hsearch-close]')) return closeSearch(header, { restoreFocus: true })
     if (e.target.closest?.('[data-hsearch-all]')) { e.preventDefault(); return goToCatalog(header) }
     if (e.target.closest?.('[data-hsearch-cat]')) return closeSearch(header)

@@ -78,7 +78,7 @@ export function pageHome() {
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
           ¿Qué buscas? Jeans, polos, perfume…
         </button>
-        <div class="flex gap-3 overflow-x-auto snap-x -mx-6 px-6 pt-5 pb-1 [scrollbar-width:none]">${region('circles', circlesHtml)}</div>
+        <div class="flex gap-3 overflow-x-auto snap-x scroll-px-6 -mx-6 px-6 pt-5 pb-1 [scrollbar-width:none]">${region('circles', circlesHtml)}</div>
       </section>
 
       <!-- §3 — Hero -->
@@ -92,13 +92,13 @@ export function pageHome() {
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 lg:gap-6 max-md:grid-rows-1">
           <!-- Left: headline carousel -->
-          <div class="lg:col-span-7 relative min-h-[420px] md:min-h-[540px] max-md:min-h-[200px] max-md:col-start-1 max-md:row-start-1 max-md:z-10">
+          <div class="lg:col-span-7 relative min-h-[420px] md:min-h-[540px] max-md:min-h-[240px] max-md:col-start-1 max-md:row-start-1 max-md:z-20">
             ${region('hero-left', heroLeftHtml(heroSlides))}
           </div>
 
           <!-- Right: image carousel -->
           <div class="lg:col-span-5 max-md:col-start-1 max-md:row-start-1">
-            <div class="aspect-square lg:aspect-[4/5] max-md:aspect-auto max-md:h-[200px] bg-fog rounded-md overflow-hidden relative">
+            <div class="aspect-square lg:aspect-[4/5] max-md:aspect-auto max-md:h-[240px] bg-fog rounded-md overflow-hidden relative">
               ${region('hero-right', heroRightHtml(heroSlides))}
             </div>
           </div>
