@@ -1,6 +1,6 @@
 // node scripts/test-resize-image.mjs
 import assert from 'node:assert/strict'
-import { fitWithin, toJpgName } from '../src/utils/resizeImage.js'
+import { fitWithin, toJpgName, uploadTarget } from '../src/utils/resizeImage.js'
 
 // Una foto del telefono se reduce sin deformarse.
 assert.deepEqual(fitWithin(4032, 3024), { w: 1400, h: 1050 })
@@ -21,5 +21,9 @@ assert.equal(toJpgName('IMG_4335.HEIC'), 'IMG_4335.jpg')
 assert.equal(toJpgName('foto.webp'), 'foto.jpg')
 assert.equal(toJpgName('camisa.azul.png'), 'camisa.azul.jpg')
 assert.equal(toJpgName('sin-extension'), 'sin-extension.jpg')
+
+// El tamaño del círculo de categoría (300) sale de la misma regla; sin opciones, 1400.
+assert.deepEqual(uploadTarget({ type: 'image/jpeg', width: 1200, height: 1600 }, { maxSide: 300 }), { width: 225, height: 300 })
+assert.deepEqual(uploadTarget({ type: 'image/jpeg', width: 3024, height: 4032 }), { width: 1050, height: 1400 })
 
 console.log('ok — resizeImage')

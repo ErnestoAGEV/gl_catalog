@@ -163,7 +163,7 @@ export function reviewsHtml(reviews) {
       </section>`
 }
 
-const circleSlug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-')
+export const circleSlug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-')
 
 // Circulos de categoria del inicio en celular. Foto: image_url -> archivo local -> respaldo -> inicial.
 export function categoryCirclesHtml(categories, fallbackImage) {

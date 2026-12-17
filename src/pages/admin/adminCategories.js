@@ -1,8 +1,10 @@
-import { getCategories, addCategory, updateCategory, deleteCategory, reorderCategories, getState } from '../../store/index.js'
+import { getCategories, addCategory, updateCategory, deleteCategory, reorderCategories, uploadCategoryImage, getState } from '../../store/index.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { showToast } from '../../utils/toast.js'
 import { confirmDelete } from './adminConfirm.js'
 import { ICON } from './adminIcons.js'
+import { CIRCLE_IMAGES } from '../home/homeData.js'
+import { circleSlug } from '../home/homeSections.js'
 import { makeSortable, dragHandle } from './adminSortable.js'
 
 export function pageAdminCategories(state) {
@@ -64,10 +66,14 @@ export function pageAdminCategories(state) {
 
         listEl.innerHTML = categories.map((cat, i) => {
           const count = productCounts[cat.name] || 0
+          const slug = circleSlug(cat.name)
+          const photo = cat.image_url || (CIRCLE_IMAGES.has(slug) ? `/img/cat-circle/${slug}.webp` : '')
           return `
           <div class="group flex items-center gap-3 bg-paper rounded-xl2 border border-line hover:border-line-strong hover:shadow-card px-3.5 py-3 transition-[border-color,box-shadow] select-none cursor-grab" data-sort-id="${cat.id}" data-category-id="${cat.id}" data-category-name="${esc(cat.name)}">
             ${dragHandle(cat.name)}
             <div class="w-8 h-8 rounded-lg bg-canvas border border-line flex items-center justify-center eyebrow text-muted tnum shrink-0">${String(i + 1).padStart(2, '0')}</div>
+            <button type="button" data-photo-cat="${cat.id}" class="w-10 h-10 rounded-full overflow-hidden bg-canvas border border-line flex items-center justify-center text-[15px] font-semibold text-muted shrink-0 hover:border-brand transition-colors" title="Cambiar foto" aria-label="Cambiar foto de ${esc(cat.name)}">${photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" loading="lazy">` : esc(cat.name.charAt(0).toUpperCase())}</button>
+            <input type="file" accept="image/*" data-photo-input="${cat.id}" class="sr-only" tabindex="-1" aria-hidden="true">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-[14px] font-semibold text-ink truncate">${esc(cat.name)}</span>
@@ -76,6 +82,7 @@ export function pageAdminCategories(state) {
               <span class="text-[12px] text-faint">${count} producto${count !== 1 ? 's' : ''}</span>
             </div>
             <div class="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 sm:opacity-100 transition-opacity shrink-0">
+              ${cat.image_url ? `<button type="button" data-clear-photo="${cat.id}" class="h-8 px-2 rounded-lg text-[12px] text-muted hover:text-bad hover:bg-bad-tint transition-colors">Quitar foto</button>` : ''}
               <button type="button" data-toggle-cat="${cat.id}" class="gl-toggle ${cat.active ? 'on' : ''}" title="${cat.active ? 'Ocultar' : 'Mostrar'}"></button>
               <button type="button" data-edit-cat="${cat.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar">${ICON.edit('w-[17px] h-[17px]')}</button>
               <button type="button" data-delete-cat="${cat.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar">${ICON.trash('w-[17px] h-[17px]')}</button>
@@ -106,6 +113,35 @@ export function pageAdminCategories(state) {
               return
             }
             showToast(newActive ? 'Categoría visible' : 'Categoría oculta', 'success')
+            renderList()
+          })
+        })
+
+        // Foto del circulo
+        listEl.querySelectorAll('[data-photo-cat]').forEach(btn => {
+          const input = listEl.querySelector(`[data-photo-input="${btn.dataset.photoCat}"]`)
+          btn.addEventListener('click', () => input.click())
+          input.addEventListener('change', async () => {
+            const file = input.files?.[0]
+            if (!file) return
+            btn.disabled = true
+            const { url, error } = await uploadCategoryImage(file)
+            const res = error ? { error } : await updateCategory(btn.dataset.photoCat, { image_url: url })
+            if (res.error) {
+              btn.disabled = false
+              showToast('No se pudo subir la foto', 'error')
+              return
+            }
+            showToast('Foto actualizada', 'success')
+            renderList()
+          })
+        })
+
+        listEl.querySelectorAll('[data-clear-photo]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const { error } = await updateCategory(btn.dataset.clearPhoto, { image_url: null })
+            if (error) { showToast('No se pudo quitar la foto', 'error'); return }
+            showToast('Foto quitada', 'success')
             renderList()
           })
         })

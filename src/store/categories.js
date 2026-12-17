@@ -2,6 +2,7 @@ import { state, emit, createStoreError } from './state.js'
 import { supabase } from '../core/supabase.js'
 import { ensureAdminAccess } from './auth.js'
 import { renamePromotionCategory } from './promotions.js'
+import { resizeForUpload } from '../utils/resizeImage.js'
 
 export async function loadCategories() {
   if (!supabase) return
@@ -109,6 +110,31 @@ export async function updateCategory(id, updates) {
   }
   emit()
   return { error: null }
+}
+
+/** Sube la foto del circulo de una categoria (300px JPEG) y devuelve su URL publica. */
+export async function uploadCategoryImage(original) {
+  if (!supabase) return { url: null, error: 'No hay conexion con la base de datos.' }
+  const access = await ensureAdminAccess()
+  if (!access.ok) return { url: null, error: access.error }
+
+  const file = await resizeForUpload(original, { maxSide: 300 })
+  const safeName = file.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/[^a-zA-Z0-9._-]/g, '')
+    .toLowerCase()
+  const { data, error } = await supabase.storage
+    .from('site-content')
+    .upload(`categorias/${Date.now()}-${safeName || 'image.jpg'}`, file, {
+      cacheControl: '31536000', // inmutable: el nombre lleva Date.now()
+      upsert: false
+    })
+  if (error) return { url: null, error: error.message || 'No se pudo subir la foto.' }
+
+  const { data: { publicUrl } } = supabase.storage.from('site-content').getPublicUrl(data.path)
+  return { url: publicUrl, error: null }
 }
 
 export async function deleteCategory(id) {

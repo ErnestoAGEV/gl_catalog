@@ -36,7 +36,13 @@ export function toJpgName(name) {
   return String(name || 'foto').replace(/\.[^.]+$/, '') + '.jpg'
 }
 
-export async function resizeForUpload(file) {
+/** Medidas de salida de una foto: la encaja en maxSide sin deformar. */
+export function uploadTarget({ width, height }, { maxSide = MAX_SIDE } = {}) {
+  const { w, h } = fitWithin(width, height, maxSide)
+  return { width: w, height: h }
+}
+
+export async function resizeForUpload(file, { maxSide = MAX_SIDE } = {}) {
   if (!RESIZABLE.includes(file?.type)) return file
   if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file
 
@@ -55,7 +61,7 @@ export async function resizeForUpload(file) {
   }
 
   try {
-    const { w, h } = fitWithin(bitmap.width, bitmap.height)
+    const { width: w, height: h } = uploadTarget(bitmap, { maxSide })
     // Ya cabe y ya es JPEG: recomprimir solo le quitaria calidad.
     if (w === bitmap.width && h === bitmap.height && file.type === 'image/jpeg') return file
 
