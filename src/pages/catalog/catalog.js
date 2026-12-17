@@ -166,7 +166,7 @@ export function pageCatalog(initialState) {
               <div id="price-picks" class="mt-3 flex flex-wrap gap-2"></div>
               <div class="hidden">
                 <input name="minPrice" aria-label="Precio mínimo" aria-describedby="price-hint" inputmode="numeric" type="number" min="0" placeholder="Mín. $" class="flex-1 min-w-0 h-11 rounded-full border border-ink/15 bg-white px-4 font-mono text-[16px] lg:text-[13px] focus:outline-none focus:border-ink/60" />
-                                <input name="maxPrice" aria-label="Precio máximo" aria-describedby="price-hint" inputmode="numeric" type="number" min="0" placeholder="Máx. $" class="flex-1 min-w-0 h-11 rounded-full border border-ink/15 bg-white px-4 font-mono text-[16px] lg:text-[13px] focus:outline-none focus:border-ink/60" />
+                <input name="maxPrice" aria-label="Precio máximo" aria-describedby="price-hint" inputmode="numeric" type="number" min="0" placeholder="Máx. $" class="flex-1 min-w-0 h-11 rounded-full border border-ink/15 bg-white px-4 font-mono text-[16px] lg:text-[13px] focus:outline-none focus:border-ink/60" />
               </div>
               <p id="price-hint" class="mt-2 text-[13px] font-medium text-ink empty:hidden" aria-live="polite"></p>
             </fieldset>
@@ -582,7 +582,9 @@ export function pageCatalog(initialState) {
         }
         // Una sola categoria activa: la de la URL (/categoria/A) o la del select
         const urlTypes = (grid.dataset.multiTypeFilter || '').split(',').filter(Boolean)
-        const noCat = urlTypes.length ? urlTypes.length !== 1 : !filters.type
+        // Paginas de marca fuera: elegir categoria ahi sacaria de la marca. Y una
+        // vista con un solo tipo de prenda no tiene categoria que elegir.
+        const noCat = !activeBrand && (urlTypes.length ? urlTypes.length !== 1 : !filters.type) && new Set(baseProducts.map(p => p.type)).size > 1
         const cats = root.querySelector('#sheet-cats')
         if (cats) {
           cats.hidden = !noCat
@@ -594,7 +596,7 @@ export function pageCatalog(initialState) {
         }
         // Celular: Talla, Color y Precio esperan a la categoria. Escritorio: solo Talla.
         // Clases y no el atributo hidden: syncPickers ya lo usa para "sin opciones".
-        root.querySelector('#fs-size')?.classList.toggle('hidden', noCat)
+        root.querySelector('#fs-size')?.classList.toggle('hidden', noCat && !filters.size)
         root.querySelector('#fs-color')?.classList.toggle('max-lg:hidden', noCat)
         fsPrice?.classList.toggle('max-lg:hidden', noCat)
       }
