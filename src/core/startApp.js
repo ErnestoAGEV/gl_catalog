@@ -698,7 +698,7 @@ export async function startApp(mountEl) {
   // ─── Smart re-render: only re-render a page when its relevant state slice changes ───
   // Catalog and Admin products manage their own updates via their own subscribe, so we skip full-page rebuilds here.
   const routeRelevantKeys = {
-    '/':              (s) => `${s.products.length}|${s.isLoading}|${s.products.filter(p => p.badge !== 'Borrador').length}|${s.siteContentRev}|${s.promoRev}|${s.topViewedRev}`,
+    '/':              (s) => `${s.products.length}|${s.isLoading}|${s.products.filter(p => p.badge !== 'Borrador').length}|${s.siteContentRev}|${s.promoRev}|${s.topViewedRev}|${s.categories.map(c => `${c.name}:${c.image_url || ''}`).join(',')}`,
     // Las guias de tallas llegan despues de los productos: sin ellas en la firma la ficha no las mostraba
     '/producto':      (s) => `${s.products.length}|${s.isLoading}|${s.sizeGuides.length}|${s.promoRev}`,
     // La página del carrito se repinta sola en cada +/-; incluir el carrito

@@ -3,27 +3,28 @@
 // asi el HTML que ve Google sale de la misma plantilla que el de la tienda.
 // Los comentarios <!--hc:x--> marcan cada region para que el build la reemplace.
 
-import { stores } from './homeData.js'
+import { stores, CIRCLE_IMAGES } from './homeData.js'
+import { escapeHtml } from '../../utils/sanitize.js'
 
 export const region = (name, html) => `<!--hc:${name}-->${html}<!--/hc:${name}-->`
 
 export function heroLeftHtml(heroSlides) {
   return heroSlides.map((s, i) => `
-    <div class="hero-slide absolute inset-0 flex flex-col justify-start md:justify-center transition-opacity duration-[1200ms] ease ${i === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'}" data-slide="${i}">
-      <${i === 0 ? 'h1' : 'h2'} class="font-heading font-[800] text-[clamp(52px,18.5vw,72px)] md:text-[clamp(72px,11vw,158px)] leading-[0.86] tracking-[-0.04em] text-ink mb-[max(24px,0.3em)]">${s.headline}</${i === 0 ? 'h1' : 'h2'}>
+    <div class="hero-slide absolute inset-0 flex flex-col justify-center max-md:p-4 max-md:rounded-md max-md:bg-gradient-to-r max-md:from-paper/90 max-md:via-paper/60 max-md:to-transparent transition-opacity duration-[1200ms] ease ${i === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'}" data-slide="${i}">
+      <${i === 0 ? 'h1' : 'h2'} class="font-heading font-[800] text-[clamp(52px,18.5vw,72px)] md:text-[clamp(72px,11vw,158px)] leading-[0.86] tracking-[-0.04em] text-ink mb-[max(24px,0.3em)] max-md:text-[34px] max-md:mb-2">${s.headline}</${i === 0 ? 'h1' : 'h2'}>
       ${s.couponBody ? `
-        <p class="text-[17px] text-ink/70 max-w-[460px] leading-relaxed">
+        <p class="max-md:hidden text-[17px] text-ink/70 max-w-[460px] leading-relaxed">
           Aplica <span class="bg-fog font-mono rounded-md px-2 py-1 text-[15px]">WELCOME10</span> en tu bolsa. Válido para clientes nuevos en cualquier categoría.
         </p>
-      ` : `<p class="text-[17px] text-ink/70 max-w-[460px] leading-relaxed">${s.body}</p>`}
-      <div class="flex items-center gap-6 mt-8">
+      ` : `<p class="max-md:hidden text-[17px] text-ink/70 max-w-[460px] leading-relaxed">${s.body}</p>`}
+      <div class="flex items-center gap-6 mt-8 max-md:mt-3">
         ${s.cta.isCopy ? `
-          <button id="hero-copy-coupon" class="press group inline-flex items-center gap-2.5 h-14 px-7 rounded-full bg-brand text-paper text-[15px] font-semibold hover:bg-ink transition-colors">
+          <button id="hero-copy-coupon" class="press group inline-flex items-center gap-2.5 h-14 px-7 max-md:h-11 max-md:px-5 rounded-full bg-brand text-paper text-[15px] font-semibold hover:bg-ink transition-colors">
             <span class="copy-label">${s.cta.label}</span>
             <span class="arrow-walk">→</span>
           </button>
         ` : `
-          <a href="${s.cta.href}" class="hero-cta group inline-flex items-center gap-2.5 h-14 px-7 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-brand transition-colors" data-href="${s.cta.href}">
+          <a href="${s.cta.href}" class="hero-cta group inline-flex items-center gap-2.5 h-14 px-7 max-md:h-11 max-md:px-5 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-brand transition-colors" data-href="${s.cta.href}">
             ${s.cta.label}
             <span class="arrow-walk">→</span>
           </a>
@@ -42,7 +43,7 @@ export function heroRightHtml(heroSlides) {
       ` : `
       <img data-defer-src="${s.image}" ${s.srcset ? `data-defer-srcset="${s.srcset}" sizes="(max-width: 1023px) 92vw, 40vw"` : ''} width="${s.w}" height="${s.h}" alt="${s.caption}" class="w-full h-full object-cover" decoding="async" />
       `}
-      <div class="absolute bottom-4 left-4">
+      <div class="absolute bottom-4 left-4 max-md:hidden">
         <span class="${s.captionClass} text-paper text-[12px] font-mono px-3 py-1.5 rounded-full">${s.caption}</span>
       </div>
     </div>
@@ -160,4 +161,19 @@ export function reviewsHtml(reviews) {
           <a href="${stores[0].mapUrl}" target="_blank" rel="noopener" class="ul-link inline-flex items-center min-h-11 mt-6 text-[14px] font-medium text-ink/70 hover:text-ink">Ver todas las opiniones en Google →</a>
         </div>
       </section>`
+}
+
+const circleSlug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-')
+
+// Circulos de categoria del inicio en celular. Foto: image_url -> archivo local -> respaldo -> inicial.
+export function categoryCirclesHtml(categories, fallbackImage) {
+  return categories.map((c) => {
+    const slug = circleSlug(c.name)
+    const src = c.image_url || (CIRCLE_IMAGES.has(slug) ? `/img/cat-circle/${slug}.webp` : fallbackImage(c.name))
+    const name = escapeHtml(c.name)
+    const circle = src
+      ? `<img src="${escapeHtml(src)}" alt="" width="64" height="64" class="w-16 h-16 rounded-full object-cover bg-fog" loading="lazy" decoding="async" />`
+      : `<span class="w-16 h-16 rounded-full bg-fog flex items-center justify-center font-heading font-[800] text-[22px] text-ink/60">${escapeHtml(c.name.charAt(0).toUpperCase())}</span>`
+    return `<a href="/categoria/${encodeURIComponent(c.name)}" class="snap-start shrink-0 w-[76px] flex flex-col items-center gap-1.5 text-center">${circle}<span class="text-[12px] font-semibold text-ink leading-tight">${name}</span></a>`
+  }).join('')
 }

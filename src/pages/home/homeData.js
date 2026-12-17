@@ -228,3 +228,6 @@ export const STORE_PHONE = '+52 312 101 8263'
 // la entidad de marca en el JSON-LD: un sameAs inventado es peor que ninguno.
 export const INSTAGRAM_URL = 'https://www.instagram.com/glboutiquecol/'
 export const FACEBOOK_URL = 'https://www.facebook.com/GYLCOLIMA/'
+
+// Slugs con foto local en public/img/cat-circle/<slug>.webp (ver CREDITOS.md). Agregar aqui al subir una nueva.
+export const CIRCLE_IMAGES = new Set(['playeras', 'pantalones', 'zapatos', 'shorts', 'perfumes', 'camisas', 'polos', 'perfumes-dama', 'sueteres'])

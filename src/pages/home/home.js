@@ -1,12 +1,12 @@
 import { BRAND } from '../../utils/config.js'
-import { getState, subscribeNewsletter, isSubscribedNewsletter, getMostViewedProducts } from '../../store/index.js'
+import { getState, subscribeNewsletter, isSubscribedNewsletter, getMostViewedProducts, getActiveCategories } from '../../store/index.js'
 import { on, qs } from '../../utils/dom.js'
 import { navigate } from '../../core/router.js'
 import { bestSellerRow, homeSkeletonCard } from './homeCards.js'
 import { sanitizeEmail } from '../../utils/sanitize.js'
 import { stores, reviews } from './homeData.js'
 import { resolveHomeContent } from './homeContent.js'
-import { region, heroLeftHtml, heroRightHtml, categoriesHtml, statsHtml, manifestoHtml, slideCountHtml, reviewsHtml } from './homeSections.js'
+import { region, heroLeftHtml, heroRightHtml, categoriesHtml, categoryCirclesHtml, statsHtml, manifestoHtml, slideCountHtml, reviewsHtml } from './homeSections.js'
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const canAutoplay = () => !prefersReducedMotion() && window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -18,6 +18,9 @@ export function pageHome() {
   const publicProducts = state.products.filter(p => p.badge !== 'Borrador')
   // Lo editable desde admin → Contenido; sin filas, los defaults de homeData.js.
   const { heroSlides, categoryTiles, stats, manifesto } = resolveHomeContent(state.siteContent, { marqueeDefault: '', optimize: import.meta.env.PROD })
+
+  // Circulos de categoria (celular): sin foto propia, la del producto mas reciente de esa categoria
+  const circlesHtml = categoryCirclesHtml(getActiveCategories(), (name) => publicProducts.find(p => p.type === name)?.images?.[0] || null)
 
   // Count pieces per category
   function countByType(type) {
@@ -69,31 +72,40 @@ export function pageHome() {
     noPaddingTop: true,
     forceLight: true,
     html: `
+      <!-- Celular: buscador y circulos de categoria arriba de todo -->
+      <section class="md:hidden px-6 pt-4">
+        <button type="button" data-hsearch-open class="w-full h-12 px-4 rounded-full bg-fog flex items-center gap-3 text-left text-[14px] text-ink/60">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          ¿Qué buscas? Jeans, polos, perfume…
+        </button>
+        <div class="flex gap-3 overflow-x-auto snap-x -mx-6 px-6 pt-5 pb-1 [scrollbar-width:none]">${region('circles', circlesHtml)}</div>
+      </section>
+
       <!-- §3 — Hero -->
-      <section class="max-w-[1440px] mx-auto px-6 lg:px-10 pt-6 md:pt-10 lg:pt-14 pb-16 lg:pb-20" id="hero-section">
+      <section class="max-w-[1440px] mx-auto px-6 lg:px-10 pt-6 md:pt-10 lg:pt-14 pb-10 md:pb-16 lg:pb-20" id="hero-section">
         <!-- Eyebrow -->
-        <div class="flex items-center gap-4 mb-5 md:mb-8">
+        <div class="max-md:hidden flex items-center gap-4 mb-5 md:mb-8">
           <span class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/60 whitespace-nowrap"><span class="hidden sm:inline">Boutique para hombre · </span>Desde 1995</span>
           <span class="h-px flex-1 bg-ink/15"></span>
           <span class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/60 whitespace-nowrap">Envíos a todo México</span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 lg:gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-8 lg:gap-6 max-md:grid-rows-1">
           <!-- Left: headline carousel -->
-          <div class="lg:col-span-7 relative min-h-[420px] md:min-h-[540px]">
+          <div class="lg:col-span-7 relative min-h-[420px] md:min-h-[540px] max-md:min-h-[200px] max-md:col-start-1 max-md:row-start-1 max-md:z-10">
             ${region('hero-left', heroLeftHtml(heroSlides))}
           </div>
 
           <!-- Right: image carousel -->
-          <div class="lg:col-span-5">
-            <div class="aspect-square lg:aspect-[4/5] bg-fog rounded-md overflow-hidden relative">
+          <div class="lg:col-span-5 max-md:col-start-1 max-md:row-start-1">
+            <div class="aspect-square lg:aspect-[4/5] max-md:aspect-auto max-md:h-[200px] bg-fog rounded-md overflow-hidden relative">
               ${region('hero-right', heroRightHtml(heroSlides))}
             </div>
           </div>
         </div>
 
         <!-- Slide ticker -->
-        <div class="flex items-center justify-between mt-8 gap-4">
+        <div class="flex items-center justify-between mt-4 md:mt-8 gap-4">
           <div class="flex items-center gap-3 shrink-0">
             <span class="font-mono text-[13px] tabular-nums text-ink" id="slide-current">01</span>
             <div class="w-[88px] sm:w-[160px] h-[2px] bg-ink/10 rounded-full overflow-hidden">
@@ -112,8 +124,9 @@ export function pageHome() {
         </div>
       </section>
 
-      <!-- §4 — Stats Band -->
-      <section class="bg-ink text-paper py-8 md:py-12 reveal">
+      <div class="max-md:flex max-md:flex-col">
+      <!-- §4 — Stats Band (celular: despues de Los favoritos) -->
+      <section class="bg-ink text-paper py-8 md:py-12 reveal max-md:order-last">
         <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
           <div class="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4 md:gap-8">
             ${region('stats', statsHtml(stats, publicProducts.length))}
@@ -121,8 +134,8 @@ export function pageHome() {
         </div>
       </section>
 
-      <!-- §5 — Categories -->
-      <section class="py-24 lg:py-32 reveal">
+      <!-- §5 — Categories (celular: los circulos de arriba la reemplazan) -->
+      <section class="py-24 lg:py-32 reveal max-md:hidden">
         <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
           <div class="flex flex-col md:flex-row md:items-end md:justify-between mb-14">
             <div>
@@ -173,6 +186,7 @@ export function pageHome() {
           </div>
         </div>
       </section>
+      </div>
 
       <!-- §7 — Manifesto -->
       <section class="bg-brand text-paper py-20 lg:py-40 reveal">

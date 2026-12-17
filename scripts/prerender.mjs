@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path'
 import { INSTAGRAM_URL, FACEBOOK_URL, STORE_PHONE, stores, heroSlides as defaultHeroSlides } from '../src/pages/home/homeData.js'
 import { resolveHomeContent } from '../src/pages/home/homeContent.js'
-import { heroLeftHtml, heroRightHtml, categoriesHtml, statsHtml, manifestoHtml, slideCountHtml, reviewsHtml } from '../src/pages/home/homeSections.js'
+import { heroLeftHtml, heroRightHtml, categoriesHtml, categoryCirclesHtml, statsHtml, manifestoHtml, slideCountHtml, reviewsHtml } from '../src/pages/home/homeSections.js'
 import { reviews } from '../src/pages/home/homeData.js'
 import {
   colorPhrase,
@@ -550,10 +550,12 @@ const categories = [...new Set(products.map((p) => p.type).filter(Boolean))].sor
 
 // Orden "Destacados" de /catalog, el mismo que aplica el JS (getCategoryOrder).
 let categoryOrder = CATEGORY_ORDER_FALLBACK
+let activeCategories = []
 if (SUPABASE_URL) {
   try {
-    const rows = await supabaseSelect('categories', 'select=name&active=eq.true&order=display_order.asc')
+    const rows = await supabaseSelect('categories', 'select=name,image_url&active=eq.true&order=display_order.asc')
     if (rows.length) categoryOrder = rows.map((r) => r.name)
+    activeCategories = rows
   } catch (err) {
     console.warn('[prerender] categories no disponible; /catalog usa el orden por defecto:', err.message)
   }
@@ -606,6 +608,7 @@ ${homeShellContent}`
   homeShellContent = put(homeShellContent, 'hero-right', heroRightHtml(c.heroSlides))
   homeShellContent = put(homeShellContent, 'hero-count', slideCountHtml(c.heroSlides.length))
   homeShellContent = put(homeShellContent, 'stats', statsHtml(c.stats, products.length))
+  homeShellContent = put(homeShellContent, 'circles', categoryCirclesHtml(activeCategories, (name) => products.find((p) => p.type === name)?.images?.[0] || null))
   homeShellContent = put(homeShellContent, 'tiles', categoriesHtml(c.categoryTiles, countByType))
   homeShellContent = put(homeShellContent, 'manifesto', manifestoHtml(c.manifesto))
   homeShellContent = put(homeShellContent, 'reviews', reviewsHtml(reviews))
