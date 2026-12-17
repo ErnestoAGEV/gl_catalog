@@ -25,13 +25,19 @@ export function rankFavorites(products, top, limit, isInStock) {
 
 let memSid = null // respaldo si el storage está bloqueado o lleno: mismo id durante la carga
 
-// Un paso por sesión y entrega: otro id de sesión o una entrega nueva sí se envían
+// sent: Map `sid|paso` -> última entrega enviada. Se envía si el paso es nuevo
+// para la sesión o si la entrega cambió (envío -> recoger -> envío deja al servidor en la última).
+// Sin entrega (undefined) en un paso ya enviado no hay nada nuevo que decir.
 export function shouldSendStep(sent, sid, step, delivery) {
-  const key = `${sid}|${step}|${delivery ?? ''}`
-  if (sent.has(key)) return false
-  sent.add(key)
+  const key = `${sid}|${step}`
+  const d = delivery ?? ''
+  if (sent.has(key) && (!d || sent.get(key) === d)) return false
+  sent.set(key, d)
   return true
 }
+
+// Si el envío falló, se olvida el paso para que el siguiente intento sí salga
+export function forgetStep(sent, sid, step) { sent.delete(`${sid}|${step}`) }
 
 export function resetFunnelMemory() { memSid = null }
 

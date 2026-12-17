@@ -1,6 +1,6 @@
 // node scripts/test-metrics.mjs
 import assert from 'node:assert/strict'
-import { shouldCountView, rankFavorites, funnelSessionId, resetFunnelMemory, shouldSendStep } from '../src/utils/metrics.js'
+import { shouldCountView, rankFavorites, funnelSessionId, resetFunnelMemory, shouldSendStep, forgetStep } from '../src/utils/metrics.js'
 
 const seen = new Set()
 assert.equal(shouldCountView('a', seen, false, false), true)
@@ -48,11 +48,18 @@ assert.equal(funnelSessionId(quota, 1000), q1)
 resetFunnelMemory()
 assert.notEqual(funnelSessionId(quota, 2000), q1)
 
-// pasos del embudo: no se repiten por sesión, pero otra sesión o entrega nueva sí pasan
-const sent = new Set()
+// pasos del embudo: no se repiten por sesión; otra sesión sí, y una entrega distinta a la última también
+const sent = new Map()
 assert.equal(shouldSendStep(sent, 's1', 'cart_view', undefined), true)
 assert.equal(shouldSendStep(sent, 's1', 'cart_view', undefined), false)
 assert.equal(shouldSendStep(sent, 's2', 'cart_view', undefined), true)
 assert.equal(shouldSendStep(sent, 's1', 'step2', undefined), true)
-assert.equal(shouldSendStep(sent, 's1', 'step2', 'pickup'), true)
-assert.equal(shouldSendStep(sent, 's1', 'step2', 'pickup'), false)
+assert.equal(shouldSendStep(sent, 's1', 'step2', 'envio'), true)
+assert.equal(shouldSendStep(sent, 's1', 'step2', 'envio'), false)
+assert.equal(shouldSendStep(sent, 's1', 'step2', undefined), false) // sin entrega no hay nada nuevo
+// envío -> recoger -> envío: el servidor debe quedar en la última
+assert.equal(shouldSendStep(sent, 's1', 'step2', 'recoger'), true)
+assert.equal(shouldSendStep(sent, 's1', 'step2', 'envio'), true)
+// un envío fallido se olvida y se reintenta
+forgetStep(sent, 's1', 'step2')
+assert.equal(shouldSendStep(sent, 's1', 'step2', 'envio'), true)
