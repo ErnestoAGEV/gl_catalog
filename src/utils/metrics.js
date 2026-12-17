@@ -23,10 +23,14 @@ export function rankFavorites(products, top, limit, isInStock) {
   return out
 }
 
+let memSid = null // respaldo si el storage está bloqueado o lleno: mismo id durante la carga
+
 export function funnelSessionId(storage, now) {
   let cur = null
-  try { cur = JSON.parse(storage.getItem('gl_funnel_sid')) } catch { /* se crea uno nuevo */ }
+  try { cur = JSON.parse(storage.getItem('gl_funnel_sid')) } catch { /* se usa el respaldo o se crea uno nuevo */ }
+  if (!cur) cur = memSid
   const id = cur && cur.id && now - cur.ts <= THIRTY_DAYS ? cur.id : crypto.randomUUID()
-  storage.setItem('gl_funnel_sid', JSON.stringify({ id, ts: now }))
+  memSid = { id, ts: now }
+  try { storage.setItem('gl_funnel_sid', JSON.stringify(memSid)) } catch { /* sin storage: queda memSid */ }
   return id
 }

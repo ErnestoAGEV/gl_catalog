@@ -21,3 +21,16 @@ const id1 = funnelSessionId(storage, 0)
 assert.equal(funnelSessionId(storage, 29 * DAY), id1)
 // ts se renueva en cada uso: 31 días después del último uso caduca
 assert.notEqual(funnelSessionId(storage, 29 * DAY + 31 * DAY), id1)
+
+// ventana deslizante: cada uso renueva ts, así que 0 -> 29d -> 58d sigue siendo el mismo id
+const mem2 = {}
+const storage2 = { getItem: (k) => mem2[k] ?? null, setItem: (k, v) => { mem2[k] = v } }
+const s1 = funnelSessionId(storage2, 0)
+assert.equal(funnelSessionId(storage2, 29 * DAY), s1)
+assert.equal(funnelSessionId(storage2, 58 * DAY), s1)
+
+// storage bloqueado o lleno: igual regresa un id, estable en la misma carga
+const broken = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('full') } }
+const b1 = funnelSessionId(broken, 0)
+assert.ok(b1)
+assert.equal(funnelSessionId(broken, 1000), b1)

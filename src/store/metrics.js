@@ -5,8 +5,11 @@ import { shouldCountView, funnelSessionId } from '../utils/metrics.js'
 const isBot = () => typeof navigator !== 'undefined' &&
   Boolean(navigator.webdriver || /bot|crawl|spider|lighthouse/i.test(navigator.userAgent))
 
+// Respaldo en memoria: si sessionStorage falla, igual se cuenta una vez por carga
+const viewedMem = new Set()
+
 function viewedSet() {
-  try { return new Set(JSON.parse(sessionStorage.getItem('gl_viewed_session') || '[]')) } catch { return new Set() }
+  try { return new Set([...JSON.parse(sessionStorage.getItem('gl_viewed_session') || '[]'), ...viewedMem]) } catch { return new Set(viewedMem) }
 }
 
 export async function loadTopViewed() {
@@ -23,7 +26,8 @@ export function trackProductView(productId) {
   try {
     const seen = viewedSet()
     if (!supabase || !shouldCountView(productId, seen, state.isAdminAuthed, isBot())) return
-    sessionStorage.setItem('gl_viewed_session', JSON.stringify([...seen]))
+    viewedMem.add(productId)
+    try { sessionStorage.setItem('gl_viewed_session', JSON.stringify([...seen])) } catch { /* queda viewedMem */ }
     Promise.resolve(supabase.rpc('track_product_view', { p_product_id: productId }))
       .then((r) => r?.error && console.warn('track_product_view', r.error), (e) => console.warn('track_product_view', e))
   } catch (e) { console.warn('track_product_view', e) }
