@@ -119,6 +119,8 @@ export async function uploadCategoryImage(original) {
   if (!access.ok) return { url: null, error: access.error }
 
   const file = await resizeForUpload(original, { maxSide: 300 })
+  // Si no se pudo reducir se devolvio el original: no lo subimos (cache de un año en bucket publico).
+  if (file.size > 200_000) return { url: null, error: 'La foto no se pudo reducir. Usa JPG o PNG.' }
   const safeName = file.name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

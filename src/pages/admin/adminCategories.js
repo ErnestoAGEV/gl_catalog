@@ -73,7 +73,7 @@ export function pageAdminCategories(state) {
             ${dragHandle(cat.name)}
             <div class="w-8 h-8 rounded-lg bg-canvas border border-line flex items-center justify-center eyebrow text-muted tnum shrink-0">${String(i + 1).padStart(2, '0')}</div>
             <button type="button" data-photo-cat="${cat.id}" class="w-10 h-10 rounded-full overflow-hidden bg-canvas border border-line flex items-center justify-center text-[15px] font-semibold text-muted shrink-0 hover:border-brand transition-colors" title="Cambiar foto" aria-label="Cambiar foto de ${esc(cat.name)}">${photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" loading="lazy">` : esc(cat.name.charAt(0).toUpperCase())}</button>
-            <input type="file" accept="image/*" data-photo-input="${cat.id}" class="sr-only" tabindex="-1" aria-hidden="true">
+            <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-input="${cat.id}" class="sr-only" tabindex="-1" aria-hidden="true">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-[14px] font-semibold text-ink truncate">${esc(cat.name)}</span>
@@ -123,13 +123,14 @@ export function pageAdminCategories(state) {
           btn.addEventListener('click', () => input.click())
           input.addEventListener('change', async () => {
             const file = input.files?.[0]
+            input.value = '' // permite volver a elegir el mismo archivo tras un error
             if (!file) return
             btn.disabled = true
             const { url, error } = await uploadCategoryImage(file)
             const res = error ? { error } : await updateCategory(btn.dataset.photoCat, { image_url: url })
             if (res.error) {
               btn.disabled = false
-              showToast('No se pudo subir la foto', 'error')
+              showToast(typeof res.error === 'string' ? res.error : 'No se pudo subir la foto', 'error')
               return
             }
             showToast('Foto actualizada', 'success')
