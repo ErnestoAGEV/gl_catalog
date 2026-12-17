@@ -50,3 +50,16 @@ export function rotateFunnelSession() {
   resetFunnelMemory()
   try { localStorage.removeItem('gl_funnel_sid') } catch { /* sin storage */ }
 }
+
+// Solo admin: otro usuario recibe 42501. Nunca lanza: la seccion muestra su propio error.
+export async function getFunnelReport(days) {
+  try {
+    const { data, error } = await supabase.rpc('checkout_funnel_report', { p_days: days })
+    if (error) throw error
+    const rows = (data || []).map((r) => ({ step: r.step, delivery: r.delivery, sessions: Number(r.sessions) || 0 }))
+    return { rows, since: data?.[0]?.since || null, error: null }
+  } catch (e) {
+    console.warn('checkout_funnel_report', e)
+    return { rows: [], since: null, error: e }
+  }
+}

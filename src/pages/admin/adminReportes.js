@@ -1,4 +1,5 @@
-import { getAdminOrders, getAdminPromotions } from '../../store/index.js'
+import { getAdminOrders, getAdminPromotions, getFunnelReport } from '../../store/index.js'
+import { funnelRows } from '../../utils/funnel.js'
 import { promoReport } from '../../utils/promotions.js'
 import { formatMoney } from '../../utils/format.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
@@ -290,7 +291,38 @@ export function pageAdminReportes(state) {
 
       function render() {
         renderMain()
-        repRoot.firstElementChild?.firstElementChild?.insertAdjacentHTML('afterend', promoHtml)
+        const head = repRoot.firstElementChild?.firstElementChild
+        head?.insertAdjacentHTML('afterend', promoHtml)
+        head?.insertAdjacentHTML('afterend', '<section id="rep-funnel" aria-labelledby="rep-funnel-h" class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6"></section>')
+        paintFunnel()
+        if (funnel.status === 'idle') loadFunnel()
+      }
+
+      // Embudo de bolsas abandonadas: estado propio, un fallo aqui no toca el resto del reporte
+      const funnel = { days: 7, status: 'idle', data: null, token: 0 }
+      async function loadFunnel() {
+        const token = ++funnel.token
+        funnel.status = 'loading'
+        paintFunnel()
+        const res = await getFunnelReport(funnel.days)
+        if (token !== funnel.token) return
+        funnel.data = res
+        funnel.status = res.error ? 'error' : 'ready'
+        paintFunnel()
+      }
+      function paintFunnel() {
+        const el = repRoot.querySelector('#rep-funnel')
+        if (!el) return
+        try {
+          el.innerHTML = funnelHtml(funnel)
+          el.querySelectorAll('[data-fd]').forEach(b => b.addEventListener('click', () => {
+            funnel.days = Number(b.dataset.fd)
+            loadFunnel()
+          }))
+        } catch (e) {
+          console.warn('funnel', e)
+          el.innerHTML = '<p class="text-[13px] text-muted py-4">No se pudo mostrar el embudo.</p>'
+        }
       }
 
       function renderMain() {
@@ -397,6 +429,38 @@ export function pageAdminReportes(state) {
 }
 
 const DAY_FMT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })
+
+const SINCE_FMT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' })
+
+function funnelHtml(f) {
+  const seg = `<div class="adm-seg">${[7, 30].map(n => `<button data-fd="${n}" class="${n === f.days ? 'active' : ''}">${n} días</button>`).join('')}</div>`
+  let body
+  if (f.status !== 'ready') {
+    body = f.status === 'error'
+      ? '<p class="text-[13px] text-bad py-6 text-center">No se pudo cargar el embudo. Intenta de nuevo en un momento.</p>'
+      : '<div class="flex justify-center py-8"><div class="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin"></div></div>'
+  } else if (!f.data.rows.length) {
+    body = '<p class="text-[13px] text-muted py-6 text-center">Todavía no hay visitas registradas</p>'
+  } else {
+    const { rows, abandoned } = funnelRows(f.data.rows)
+    const total = rows[0].sessions
+    const since = f.data.since && Number.isFinite(Date.parse(f.data.since))
+      ? `<p class="text-[12px] text-muted mt-4">Se mide desde el ${SINCE_FMT.format(new Date(f.data.since))}.</p>` : ''
+    body = `<p class="font-display font-extrabold text-ink text-[22px] tnum"><span class="text-brand">${abandoned}</span> de ${total} bolsas no terminaron en pedido</p>
+      <div class="space-y-4 mt-5">${rows.map(r => `<div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[13px] font-medium text-body">${esc(r.label)}</span>
+          <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${r.sessions} <span class="text-faint font-normal">(${r.pctOfCart}%)</span></span>
+        </div>
+        <div class="h-2.5 bg-canvas rounded-full overflow-hidden"><div class="h-full rounded-full bg-brand" style="width:${r.sessions ? Math.max(4, r.pctOfCart) : 0}%;opacity:0.75"></div></div>
+      </div>`).join('')}</div>${since}`
+  }
+  return `<div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h3 id="rep-funnel-h" class="font-display font-bold text-ink text-[18px]">Bolsas abandonadas</h3>
+        <p class="text-[12.5px] text-muted mt-0.5">Visitas con bolsa que no llegaron a enviar pedido · últimos ${f.days} días</p>
+      </div>${seg}</div>${body}`
+}
 
 function delta(now, before) {
   if (!before) return now ? '<span class="text-ok">nuevo</span>' : '—'
