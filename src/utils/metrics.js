@@ -25,6 +25,8 @@ export function rankFavorites(products, top, limit, isInStock) {
 
 let memSid = null // respaldo si el storage está bloqueado o lleno: mismo id durante la carga
 
+export function resetFunnelMemory() { memSid = null }
+
 export function funnelSessionId(storage, now) {
   let cur = null
   try { cur = JSON.parse(storage.getItem('gl_funnel_sid')) } catch { /* se usa el respaldo o se crea uno nuevo */ }

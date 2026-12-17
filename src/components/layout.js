@@ -201,7 +201,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
       </div>
 
       <!-- Footer Content -->
-      <div class="max-w-[1440px] mx-auto px-6 lg:px-10 pt-12 md:pt-16 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-12">
+      <div class="max-w-[1440px] mx-auto px-6 lg:px-10 pt-12 md:pt-16 ${hideMnav ? 'ftr-pad pb-12' : 'pb-[calc(7rem+env(safe-area-inset-bottom,0px))]'} md:pb-12">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
           <div class="md:col-span-4">
             <p class="font-mono text-[12px] tracking-[0.24em] uppercase opacity-60 mb-4">Tu fit, perfecto. Desde 1995.</p>

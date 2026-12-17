@@ -1,5 +1,5 @@
 import { formatMoney } from '../../utils/format.js'
-import { productPath } from '../../utils/productCopy.js'
+import { productPath, productBrand, displayName } from '../../utils/productCopy.js'
 import { isInfiniteStock } from '../../utils/stock.js'
 import { getProductById, removeCartItem, setCartItemQty, cartTotal, getState, getCoupon, getDiscountAmount, applyCoupon, removeCoupon, addToCart } from '../../store/index.js'
 import { on, qs } from '../../utils/dom.js'
@@ -12,6 +12,8 @@ import { trackFunnelStep } from '../../store/metrics.js'
 import { lookProducts, isLookPairing, groupOf } from '../../utils/related.js'
 
 
+let cartViewSent = false // una vez por carga de página
+
 function lineRow(item, idx) {
   const p = getProductById(item.productId)
   if (!p) return ''
@@ -19,6 +21,8 @@ function lineRow(item, idx) {
   const img = escapeHtml(p.images?.[0] || 'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=400&h=500&fit=crop')
   const safeName = escapeHtml(p.name)
   const safeType = escapeHtml(p.type || '')
+  const safeBrand = escapeHtml(productBrand(p.name) || '')
+  const safeTitle = escapeHtml(displayName(p.name))
   const safeColor = escapeHtml(item.color || '')
   const safeSize = escapeHtml(item.size || '')
   const safeKey = escapeHtml(item.key || '')
@@ -38,9 +42,9 @@ function lineRow(item, idx) {
         <div class="flex-1 min-w-0">
           <div class="flex items-baseline gap-2 mb-1">
             <span class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink/45">${ord}</span>
-            <span class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink/55">${safeType}</span>
+            <span class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink/55">${safeBrand || safeType}</span>
           </div>
-          <div class="font-display font-extrabold text-[clamp(18px,2vw,28px)] leading-[1] tracking-[-0.03em] mb-2 line-clamp-2 pb-0.5">${safeName}</div>
+          <div class="font-display font-extrabold text-[clamp(18px,2vw,28px)] leading-[1] tracking-[-0.03em] mb-2 line-clamp-2 pb-0.5">${safeTitle}</div>
           <div class="flex items-center gap-2 md:gap-3 font-mono text-[11px] text-ink/55 flex-wrap">
             ${safeColor ? `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border border-ink/15" style="background:${swatch}"></span>${safeColor}</span><span class="opacity-40">\u00B7</span>` : ''}
             ${safeSize ? `<span>${sizeLabel} ${safeSize}</span><span class="opacity-40">\u00B7</span>` : ''}
@@ -147,7 +151,7 @@ export function pageCart(state) {
       </section>
 
       <!-- BODY GRID -->
-      <section class="pt-6 pb-28 md:py-14 lg:py-20">
+      <section class="py-8 md:py-14 lg:py-20">
         <div class="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-10">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 lg:gap-12">
 
@@ -173,7 +177,7 @@ export function pageCart(state) {
               </div>
 
               <!-- Utility row -->
-              <div id="cart-utility" class="mt-6 flex items-center justify-end flex-wrap gap-3">
+              <div id="cart-utility" class="mt-6 max-md:hidden flex items-center justify-end flex-wrap gap-3">
                 <a href="/catalog" class="ul-link inline-flex items-center min-h-11 text-[13px] font-semibold">\u2190 Seguir comprando</a>
               </div>
             </div>
@@ -202,7 +206,7 @@ export function pageCart(state) {
       <div id="cart-sticky" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe">
         <div class="flex items-center justify-between gap-4 px-4 py-3">
           <div class="min-w-0">
-            <div class="font-mono text-[11px] tracking-[0.2em] uppercase text-ink/55">Subtotal</div>
+            <div class="font-mono text-[11px] tracking-[0.2em] uppercase text-ink/55">Total</div>
             <div class="font-display font-extrabold text-[20px] leading-none tracking-[-0.03em] digit-tabular" id="cart-sticky-total"></div>
           </div>
           <a href="/checkout" id="cart-sticky-cta" class="inline-flex items-center justify-center h-12 px-6 rounded-full bg-ink text-paper text-[14px] font-semibold whitespace-nowrap hover:bg-brand transition-colors"></a>
@@ -356,7 +360,7 @@ export function pageCart(state) {
       function renderShippingProgress() {
         const subtotal = cartTotal()
         const pct = Math.min(100, (subtotal / BRAND.freeShippingMin) * 100)
-        const active = subtotal >= BRAND.freeShippingMin
+        const active = subtotal >= BRAND.freeShippingMin || Boolean(getCoupon()?.freeShipping)
         const sheenHtml = active
           ? `<div class="absolute inset-0" style="background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--color-brand) 55%, transparent),transparent);animation:scroll-x 2.4s linear infinite;"></div>`
           : ''
@@ -415,7 +419,7 @@ export function pageCart(state) {
 
       render()
       // Una vez por montaje y solo con piezas: los repintados no vuelven a medir
-      if (getState().cart.length) trackFunnelStep('cart_view')
+      if (!cartViewSent && getState().cart.length) { cartViewSent = true; trackFunnelStep('cart_view') }
 
       // ── Reveal observer ──
       const io = new IntersectionObserver((entries) => {

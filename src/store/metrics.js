@@ -1,6 +1,6 @@
 import { state, emit } from './state.js'
 import { supabase } from '../core/supabase.js'
-import { shouldCountView, funnelSessionId } from '../utils/metrics.js'
+import { shouldCountView, funnelSessionId, resetFunnelMemory } from '../utils/metrics.js'
 
 const isBot = () => typeof navigator !== 'undefined' &&
   Boolean(navigator.webdriver || /bot|crawl|spider|lighthouse/i.test(navigator.userAgent))
@@ -43,5 +43,6 @@ export function trackFunnelStep(step, opts = {}) {
 }
 
 export function rotateFunnelSession() {
+  resetFunnelMemory()
   try { localStorage.removeItem('gl_funnel_sid') } catch { /* sin storage */ }
 }
