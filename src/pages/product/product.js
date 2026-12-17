@@ -141,8 +141,10 @@ export function pageProduct(initialState) {
             <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14">
                 <div class="lg:col-span-6">
-                  <div class="aspect-[4/5] rounded-md skeleton-shimmer"></div>
-                  <div class="mt-4 hidden md:grid grid-cols-4 gap-3">${thumbs}</div>
+                  <div class="md:flex md:gap-4">
+                    <div class="hidden md:flex flex-col gap-3 w-20 shrink-0">${thumbs}</div>
+                    <div class="aspect-[4/5] rounded-md skeleton-shimmer flex-1"></div>
+                  </div>
                 </div>
                 <div class="lg:col-span-6">
                   <span class="block h-3 w-24 rounded skeleton-shimmer"></span>
@@ -297,36 +299,21 @@ export function pageProduct(initialState) {
                  la pagina, mas abajo, conserva la animacion. -->
             <div class="lg:col-span-6">
               <div class="relative pdp-gallery max-md:-mx-4 sm:max-md:-mx-6">
+                ${images.length > 1 ? `<div class="pdp-rail max-md:hidden"><div class="thumb-rail" id="pdp-thumbs"></div></div>` : ''}
+                <div class="pdp-stage-wrap min-w-0">
                 <!-- Stage -->
                 <div class="gallery-stage${isPerfume ? ' !bg-white is-contain' : ''}" id="pdp-stage">
                   <img id="pdp-stage-img" data-vt-hero style="view-transition-name:gl-product-hero" src="${escapeHtml(images[0])}" alt="${safeName}" fetchpriority="high" decoding="async" class="stage-main"/>
                   ${badgesHtml ? `<div class="absolute top-4 max-md:top-[4.5rem] left-4 flex gap-2 z-10">${badgesHtml}</div>` : ''}
                   <div class="absolute top-4 right-4 flex items-center gap-1.5 z-10">
-                    <span class="stage-chip max-md:hidden font-mono text-[11px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full"><span id="pdp-cur">01</span> / <span id="pdp-tot">${String(images.length).padStart(2, '0')}</span></span>
                     <button id="pdp-share" class="stage-btn w-9 h-9 rounded-full flex items-center justify-center" aria-label="Compartir">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     </button>
                   </div>
-                  ${images.length > 1 ? `
-                  <button id="pdp-prev" class="stage-btn max-md:hidden absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center z-10" aria-label="Imagen anterior">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                  </button>
-                  <button id="pdp-next" class="stage-btn max-md:hidden absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center z-10" aria-label="Imagen siguiente">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                  </button>
-                  ` : ''}
                   <button type="button" id="pdp-open-viewer" class="stage-btn md:hidden absolute left-4 top-4 z-10 w-11 h-11 rounded-full flex items-center justify-center text-[18px] leading-none" aria-label="Ver en grande"><span aria-hidden="true">⤢</span></button>
                   ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
-                  <div class="absolute left-4 bottom-4 right-4 flex items-end justify-between text-paper z-10">
-                    <span class="max-md:hidden font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
-                    <!-- El boton mide 44px; el fondo oscuro solo envuelve el texto -->
-                    <button type="button" id="pdp-zoom" aria-pressed="false" class="press hidden md:inline-flex items-end min-h-11 -mb-2.5 pb-2.5 font-mono text-[11px] tracking-[0.18em] uppercase"><span id="pdp-zoom-label" class="bg-ink/75 px-2 py-1 rounded">Click para zoom</span></button>
-                  </div>
                 </div>
-                <!-- En movil no hay tira: empujaba nombre, precio y boton bajo el
-                     pliegue, y ahi ya estan el swipe, las flechas y el contador.
-                     El ! porque .thumb-rail fija display fuera de las capas. -->
-                ${images.length > 1 ? `<div class="thumb-rail max-md:!hidden mt-4 overflow-x-auto pb-1" id="pdp-thumbs"></div>` : ''}
+                </div>
               </div>
             </div>
 
@@ -547,8 +534,6 @@ export function pageProduct(initialState) {
       let idx = 0
       const stage = root.querySelector('#pdp-stage')
       const stageImg = root.querySelector('#pdp-stage-img')
-      const curEl = root.querySelector('#pdp-cur')
-      const captionEl = root.querySelector('#pdp-caption')
       const thumbsEl = root.querySelector('#pdp-thumbs')
       const dotsEl = root.querySelector('#pdp-dots')
 
@@ -575,8 +560,7 @@ export function pageProduct(initialState) {
       function paintThumbs() {
         if (!thumbsEl) return
         thumbsEl.innerHTML = images.map((img, i) => `
-          <button type="button" class="thumb${i === idx ? ' active' : ''}${isPerfume ? ' !bg-white' : ''}" data-i="${i}" aria-label="Ver imagen ${i + 1} de ${images.length}"${i === idx ? ' aria-current="true"' : ''}>
-            <span class="idx" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
+          <button type="button" class="thumb${i === idx ? ' active' : ''}${isPerfume ? ' !bg-white' : ''}" data-i="${i}" aria-label="Foto ${i + 1} de ${images.length}"${i === idx ? ' aria-current="true"' : ''}>
             <img src="${escapeHtml(String(img))}" alt="thumb ${i + 1}" loading="lazy" decoding="async" class="${isPerfume ? 'object-contain p-1' : ''}"/>
           </button>
         `).join('')
@@ -587,13 +571,8 @@ export function pageProduct(initialState) {
         idx = (i + images.length) % images.length
         stageImg.src = images[idx]
         dotsEl?.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === idx))
-        if (curEl) curEl.textContent = String(idx + 1).padStart(2, '0')
-        if (captionEl) captionEl.textContent = `Imagen ${String(idx + 1).padStart(2, '0')} de ${String(images.length).padStart(2, '0')}`
         paintThumbs()
       }
-
-      root.querySelector('#pdp-prev')?.addEventListener('click', () => go(idx - 1))
-      root.querySelector('#pdp-next')?.addEventListener('click', () => go(idx + 1))
 
       const onKey = (e) => {
         // Sin esto, mover el cursor dentro de un campo cambiaría la foto
@@ -605,13 +584,7 @@ export function pageProduct(initialState) {
       window.addEventListener('keydown', onKey)
 
       // Click-to-zoom
-      const zoomBtn = root.querySelector('#pdp-zoom')
-      const toggleZoom = () => {
-        const on = stage.classList.toggle('zoomed')
-        zoomBtn?.setAttribute('aria-pressed', String(on))
-        const zoomLabel = root.querySelector('#pdp-zoom-label')
-        if (zoomLabel) zoomLabel.textContent = on ? 'Click para reducir' : 'Click para zoom'
-      }
+      const toggleZoom = () => stage.classList.toggle('zoomed')
       // Swipe horizontal en movil: el click de zoom no debe dispararse tras arrastrar
       let swiped = false
       if (stage && images.length > 1) {
@@ -639,7 +612,6 @@ export function pageProduct(initialState) {
           else toggleZoom()
         })
       }
-      zoomBtn?.addEventListener('click', toggleZoom)
 
       paintThumbs()
 

@@ -1008,7 +1008,16 @@ select.bare { -webkit-appearance: none; appearance: none; }
    debajo. Alineado a la izquierda para compartir eje con el breadcrumb.
    Con la proporción de la foto, la altura queda siempre dentro de la pantalla. */
 @media (min-width: 1024px) {
-  .pdp-gallery { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8)); margin-inline-end: auto; }
+  .pdp-gallery { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8) + 6.5rem); margin-inline-end: auto; }
+}
+/* Escritorio: miniaturas en columna a la izquierda de la foto. El riel mide lo
+   mismo que la foto (la tira va absoluta dentro) y hace scroll si hay muchas. */
+@media (min-width: 768px) {
+  .pdp-gallery:has(.pdp-rail) { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1.25rem; }
+  .pdp-rail { position: relative; }
+  .pdp-rail .thumb-rail { position: absolute; inset: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; }
+  .gallery-stage { cursor: zoom-in; }
+  .gallery-stage.zoomed { cursor: zoom-out; }
 }
 .gallery-stage.zoomed .stage-main { transform: scale(1.6); }
 
@@ -1029,13 +1038,13 @@ select.bare { -webkit-appearance: none; appearance: none; }
 .pdp-dots i.on { background: var(--color-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
 
 .thumb-rail { display: flex; gap: 10px; }
-.thumb-rail .thumb { position: relative; width: 92px; aspect-ratio: 4/5; border-radius: 6px; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(10,10,15,.1); transition: border-color .25s, transform .25s; }
+.thumb-rail .thumb { position: relative; width: 100%; aspect-ratio: 4/5; border-radius: 6px; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(10,10,15,.1); transition: border-color .25s, transform .25s; }
 /* Misma razon: la tira se comia otros 115px antes del precio. */
 @media (max-width: 767px) { .thumb-rail .thumb { width: 60px; } }
 .thumb-rail .thumb img { width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; }
-.thumb-rail .thumb.active { border-color: var(--color-ink); }
+.thumb-rail .thumb.active { border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+.thumb-rail .thumb:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 @media (hover: hover) { .thumb-rail .thumb:hover { transform: translateY(-2px); border-color: var(--color-ink); } }
-.thumb-rail .thumb .idx { position: absolute; top: 6px; left: 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: white; background: rgba(10,10,15,.8); backdrop-filter: blur(4px); padding: 2px 5px; border-radius: 2px; }
 
 .size-pill { min-width: 56px; height: 44px; padding: 0 14px; border-radius: 9999px; border: 1px solid rgba(10,10,15,.15); background: white; font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; transition: background-color .2s, border-color .2s, color .2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 @media (hover: hover) { .size-pill:hover { border-color: var(--color-ink); } }
