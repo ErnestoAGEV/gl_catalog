@@ -57,7 +57,7 @@ export function productModel(name) {
 
 /** "Oggi - Ragnar Vintage 2611139." -> "Ragnar Vintage". Sin marca, sin codigo de 5+ digitos ni punto final. */
 export function displayName(name) {
-  return productModel(name).replace(/\.+$/, '').replace(/\s+\d{5,}$/, '').trim()
+  return productModel(name).replace(/\.+$/, '').trim().replace(/\s+\d{5,}$/, '').trim()
 }
 
 /** Puntos de la galeria en movil; el primero va activo. Vacio con una sola foto. */

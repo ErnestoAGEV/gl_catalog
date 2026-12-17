@@ -1016,7 +1016,8 @@ select.bare { -webkit-appearance: none; appearance: none; }
    product.js), 4:5 y sin esquinas. Cubre el cuadro, salvo perfumes (.is-contain),
    que siguen enteros sobre blanco. */
 @media (max-width: 767px) {
-  .gallery-stage { aspect-ratio: 4 / 5; border-radius: 0; }
+  /* max-height: en un celular horizontal el escenario no pasa de la pantalla */
+  .gallery-stage { aspect-ratio: 4 / 5; border-radius: 0; max-height: 70svh; }
   .gallery-stage:not(.is-contain) .stage-main { object-fit: cover; }
 }
 /* Puntos de la galeria en movil. Sin display aqui: lo manda md:hidden */

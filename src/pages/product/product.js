@@ -315,6 +315,7 @@ export function pageProduct(initialState) {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                   </button>
                   ` : ''}
+                  <button type="button" id="pdp-open-viewer" aria-label="Ver fotos en grande" class="stage-chip md:hidden absolute right-3 bottom-3 z-10 h-9 px-3 rounded-full font-mono text-[11px] tracking-[0.12em] uppercase">⤢ Ver en grande</button>
                   ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
                   <div class="absolute left-4 bottom-4 right-4 flex items-end justify-between text-paper z-10">
                     <span class="max-md:hidden font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
@@ -561,8 +562,15 @@ export function pageProduct(initialState) {
         if (!w || !h || idx !== 0) return
         stage.closest('.pdp-gallery')?.style.setProperty('--stage-ar', String(Math.min(Math.max(w / h, 0.6), 1.5)))
       }
-      stageImg.addEventListener('load', fitStage)
-      fitStage()
+      // Fotos horizontales (botas, zapatos) se ven enteras en el 4:5 del celular,
+      // no recortadas: se decide por foto al cargar. Perfumes siempre enteros.
+      const fitFit = () => {
+        const { naturalWidth: w, naturalHeight: h } = stageImg
+        if (w && h) stage.classList.toggle('is-contain', isPerfume || w / h > 1.05)
+      }
+      stageImg.addEventListener('load', () => { fitStage(); fitFit() })
+      fitStage(); fitFit()
+      root.querySelector('#pdp-open-viewer')?.addEventListener('click', () => openLightbox(images, idx, product.name, go))
 
       function paintThumbs() {
         if (!thumbsEl) return
@@ -590,6 +598,7 @@ export function pageProduct(initialState) {
       const onKey = (e) => {
         // Sin esto, mover el cursor dentro de un campo cambiaría la foto
         if (e.target.closest?.('input, textarea, select, [contenteditable]')) return
+        if (document.getElementById('fs-viewer')) return // el visor maneja sus propias flechas
         if (e.key === 'ArrowLeft') go(idx - 1)
         if (e.key === 'ArrowRight') go(idx + 1)
       }
@@ -626,7 +635,7 @@ export function pageProduct(initialState) {
           if (swiped) { swiped = false; return }
           if (e.target.closest('button')) return
           // Celular: la foto se abre en el visor; escritorio conserva el zoom en sitio
-          if (window.matchMedia('(max-width: 767px)').matches) openLightbox(images, idx, product.name)
+          if (window.matchMedia('(max-width: 767px)').matches) openLightbox(images, idx, product.name, go)
           else toggleZoom()
         })
       }

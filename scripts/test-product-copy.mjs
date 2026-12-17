@@ -217,6 +217,7 @@ assert.equal(socialImage(scene7), scene7, 'la url con $& no se puede alterar')
 
 // ── título limpio de la ficha ──
 assert.equal(displayName('Oggi - Ragnar Vintage 2611139.'), 'Ragnar Vintage')
+assert.equal(displayName('Oggi - Ragnar Vintage 2611139 .'), 'Ragnar Vintage', 'espacio antes del punto')
 assert.equal(displayName('Playera'), 'Playera')
 assert.equal(displayName('Rusty - Playera'), 'Playera')
 assert.equal(displayName('Oggi - Chinos 900'), 'Chinos 900', '3 digitos se quedan')

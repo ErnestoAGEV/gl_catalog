@@ -10,7 +10,7 @@ const DOUBLE_TAP_SCALE = 2.5
  * Tambien cierra con la X y con Esc. Sin dependencias: transform + pointer events.
  * El id fs-viewer lo retira startApp al navegar.
  */
-export function openLightbox(images, startIndex, alt) {
+export function openLightbox(images, startIndex, alt, onClose) {
   document.getElementById('fs-viewer')?.remove()
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const opener = document.activeElement
@@ -50,6 +50,7 @@ export function openLightbox(images, startIndex, alt) {
     document.removeEventListener('keydown', onKey)
     v.remove()
     unlockScroll()
+    onClose?.(i) // la ficha queda en la ultima foto vista
     if (opener?.isConnected) opener.focus?.()
   }
   const onKey = (e) => {
@@ -64,6 +65,14 @@ export function openLightbox(images, startIndex, alt) {
   // ── gestos ──
   const pts = new Map()
   let startDist = 1, startScale = 1, sx = 0, sy = 0, moved = false, multi = false, lastTap = 0
+  // Zoom hacia un punto de la pantalla: el punto bajo el dedo se queda quieto
+  const zoomAt = (cx, cy, s2) => {
+    const r = v.getBoundingClientRect()
+    const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2
+    x = px - (px - x) * s2 / scale
+    y = py - (py - y) * s2 / scale
+    scale = s2
+  }
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1 }
 
   v.addEventListener('pointerdown', (e) => {
@@ -78,7 +87,8 @@ export function openLightbox(images, startIndex, alt) {
     if (!prev) return
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pts.size === 2) {
-      scale = Math.min(Math.max(startScale * dist() / startDist, 0.8), MAX_SCALE)
+      const [a, b] = [...pts.values()]
+      zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, Math.min(Math.max(startScale * dist() / startDist, 0.8), MAX_SCALE))
     } else {
       x += e.clientX - prev.x
       y += e.clientY - prev.y
@@ -93,7 +103,7 @@ export function openLightbox(images, startIndex, alt) {
     // tras pellizcar solo se acomoda (multi)
     if (multi) { /* nada mas */ } else if (!moved && e.type === 'pointerup') {
       const now = Date.now()
-      if (now - lastTap < 300) { lastTap = 0; scale = scale > 1 ? 1 : DOUBLE_TAP_SCALE; x = 0; y = 0 }
+      if (now - lastTap < 300) { lastTap = 0; if (scale > 1) { scale = 1; x = 0; y = 0 } else zoomAt(e.clientX, e.clientY, DOUBLE_TAP_SCALE) }
       else lastTap = now
     } else if (scale === 1) {
       if (count > 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) return go(dx < 0 ? i + 1 : i - 1)
@@ -108,7 +118,13 @@ export function openLightbox(images, startIndex, alt) {
     apply(true)
   }
   v.addEventListener('pointerup', end)
-  v.addEventListener('pointercancel', end)
+  // Un gesto cancelado por el sistema no es swipe ni cierre: solo se acomoda
+  v.addEventListener('pointercancel', (e) => {
+    pts.delete(e.pointerId)
+    if (pts.size) return
+    if (scale < 1.02) { scale = 1; x = 0; y = 0 }
+    apply(true)
+  })
 
   closeBtn.addEventListener('click', close)
   document.addEventListener('keydown', onKey)
