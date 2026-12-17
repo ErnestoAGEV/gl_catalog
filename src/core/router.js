@@ -97,7 +97,12 @@ export function startRouter() {
     if (lastRoute !== null) lastRoute = getRoute()
   }
 
-  const onPopState = () => {
+  const onPopState = (event) => {
+    // Pasos del checkout en celular: misma ruta, solo cambia el paso (lo atiende checkout.js)
+    if (event?.state?.coStep && getRoute() === lastRoute) {
+      window.dispatchEvent(new CustomEvent('checkout-step', { detail: event.state.coStep }))
+      return
+    }
     // Sin esto Adelante caia arriba: solo navigate() guardaba la posicion
     if (lastRoute && lastRoute !== getRoute()) scrollPositions.set(lastRoute, currentScrollY())
     notify(true)

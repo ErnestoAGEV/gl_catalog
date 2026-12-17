@@ -63,12 +63,21 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
     <section class="pt-6 lg:pt-16 pb-6 lg:pb-8 border-b border-ink/10">
       <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
         <div class="flex items-center gap-3 mb-4 lg:mb-8 reveal in">
-          <a href="/cart" class="inline-flex items-center min-h-11 gap-2 font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 hover:text-ink transition-colors">
+          <button type="button" id="co-back" class="hidden md:hidden items-center min-h-11 gap-2 font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 hover:text-ink transition-colors">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Atr&aacute;s
+          </button>
+          <a id="co-bag-link" href="/cart" class="inline-flex items-center min-h-11 gap-2 font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 hover:text-ink transition-colors">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             Volver a la bolsa
           </a>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+        <!-- Celular: barra de pasos en lugar del titulo gigante -->
+        <div id="co-progress" class="md:hidden" aria-live="polite">
+          <div id="co-segs" class="flex gap-1.5"></div>
+          <div id="co-step-label" class="mt-2 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/60"></div>
+        </div>
+        <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
           <div class="lg:col-span-9">
             <h1 class="font-display font-extrabold text-[clamp(48px,11vw,184px)] leading-[0.86] tracking-[-0.04em]">
               Completa tu<br/><span class="text-brand">pedido</span>.
@@ -104,14 +113,14 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </select>
 
             <!-- STEP 1: Contacto -->
-            <section class="reveal in">
+            <section class="reveal in" data-step="1">
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">01<span class="text-brand">.</span></div>
                 <div>
                   <h2 class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em]">Contacto</h2>
                   <p class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 mt-1.5">&iquest;C&oacute;mo te contactamos?</p>
                 </div>
-                <span class="ml-auto font-mono text-[11px] tracking-[0.24em] uppercase text-brand">En curso &rarr;</span>
+                <span class="max-md:hidden ml-auto font-mono text-[11px] tracking-[0.24em] uppercase text-brand">En curso &rarr;</span>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
                 ${fieldHTML({ name: 'name', label: 'Nombre completo', placeholder: 'Ej. Eduardo N&uacute;&ntilde;ez', autocomplete: 'name', attrs: 'required aria-required="true"' })}
@@ -120,7 +129,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </section>
 
             <!-- STEP 2: Pago & entrega -->
-            <section class="reveal">
+            <section class="reveal max-md:hidden" data-step="2">
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">02<span class="text-brand">.</span></div>
                 <div>
@@ -155,7 +164,8 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
                     <div class="font-display font-bold text-[18px] leading-none tracking-[-0.02em]">Env&iacute;o a domicilio</div>
                     <div class="meta mt-2 font-mono text-[11px] text-ink/55">2 a 6 d&iacute;as h&aacute;biles &middot; todo M&eacute;xico</div>
                   </div>
-                  <div class="font-mono text-[11px] tracking-wider uppercase text-right">${freeShipping ? 'Gratis' : `Gratis desde ${formatMoney(BRAND.freeShippingMin)}`}</div>
+                  <div class="max-md:hidden font-mono text-[11px] tracking-wider uppercase text-right">${freeShipping ? 'Gratis' : `Gratis desde ${formatMoney(BRAND.freeShippingMin)}`}</div>
+                  <div class="md:hidden max-w-[7rem] font-mono text-[11px] tracking-wider uppercase text-right">Precio seg&uacute;n tu c&oacute;digo postal</div>
                 </button>
                 <button type="button" class="choice group" data-val="tienda" role="radio" aria-checked="false" tabindex="-1">
                   <span class="dot after:!hidden">${checkIcon}</span>
@@ -163,13 +173,14 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
                     <div class="font-display font-bold text-[18px] leading-none tracking-[-0.02em]">Recoger en tienda</div>
                     <div class="meta mt-2 font-mono text-[11px] text-ink/55">Centro &middot; Villa de &Aacute;lvarez</div>
                   </div>
-                  <div class="font-mono text-[11px] tracking-wider uppercase">Hoy</div>
+                  <div class="max-md:hidden font-mono text-[11px] tracking-wider uppercase">Hoy</div>
+                  <div class="md:hidden font-mono text-[11px] tracking-wider uppercase">Gratis</div>
                 </button>
               </div>
             </section>
 
             <!-- STEP 3: Dirección -->
-            <section id="address-wrap" class="reveal">
+            <section id="address-wrap" class="reveal max-md:hidden" data-step="3">
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">03<span class="text-brand">.</span></div>
                 <div>
@@ -204,13 +215,13 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </section>
 
             <!-- Verificacion anti-bots (Turnstile) -->
-            <div id="turnstile-box" class="mt-4"></div>
+            <div id="turnstile-box" data-final class="mt-4 max-md:hidden"></div>
 
             <!-- Form error -->
-            <div id="form-error" role="alert" class="hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600 mt-4"></div>
+            <div id="form-error" data-final role="alert" class="hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600 mt-4"></div>
 
             <!-- Submit -->
-            <section class="reveal">
+            <section class="reveal max-md:hidden" data-final>
               <!-- Desktop: large pill -->
               <button type="submit" class="hidden lg:flex group items-center justify-between gap-3 bg-[#25D366] text-paper pl-7 pr-3 h-20 w-full rounded-full text-[17px] font-semibold hover:bg-[#1ebc59] transition-colors">
                 <span class="flex items-center gap-3">
@@ -222,7 +233,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
                 </span>
               </button>
               <!-- Mobile: compact pill -->
-              <button type="submit" class="lg:hidden flex items-center justify-center gap-2 bg-[#25D366] text-paper w-full h-14 rounded-full text-[15px] font-semibold hover:bg-[#1ebc59] transition-colors">
+              <button type="submit" class="max-md:hidden lg:hidden flex items-center justify-center gap-2 bg-[#25D366] text-paper w-full h-14 rounded-full text-[15px] font-semibold hover:bg-[#1ebc59] transition-colors">
                 ${waIconSmall}
                 Enviar pedido por WhatsApp
               </button>
@@ -233,10 +244,22 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
                 Al enviar tu pedido aceptas los <a href="/terminos" class="underline underline-offset-2 hover:text-ink">T&eacute;rminos</a> y el <a href="/privacidad" class="underline underline-offset-2 hover:text-ink">Aviso de privacidad</a>.
               </p>
             </section>
+
+            <!-- Celular: barra fija con el boton del paso -->
+            <div id="co-bar" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe">
+              <div class="px-4 pt-2 pb-3">
+                <p id="co-missing" class="mb-2 text-[12px] text-bad text-center empty:hidden" aria-live="polite"></p>
+                <button id="co-next" type="button" class="flex items-center justify-center w-full h-12 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-brand transition-colors">Siguiente</button>
+                <button id="co-send" type="submit" class="hidden items-center justify-center gap-2 bg-[#25D366] text-paper w-full h-12 rounded-full text-[15px] font-semibold hover:bg-[#1ebc59] transition-colors">
+                  ${waIconSmall}
+                  Enviar pedido por WhatsApp
+                </button>
+              </div>
+            </div>
           </form>
 
           <!-- RIGHT: Order Summary -->
-          <aside class="lg:col-span-5 order-first lg:order-none lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto hide-scrollbar">
+          <aside data-final class="lg:col-span-5 order-last md:order-first lg:order-none max-md:hidden lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto hide-scrollbar">
             <details id="co-summary" class="group/sum" open>
               <summary class="lg:hidden flex items-center justify-between gap-3 bg-fog rounded-lg px-5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span id="co-summary-count" class="font-mono text-[11px] tracking-[0.2em] uppercase text-ink/70">Tu pedido &middot; ${itemCount} ${itemCount === 1 ? 'pieza' : 'piezas'}</span>

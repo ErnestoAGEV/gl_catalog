@@ -1,5 +1,4 @@
-import { getProductById, getState, cartTotal, getCoupon, getDiscountAmount, applyCoupon, removeCoupon, saveOrder, clearCart, addToCart, quoteShipping, refreshPromotions, refreshProducts, subscribe } from '../../store/index.js'
-import { isValidWhatsapp } from '../../utils/phone.js'
+import { getProductById, getState, cartTotal, getCoupon, getDiscountAmount, applyCoupon, removeCoupon, saveOrder, clearCart, addToCart, quoteShipping, refreshPromotions, refreshProducts, subscribe, trackFunnelStep, rotateFunnelSession } from '../../store/index.js'
 import { BRAND } from '../../utils/config.js'
 import { mountTurnstile } from '../../utils/turnstile.js'
 import { buildOrderMessage, openWhatsAppWithMessage } from '../../utils/whatsapp.js'
@@ -11,6 +10,7 @@ import { chargeFor, isFreeShipping, isMxZip, cartKey, MX_STATES } from '../../..
 import { sizeSelectionModal, trapModal } from '../catalog/catalogModals.js'
 import { sanitizeText, sanitizeCouponCode, sanitizeEmail } from '../../utils/sanitize.js'
 import { navigate } from '../../core/router.js'
+import { nameError, emailError, whatsappError, stepsFor, missingFields, missingSummary, clampStep, readDraft, writeDraft, clearDraft } from './checkoutSteps.js'
 
 const CHECKOUT_SUCCESS_STORAGE_KEY = 'gl_checkout_success'
 
@@ -46,29 +46,8 @@ function clearCheckoutSuccess() {
 }
 
 // ── Helpers de validación ──
-const ZIPCODE_RE  = /^[0-9]{4,6}$/
 const ENVIO = 'Envío a domicilio'
 const QUOTE_WAIT_MS = 8000
-
-
-function nameError(value) {
-  const name = sanitizeText(value)
-  if (!name) return 'Ingresa tu nombre completo.'
-  if (name.length < 3) return 'El nombre debe tener al menos 3 caracteres.'
-  return ''
-}
-
-function emailError(value) {
-  if (!String(value || '').trim()) return 'Ingresa tu correo.'
-  if (!sanitizeEmail(value).valid) return 'El correo no es válido. Ejemplo: tucorreo@gmail.com'
-  return ''
-}
-
-function whatsappError(value) {
-  if (!String(value || '').trim()) return 'Ingresa tu número de WhatsApp.'
-  if (!isValidWhatsapp(value)) return 'Ingresa tu WhatsApp con lada. Ejemplo: 312 123 4567 o +1 619 555 1234.'
-  return ''
-}
 
 // El mensaje va en el <p id="<campo>-error"> bajo el input, ligado por aria-describedby
 function setFieldError(field, message) {
@@ -492,6 +471,112 @@ export function pageCheckout(state) {
         refreshSummaryView()
         setError(firstPurchaseMsg(code), null, opts)
       }
+      // ── Pasos en celular (en escritorio la pagina sigue siendo una sola) ──
+      const mobileMq = window.matchMedia('(max-width: 767px)')
+      const isMobile = () => mobileMq.matches
+      const deliveryKey = () => ({ [ENVIO]: 'envio', 'Recoger en tienda': 'recoger' })[deliveryNow()] || ''
+      const values = () => ({
+        name: field('name').value, whatsapp: field('whatsapp').value,
+        payment: field('paymentMethod').value, delivery: deliveryKey(),
+        email: field('email').value, street: field('street').value, numExt: field('numExt').value, numInt: field('numInt').value,
+        neighborhood: field('neighborhood').value, city: field('city').value, zipCode: field('zipCode').value,
+        state: field('state').value, stateOther: field('stateOther').value, references: field('references').value,
+      })
+      // payment y delivery viven en selects ocultos: el error se pinta ahi
+      const fieldFor = (name) => field(name === 'payment' ? 'paymentMethod' : name === 'delivery' ? 'deliveryMethod' : name)
+      const store = (() => { try { return sessionStorage } catch { return null } })()
+
+      // Borrador (sessionStorage: no queda en un celular compartido): se restaura antes de calcular el paso
+      const draft = readDraft(store)
+      if (draft) {
+        ;['name', 'whatsapp', 'email', 'street', 'numExt', 'numInt', 'neighborhood', 'city', 'zipCode', 'stateOther', 'references']
+          .forEach(k => { if (draft[k]) field(k).value = draft[k] })
+        if (draft.state) {
+          field('state').value = draft.state
+          field('state').dispatchEvent(new Event('change', { bubbles: true }))
+        }
+        // Las tarjetas se restauran con .click(): asi se sincronizan select y direccion
+        if (draft.delivery === 'recoger') root.querySelector('#dlv-group [data-val="tienda"]:not(.active)')?.click()
+        if (draft.payment === 'Pago al recoger') root.querySelector('#pay-group [data-val="recoger"]:not(.active)')?.click()
+        scheduleQuote()
+      }
+      let draftTimer = 0
+      let orderSent = false
+      const flushDraft = () => { draftTimer = 0; if (!orderSent) writeDraft(store, values()) }
+      const saveDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(flushDraft, 300) }
+      form.addEventListener('input', saveDraft)
+      form.addEventListener('change', saveDraft)
+
+      const sections = [...root.querySelectorAll('[data-step]')]
+      const finals = [...root.querySelectorAll('[data-final]')]
+      const missEl = qs(root, '#co-missing')
+      const nextBtn = qs(root, '#co-next')
+      const sendBtn = qs(root, '#co-send')
+      const backBtn = qs(root, '#co-back')
+      const bagLink = qs(root, '#co-bag-link')
+      const lastStep = () => stepsFor(deliveryKey()).at(-1)
+      let step = 1
+      let attempted = false // tras un intento fallido, el resumen "Falta: ..." sigue al paso actual
+
+      const show = (el, on, cls) => { el.classList.toggle('hidden', !on); el.classList.toggle(cls, on) }
+      const refreshMissing = () => { missEl.textContent = attempted ? missingSummary(missingFields(step, values())) : '' }
+      const applyStep = () => {
+        const last = lastStep()
+        if (step > last) step = last
+        // Solo clases max-md:hidden (nunca el atributo hidden: el preflight lo fuerza y rompe escritorio)
+        sections.forEach(sec => {
+          const on = Number(sec.dataset.step) === step
+          sec.classList.toggle('max-md:hidden', !on)
+          if (on) sec.classList.add('in')
+        })
+        finals.forEach(f => f.classList.toggle('max-md:hidden', step !== last))
+        qs(root, '#co-segs').innerHTML = stepsFor(deliveryKey()).map(n => `<span class="h-1 flex-1 rounded-full ${n <= step ? 'bg-ink' : 'bg-ink/15'}"></span>`).join('')
+        qs(root, '#co-step-label').textContent = `Paso ${step} de ${last}`
+        show(nextBtn, step < last, 'flex')
+        show(sendBtn, step === last, 'flex')
+        show(backBtn, step > 1, 'inline-flex')
+        bagLink.classList.toggle('max-md:hidden', step > 1)
+        refreshMissing()
+      }
+      const goTo = (n, { push = true } = {}) => {
+        const to = clampStep(n, values())
+        if (to === step) return applyStep()
+        if (isMobile() && step === 2) trackFunnelStep('checkout_step2', { delivery: deliveryKey() })
+        step = to
+        attempted = false
+        applyStep()
+        if (push) history.pushState({ coStep: to }, '', location.href)
+        if (isMobile()) trackFunnelStep(`checkout_step${to}`)
+        window.scrollTo({ top: 0 })
+      }
+      // Pinta error por campo + resumen y lleva el foco al primero; nunca deshabilita el boton
+      const paintMissing = (list, all = list) => {
+        attempted = true
+        list.forEach(m => setFieldError(fieldFor(m.field), m.message))
+        missEl.textContent = missingSummary(all)
+        const first = list[0].field === 'payment' ? root.querySelector('#pay-group .choice')
+          : list[0].field === 'delivery' ? root.querySelector('#dlv-group .choice') : fieldFor(list[0].field)
+        first?.focus()
+      }
+      const next = () => {
+        const list = missingFields(step, values())
+        if (list.length) return paintMissing(list)
+        goTo(step + 1)
+      }
+      nextBtn.addEventListener('click', next)
+      backBtn.addEventListener('click', () => history.back())
+      form.addEventListener('input', () => { if (attempted) refreshMissing() })
+      on(root, 'change', 'select[name="deliveryMethod"]', applyStep)
+      const onStepEvent = (e) => goTo(e.detail, { push: false })
+      window.addEventListener('checkout-step', onStepEvent)
+
+      // Reconstruir el checkout (recarga, upsell) conserva el paso del historial
+      step = clampStep(history.state?.coStep ?? 1, values())
+      if (isMobile() && !history.state?.coStep) history.replaceState({ coStep: 1 }, '', location.href)
+      applyStep()
+      trackFunnelStep('checkout_step1')
+      if (isMobile() && step > 1) trackFunnelStep(`checkout_step${step}`)
+
       // ── Form Submit ──
       const submitBtns = root.querySelectorAll('button[type="submit"]')
 
@@ -511,6 +596,8 @@ export function pageCheckout(state) {
 
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault()
+        // Enter / "Ir" del teclado en un paso intermedio = "Siguiente"
+        if (isMobile() && step < lastStep()) return next()
         setError('')
         clearFieldErrors(root)
 
@@ -531,15 +618,16 @@ export function pageCheckout(state) {
         const paymentMethod  = paymentEl.value
         const deliveryMethod = deliveryEl.value
 
-        // ── Validaciones de contacto ──
-        const nameMsg = nameError(nameEl.value)
-        if (nameMsg) return setError(nameMsg, nameEl)
-
-        const whatsappMsg = whatsappError(whatsapp)
-        if (whatsappMsg) return setError(whatsappMsg, whatsappEl)
-
-        if (!paymentMethod) return setError('Selecciona un método de pago.', paymentEl)
-        if (!deliveryMethod) return setError('Selecciona un método de entrega.', deliveryEl)
+        // ── Validaciones (checkoutSteps.js): todos los pasos; en celular lleva al primero con faltantes ──
+        const v = values()
+        const firstBad = stepsFor(v.delivery).find(n => missingFields(n, v).length)
+        if (firstBad) {
+          const all = stepsFor(v.delivery).flatMap(n => missingFields(n, v))
+          if (!isMobile()) return setError(all[0].message, fieldFor(all[0].field))
+          goTo(firstBad)
+          return paintMissing(missingFields(firstBad, v), all)
+        }
+        if (isMobile() && step === 2) trackFunnelStep('checkout_step2', { delivery: deliveryKey() })
 
         // ── Validaciones de dirección ──
         const requireAddress = needsAddress(paymentMethod, deliveryMethod)
@@ -549,8 +637,6 @@ export function pageCheckout(state) {
 
         if (requireAddress) {
           const emailEl = root.querySelector('input[name="email"]')
-          const emailMsg = emailError(emailEl?.value)
-          if (emailMsg) return setError(emailMsg, emailEl)
           email = sanitizeEmail(emailEl.value).value
 
           const streetEl       = root.querySelector('input[name="street"]')
@@ -573,14 +659,6 @@ export function pageCheckout(state) {
           const stateName    = stateSel === 'otro' ? (sanitizeText(stateOtherEl?.value) || '') : (MX_STATES.find(s => s.code === stateSel)?.name || '')
           const references   = sanitizeText(referencesEl?.value)  || ''
 
-          if (!street)                              return setError('Ingresa la calle.', streetEl)
-          if (!numExt)                              return setError('Ingresa el número exterior.', numExtEl)
-          if (!neighborhood)                        return setError('Ingresa la colonia / asentamiento.', neighborhoodEl)
-          if (!city)                                return setError('Ingresa la ciudad.', cityEl)
-          if (!zipCode)                             return setError('Ingresa el código postal.', zipCodeEl)
-          if (!ZIPCODE_RE.test(zipCode))            return setError('El código postal debe ser de 4 a 6 dígitos numéricos.', zipCodeEl)
-          if (!stateSel)                            return setError('Selecciona tu estado.', stateEl)
-          if (!stateName)                           return setError('Ingresa tu estado o región.', stateOtherEl)
 
           fullAddress = `${street} #${numExt}${numInt ? ' Int. ' + numInt : ''}, Col. ${neighborhood}, ${city}, ${stateName}, C.P. ${zipCode}${references ? ' | Ref: ' + references : ''}`
           addressParts = { street, numExt, numInt, neighborhood, city, state: stateSel === 'otro' ? null : stateSel, stateName, zip: zipCode, references }
@@ -741,6 +819,10 @@ export function pageCheckout(state) {
             return
           }
 
+          orderSent = true
+          clearDraft(store)
+          trackFunnelStep('order_sent', { delivery: orderData.deliveryMethod === ENVIO ? 'envio' : 'recoger' })
+          rotateFunnelSession()
           let waUrl = ''
           try {
             waUrl = openWhatsAppWithMessage(message)
@@ -772,6 +854,8 @@ export function pageCheckout(state) {
 
       return () => {
         clearTimeout(ship.timer)
+        if (draftTimer) { clearTimeout(draftTimer); flushDraft() }
+        window.removeEventListener('checkout-step', onStepEvent)
         ship.seq++
         unsubPromo()
         io.disconnect()
