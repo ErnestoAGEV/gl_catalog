@@ -6,10 +6,10 @@ Fotos de productos reales de la tienda (las mismas del catálogo), recortadas a 
 |---|---|
 | Playeras | Rusty - Playera |
 | Pantalones | Oggi - Chinos 900 |
-| Zapatos | Lobo Solo - Huarache 6002 |
+| Zapatos | Verde Tabaco - Bota 3732 |
 | Shorts | Rusty - Bermuda Slim zk048 |
-| Perfumes | Paco Rabanne - Invictus |
+| Perfumes | Boss - Bottled Night |
 | Camisas | Soul&Blues - Outdoors Vino |
-| Polos | White Peak - Polo Doble Punto |
-| Perfumes Dama | Carolina Herrera - CH Her |
-| Suéteres | Giovanni Gali - Hoodie |
+| Polos | White Peak - Azul Marino |
+| Perfumes Dama | Versace - Bright Crystal |
+| Suéteres | White Peak - Chamarra |

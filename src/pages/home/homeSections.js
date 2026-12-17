@@ -172,7 +172,7 @@ export function categoryCirclesHtml(categories, fallbackImage) {
     const src = c.image_url || (CIRCLE_IMAGES.has(slug) ? `/img/cat-circle/${slug}.webp` : fallbackImage(c.name))
     const name = escapeHtml(c.name)
     const circle = src
-      ? `<img src="${escapeHtml(src)}" alt="" width="64" height="64" class="w-16 h-16 rounded-full object-cover bg-fog" loading="lazy" decoding="async" />`
+      ? `<img src="${escapeHtml(src)}" alt="" width="64" height="64" class="w-16 h-16 rounded-full object-cover bg-fog ring-1 ring-ink/10" loading="lazy" decoding="async" />`
       : `<span class="w-16 h-16 rounded-full bg-fog flex items-center justify-center font-heading font-[800] text-[22px] text-ink/60">${escapeHtml(c.name.charAt(0).toUpperCase())}</span>`
     return `<a href="/categoria/${encodeURIComponent(c.name)}" class="snap-start shrink-0 w-[76px] flex flex-col items-center gap-1.5 text-center">${circle}<span class="text-[12px] font-semibold text-ink leading-tight">${name}</span></a>`
   }).join('')
