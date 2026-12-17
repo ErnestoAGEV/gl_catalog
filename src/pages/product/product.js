@@ -557,13 +557,20 @@ export function pageProduct(initialState) {
       fitStage(); fitFit()
       root.querySelector('#pdp-open-viewer')?.addEventListener('click', () => openLightbox(images, idx, product.name, go))
 
+      // Solo mueve el riel, no la pagina (scrollIntoView arrastraba la ventana con las flechas)
+      function scrollRailTo(b) {
+        const rail = thumbsEl
+        const r = rail.getBoundingClientRect(), t = b.getBoundingClientRect()
+        if (t.top < r.top) rail.scrollTop += t.top - r.top
+        else if (t.bottom > r.bottom) rail.scrollTop += t.bottom - r.bottom
+      }
       function paintThumbs() {
         if (!thumbsEl) return
         // Ya pintadas: solo se mueve la marca, para no perder el foco del teclado
         if (thumbsEl.childElementCount) {
           thumbsEl.querySelectorAll('.thumb').forEach((b, n) => {
             b.classList.toggle('active', n === idx)
-            if (n === idx) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest' }) } else b.removeAttribute('aria-current')
+            if (n === idx) { b.setAttribute('aria-current', 'true'); scrollRailTo(b) } else b.removeAttribute('aria-current')
           })
           return
         }
