@@ -117,7 +117,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">01<span class="text-brand">.</span></div>
                 <div>
-                  <h2 class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em]">Contacto</h2>
+                  <h2 tabindex="-1" class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em] outline-none">Contacto</h2>
                   <p class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 mt-1.5">&iquest;C&oacute;mo te contactamos?</p>
                 </div>
                 <span class="max-md:hidden ml-auto font-mono text-[11px] tracking-[0.24em] uppercase text-brand">En curso &rarr;</span>
@@ -133,7 +133,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">02<span class="text-brand">.</span></div>
                 <div>
-                  <h2 class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em]">Pago &amp; entrega</h2>
+                  <h2 tabindex="-1" class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em] outline-none">Pago &amp; entrega</h2>
                   <p class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 mt-1.5">Sin pago en l&iacute;nea &mdash; confirmamos por WhatsApp</p>
                 </div>
               </div>
@@ -165,7 +165,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
                     <div class="meta mt-2 font-mono text-[11px] text-ink/55">2 a 6 d&iacute;as h&aacute;biles &middot; todo M&eacute;xico</div>
                   </div>
                   <div class="max-md:hidden font-mono text-[11px] tracking-wider uppercase text-right">${freeShipping ? 'Gratis' : `Gratis desde ${formatMoney(BRAND.freeShippingMin)}`}</div>
-                  <div class="md:hidden max-w-[7rem] font-mono text-[11px] tracking-wider uppercase text-right">Precio seg&uacute;n tu c&oacute;digo postal</div>
+                  <div class="md:hidden max-w-[7rem] font-mono text-[11px] tracking-wider uppercase text-right">${freeShipping ? 'Gratis' : 'Precio seg&uacute;n tu c&oacute;digo postal'}</div>
                 </button>
                 <button type="button" class="choice group" data-val="tienda" role="radio" aria-checked="false" tabindex="-1">
                   <span class="dot after:!hidden">${checkIcon}</span>
@@ -184,7 +184,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">03<span class="text-brand">.</span></div>
                 <div>
-                  <h2 class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em]">Direcci&oacute;n</h2>
+                  <h2 tabindex="-1" class="font-display font-extrabold text-[28px] leading-none tracking-[-0.03em] outline-none">Direcci&oacute;n</h2>
                   <p class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 mt-1.5">&iquest;D&oacute;nde lo dejamos?</p>
                 </div>
               </div>
@@ -215,10 +215,10 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </section>
 
             <!-- Verificacion anti-bots (Turnstile) -->
-            <div id="turnstile-box" data-final class="mt-4 max-md:hidden"></div>
+            <div id="turnstile-box" data-collapse class="mt-4 max-md:h-0 max-md:mt-0 max-md:!mb-0 max-md:overflow-hidden"></div>
 
             <!-- Form error -->
-            <div id="form-error" data-final role="alert" class="hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600 mt-4"></div>
+            <div id="form-error" data-collapse role="alert" class="hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600 mt-4"></div>
 
             <!-- Submit -->
             <section class="reveal max-md:hidden" data-final>
