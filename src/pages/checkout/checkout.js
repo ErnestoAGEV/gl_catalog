@@ -99,6 +99,8 @@ export function pageCheckout(state) {
     forceLight: true,
     html: checkoutHTML({ subtotal, discount, total, freeShipping, itemCount, coupon, upsellProducts }),
     onMount(root) {
+      // Bolsa vacia al entrar: a /cart, que muestra el aviso. Solo al montar (no en subscribe), asi clearCart tras enviar no rebota.
+      if (!state.cart.length) { navigate('/cart'); return }
       // Total que el cliente tiene a la vista: es el que se manda como expectedTotal.
       // Si una promo cambia los precios con la pagina abierta, no se envia otro sin avisar.
       let shownTotal = total
@@ -582,6 +584,7 @@ export function pageCheckout(state) {
       step = clampStep(history.state?.coStep ?? 1, values())
       if (isMobile() && history.state?.coStep !== step) history.replaceState({ coStep: step }, '', location.href)
       applyStep()
+      trackFunnelStep('cart_view')
       trackFunnelStep('checkout_step1')
       if (isMobile() && step > 1) trackFunnelStep(`checkout_step${step}`)
 

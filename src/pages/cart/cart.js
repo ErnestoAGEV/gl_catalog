@@ -357,8 +357,8 @@ export function pageCart(state) {
       // ── Render shipping progress ──
       function renderShippingProgress() {
         const subtotal = cartTotal()
-        const pct = Math.min(100, (subtotal / BRAND.freeShippingMin) * 100)
         const active = subtotal >= BRAND.freeShippingMin || Boolean(getCoupon()?.freeShipping)
+        const pct = active ? 100 : Math.min(100, (subtotal / BRAND.freeShippingMin) * 100)
         const sheenHtml = active
           ? `<div class="absolute inset-0" style="background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--color-brand) 55%, transparent),transparent);animation:scroll-x 2.4s linear infinite;"></div>`
           : ''
