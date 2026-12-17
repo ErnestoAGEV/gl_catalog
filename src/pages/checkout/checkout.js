@@ -473,9 +473,7 @@ export function pageCheckout(state) {
         refreshSummaryView()
         setError(firstPurchaseMsg(code), null, opts)
       }
-      // ── Pasos en celular (en escritorio la pagina sigue siendo una sola) ──
-      const mobileMq = window.matchMedia('(max-width: 767px)')
-      const isMobile = () => mobileMq.matches
+      // ── Pasos (celular y escritorio) ──
       const deliveryKey = () => ({ [ENVIO]: 'envio', 'Recoger en tienda': 'recoger' })[deliveryNow()] || ''
       const values = () => ({
         name: field('name').value, whatsapp: field('whatsapp').value,
@@ -511,6 +509,8 @@ export function pageCheckout(state) {
 
       const sections = [...root.querySelectorAll('[data-step]')]
       const finals = [...root.querySelectorAll('[data-final]')]
+      // El resumen del pedido: en celular solo en el ultimo paso; en escritorio siempre visible
+      const finalsMobile = [...root.querySelectorAll('[data-final-m]')]
       // Turnstile no se oculta con display:none (puede no dar token): se colapsa a 0 de alto
       const collapsibles = [...root.querySelectorAll('[data-collapse]')]
       let stepAt = 0 // el boton Siguiente y Enviar comparten lugar: un doble toque no debe enviar
@@ -518,7 +518,7 @@ export function pageCheckout(state) {
       const missEl = qs(root, '#co-missing')
       const nextBtn = qs(root, '#co-next')
       const sendBtn = qs(root, '#co-send')
-      const backBtn = qs(root, '#co-back')
+      const backBtns = [...root.querySelectorAll('[data-co-back]')] // celular: arriba; escritorio: al pie del formulario
       const bagLink = qs(root, '#co-bag-link')
       const lastStep = () => stepsFor(deliveryKey()).at(-1)
       let step = 1
@@ -529,33 +529,37 @@ export function pageCheckout(state) {
       const applyStep = () => {
         const last = lastStep()
         if (step > last) step = last
-        // Solo clases max-md:hidden (nunca el atributo hidden: el preflight lo fuerza y rompe escritorio)
+        // Solo clases (nunca el atributo hidden: el preflight lo fuerza)
         sections.forEach(sec => {
           const on = Number(sec.dataset.step) === step
-          sec.classList.toggle('max-md:hidden', !on)
+          sec.classList.toggle('hidden', !on)
           if (on) sec.classList.add('in')
         })
-        finals.forEach(f => f.classList.toggle('max-md:hidden', step !== last))
-        collapsibles.forEach(c => ['max-md:h-0', 'max-md:mt-0', 'max-md:!mb-0', 'max-md:overflow-hidden'].forEach(k => c.classList.toggle(k, step !== last)))
+        finals.forEach(f => f.classList.toggle('hidden', step !== last))
+        finalsMobile.forEach(f => f.classList.toggle('max-md:hidden', step !== last))
+        collapsibles.forEach(c => {
+          ;['h-0', '!mb-0', 'overflow-hidden'].forEach(k => c.classList.toggle(k, step !== last))
+          c.classList.toggle('mt-4', step === last)
+        })
         qs(root, '#co-segs').innerHTML = stepsFor(deliveryKey()).map(n => `<span class="h-1 flex-1 rounded-full ${n <= step ? 'bg-ink' : 'bg-ink/15'}"></span>`).join('')
         qs(root, '#co-step-label').textContent = `Paso ${step} de ${last}`
         show(nextBtn, step < last, 'flex')
         show(sendBtn, step === last, 'flex')
-        show(backBtn, step > 1, 'inline-flex')
-        bagLink.classList.toggle('max-md:hidden', step > 1)
+        backBtns.forEach(b => show(b, step > 1, 'inline-flex'))
+        bagLink.classList.toggle('hidden', step > 1)
         refreshMissing()
       }
       const goTo = (n, { push = true } = {}) => {
         const to = clampStep(n, values())
         if (to === step) return applyStep()
-        if (isMobile() && step === 2) trackFunnelStep('checkout_step2', { delivery: deliveryKey() })
+        if (step === 2) trackFunnelStep('checkout_step2', { delivery: deliveryKey() })
         step = to
         stepAt = Date.now()
         attempted = false
         applyStep()
         sections.find(sec => Number(sec.dataset.step) === to)?.querySelector('h2')?.focus({ preventScroll: true })
         if (push) history.pushState({ coStep: to }, '', location.href)
-        if (isMobile()) trackFunnelStep(`checkout_step${to}`)
+        trackFunnelStep(`checkout_step${to}`)
         window.scrollTo({ top: 0 })
       }
       // Pinta error por campo + resumen y lleva el foco al primero; nunca deshabilita el boton
@@ -574,7 +578,7 @@ export function pageCheckout(state) {
         goTo(step + 1)
       }
       nextBtn.addEventListener('click', next)
-      backBtn.addEventListener('click', () => history.back())
+      backBtns.forEach(b => b.addEventListener('click', () => history.back()))
       form.addEventListener('input', () => { if (attempted) refreshMissing() })
       on(root, 'change', 'select[name="deliveryMethod"]', applyStep)
       const onStepEvent = (e) => goTo(e.detail, { push: false })
@@ -582,17 +586,17 @@ export function pageCheckout(state) {
 
       // Reconstruir el checkout (recarga, upsell) conserva el paso del historial
       step = clampStep(history.state?.coStep ?? 1, values())
-      if (isMobile() && history.state?.coStep !== step) history.replaceState({ coStep: step }, '', location.href)
+      if (history.state?.coStep !== step) history.replaceState({ coStep: step }, '', location.href)
       applyStep()
       trackFunnelStep('cart_view')
       trackFunnelStep('checkout_step1')
-      if (isMobile() && step > 1) trackFunnelStep(`checkout_step${step}`)
+      if (step > 1) trackFunnelStep(`checkout_step${step}`)
 
       // ── Form Submit ──
       const submitBtns = root.querySelectorAll('button[type="submit"]')
 
       const setSubmitting = (loading) => {
-        backBtn.disabled = loading
+        backBtns.forEach(b => { b.disabled = loading })
         submitBtns.forEach(btn => {
           btn.disabled = loading
           btn.dataset.original = btn.dataset.original || btn.innerHTML
@@ -609,8 +613,8 @@ export function pageCheckout(state) {
       form.addEventListener('submit', async (ev) => {
         ev.preventDefault()
         // Enter / "Ir" del teclado en un paso intermedio = "Siguiente"
-        if (isMobile() && justMoved()) return
-        if (isMobile() && step < lastStep()) return next()
+        if (justMoved()) return
+        if (step < lastStep()) return next()
         setError('')
         clearFieldErrors(root)
 
@@ -631,16 +635,15 @@ export function pageCheckout(state) {
         const paymentMethod  = paymentEl.value
         const deliveryMethod = deliveryEl.value
 
-        // ── Validaciones (checkoutSteps.js): todos los pasos; en celular lleva al primero con faltantes ──
+        // ── Validaciones (checkoutSteps.js): todos los pasos; lleva al primero con faltantes ──
         const v = values()
         const firstBad = stepsFor(v.delivery).find(n => missingFields(n, v).length)
         if (firstBad) {
           const all = stepsFor(v.delivery).flatMap(n => missingFields(n, v))
-          if (!isMobile()) return setError(all[0].message, fieldFor(all[0].field))
           goTo(firstBad)
           return paintMissing(missingFields(firstBad, v), all)
         }
-        if (isMobile() && step === 2) trackFunnelStep('checkout_step2', { delivery: deliveryKey() })
+        if (step === 2) trackFunnelStep('checkout_step2', { delivery: deliveryKey() })
 
         // ── Validaciones de dirección ──
         const requireAddress = needsAddress(paymentMethod, deliveryMethod)

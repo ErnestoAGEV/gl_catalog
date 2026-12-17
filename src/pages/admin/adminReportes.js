@@ -450,11 +450,11 @@ function funnelHtml(f) {
     body = `<p class="font-display font-extrabold text-ink text-[22px] tnum"><span class="text-brand">${abandoned}</span> de ${total} bolsas no terminaron en pedido</p>
       <div class="space-y-4 mt-5">${rows.map((r, i) => `<div>
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[13px] font-medium text-body">${esc(r.label)}${i === 2 || i === 3 ? ' (celular)' : ''}</span>
+          <span class="text-[13px] font-medium text-body">${esc(r.label)}</span>
           <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${r.sessions} <span class="text-faint font-normal">(${r.pctOfCart}%)</span></span>
         </div>
         <div class="h-2.5 bg-canvas rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${r.sessions ? Math.max(4, r.pctOfCart) : 0}%;background:linear-gradient(90deg,var(--color-brand),rgba(33,79,199,0.6))"></div></div>
-      </div>`).join('')}</div><p class="text-[12px] text-muted mt-4">«Cómo recibir» y «dirección» solo se miden en celular.</p>${since}`
+      </div>`).join('')}</div>${since}`
   }
   return `<div class="flex items-start justify-between gap-3 mb-4">
       <div>

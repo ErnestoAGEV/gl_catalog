@@ -63,7 +63,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
     <section class="pt-6 lg:pt-16 pb-6 lg:pb-8 border-b border-ink/10">
       <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
         <div class="flex items-center gap-3 mb-4 lg:mb-8 reveal in">
-          <button type="button" id="co-back" class="hidden md:hidden items-center min-h-11 gap-2 font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 hover:text-ink transition-colors">
+          <button type="button" id="co-back" data-co-back class="hidden md:hidden items-center min-h-11 gap-2 font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 hover:text-ink transition-colors">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             Atr&aacute;s
           </button>
@@ -71,11 +71,6 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             Volver a la bolsa
           </a>
-        </div>
-        <!-- Celular: barra de pasos en lugar del titulo gigante -->
-        <div id="co-progress" class="md:hidden" aria-live="polite">
-          <div id="co-segs" class="flex gap-1.5"></div>
-          <div id="co-step-label" class="mt-2 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/60"></div>
         </div>
         <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
           <div class="lg:col-span-9">
@@ -88,6 +83,11 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
               Completa tus datos en <strong>3 pasos</strong>. Te contactaremos por WhatsApp para confirmar el pago; <strong>no realizamos cobros en l&iacute;nea</strong>.
             </p>
           </div>
+        </div>
+        <!-- Barra de pasos (en celular reemplaza al titulo gigante) -->
+        <div id="co-progress" class="md:mt-10 md:max-w-xl" aria-live="polite">
+          <div id="co-segs" class="flex gap-1.5"></div>
+          <div id="co-step-label" class="mt-2 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/60"></div>
         </div>
       </div>
     </section>
@@ -129,7 +129,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </section>
 
             <!-- STEP 2: Pago & entrega -->
-            <section class="reveal max-md:hidden" data-step="2">
+            <section class="reveal hidden" data-step="2">
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">02<span class="text-brand">.</span></div>
                 <div>
@@ -180,7 +180,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </section>
 
             <!-- STEP 3: Dirección -->
-            <section id="address-wrap" class="reveal max-md:hidden" data-step="3">
+            <section id="address-wrap" class="reveal hidden" data-step="3">
               <div class="flex items-center gap-5 mb-7">
                 <div class="step-num">03<span class="text-brand">.</span></div>
                 <div>
@@ -215,28 +215,28 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             </section>
 
             <!-- Verificacion anti-bots (Turnstile) -->
-            <div id="turnstile-box" data-collapse class="mt-4 max-md:h-0 max-md:mt-0 max-md:!mb-0 max-md:overflow-hidden"></div>
+            <div id="turnstile-box" data-collapse class="h-0 !mb-0 overflow-hidden"></div>
 
             <!-- Form error -->
-            <div id="form-error" data-collapse role="alert" class="hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600 mt-4"></div>
+            <div id="form-error" data-collapse role="alert" class="hidden h-0 !mb-0 overflow-hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600"></div>
+
+            <!-- Controles del paso: barra fija en celular, en linea al pie del formulario en escritorio -->
+            <div id="co-bar" class="fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe md:static md:z-auto md:bg-transparent md:border-0 md:pb-0">
+              <div class="px-4 pt-2 pb-3 md:p-0">
+                <p id="co-missing" class="mb-2 text-[12px] text-bad text-center md:text-left empty:hidden" aria-live="polite"></p>
+                <div class="md:flex md:items-center md:gap-4">
+                  <button type="button" data-co-back class="hidden max-md:!hidden items-center justify-center min-h-14 px-6 rounded-full border border-ink/20 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/70 hover:text-ink hover:border-ink transition-colors">Atr&aacute;s</button>
+                  <button id="co-next" type="button" class="flex items-center justify-center w-full h-12 md:h-14 md:flex-1 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-brand transition-colors">Siguiente</button>
+                  <button id="co-send" type="submit" class="hidden items-center justify-center gap-2 bg-[#25D366] text-paper w-full h-12 md:h-14 md:flex-1 rounded-full text-[15px] md:text-[16px] font-semibold hover:bg-[#1ebc59] transition-colors">
+                    ${waIconSmall}
+                    Enviar pedido por WhatsApp
+                  </button>
+                </div>
+              </div>
+            </div>
 
             <!-- Submit -->
-            <section class="reveal max-md:hidden" data-final>
-              <!-- Desktop: large pill -->
-              <button type="submit" class="hidden lg:flex group items-center justify-between gap-3 bg-[#25D366] text-paper pl-7 pr-3 h-20 w-full rounded-full text-[17px] font-semibold hover:bg-[#1ebc59] transition-colors">
-                <span class="flex items-center gap-3">
-                  ${waIcon}
-                  Enviar pedido por WhatsApp
-                </span>
-                <span class="w-14 h-14 rounded-full bg-paper text-[#25D366] flex items-center justify-center flex-shrink-0">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
-                </span>
-              </button>
-              <!-- Mobile: compact pill -->
-              <button type="submit" class="max-md:hidden lg:hidden flex items-center justify-center gap-2 bg-[#25D366] text-paper w-full h-14 rounded-full text-[15px] font-semibold hover:bg-[#1ebc59] transition-colors">
-                ${waIconSmall}
-                Enviar pedido por WhatsApp
-              </button>
+            <section class="reveal hidden" data-final>
               <p class="mt-4 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/60 text-center leading-relaxed">
                 Sin pago en l&iacute;nea &middot; todo se confirma por WhatsApp &middot; consulta <a href="/cambios" class="underline underline-offset-2 hover:text-ink">cambios</a> y <a href="/envios" class="underline underline-offset-2 hover:text-ink">env&iacute;os</a>
               </p>
@@ -245,21 +245,10 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
               </p>
             </section>
 
-            <!-- Celular: barra fija con el boton del paso -->
-            <div id="co-bar" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe">
-              <div class="px-4 pt-2 pb-3">
-                <p id="co-missing" class="mb-2 text-[12px] text-bad text-center empty:hidden" aria-live="polite"></p>
-                <button id="co-next" type="button" class="flex items-center justify-center w-full h-12 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-brand transition-colors">Siguiente</button>
-                <button id="co-send" type="submit" class="hidden items-center justify-center gap-2 bg-[#25D366] text-paper w-full h-12 rounded-full text-[15px] font-semibold hover:bg-[#1ebc59] transition-colors">
-                  ${waIconSmall}
-                  Enviar pedido por WhatsApp
-                </button>
-              </div>
-            </div>
           </form>
 
           <!-- RIGHT: Order Summary -->
-          <aside data-final class="lg:col-span-5 order-last md:order-first lg:order-none max-md:hidden lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto hide-scrollbar">
+          <aside data-final-m class="lg:col-span-5 order-last md:order-first lg:order-none max-md:hidden lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto hide-scrollbar">
             <details id="co-summary" class="group/sum" open>
               <summary class="lg:hidden flex items-center justify-between gap-3 bg-fog rounded-lg px-5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span id="co-summary-count" class="font-mono text-[11px] tracking-[0.2em] uppercase text-ink/70">Tu pedido &middot; ${itemCount} ${itemCount === 1 ? 'pieza' : 'piezas'}</span>
