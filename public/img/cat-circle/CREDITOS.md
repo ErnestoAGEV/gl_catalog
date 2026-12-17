@@ -1,15 +1,16 @@
 # Créditos de las fotos de categoría
 
-Fotos de productos reales de la tienda (las mismas del catálogo), recortadas a 300x300 webp sobre fondo blanco.
+Fotos de Unsplash (Unsplash License: uso comercial gratuito, sin atribución obligatoria; ninguna es Unsplash+).
+Recortadas a 300x300 webp. En camisas se difuminaron las etiquetas del cuello; en zapatos se subió la exposición y en perfumes dama el contraste.
 
-| Categoría | Producto de origen |
-|---|---|
-| Playeras | Rusty - Playera |
-| Pantalones | Oggi - Chinos 900 |
-| Zapatos | Verde Tabaco - Bota 3732 |
-| Shorts | Rusty - Bermuda Slim zk048 |
-| Perfumes | Boss - Bottled Night |
-| Camisas | Soul&Blues - Outdoors Vino |
-| Polos | White Peak - Azul Marino |
-| Perfumes Dama | Versace - Bright Crystal |
-| Suéteres | White Peak - Chamarra |
+| Categoría | Autor | Página |
+|---|---|---|
+| Playeras | mockupbee | https://unsplash.com/photos/4rUYuwJ2vGw |
+| Pantalones | TuanAnh Blue | https://unsplash.com/photos/9yoXrG6Er_g |
+| Zapatos | Husien Bisky | https://unsplash.com/photos/AwhukWqsfSs |
+| Shorts | Ramy Mamdouh (recorte de cintura para abajo) | https://unsplash.com/photos/9ylOgBWITwU |
+| Perfumes | Benjamin Watterson | https://unsplash.com/photos/r7TP25xDB-4 |
+| Camisas | Nimble Made | https://unsplash.com/photos/BKYeLLB1OxI |
+| Polos | Mediamodifier | https://unsplash.com/photos/F5i3PZXYkvY |
+| Perfumes Dama | Siora Photography | https://unsplash.com/photos/LkT5-JCePUY |
+| Suéteres | Meg MacDonald | https://unsplash.com/photos/9cxiJMMUJZ4 |
