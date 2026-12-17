@@ -8,6 +8,7 @@ import { navigate } from '../../core/router.js'
 import { isPerfumeCategory } from '../admin/adminProductsData.js'
 import { escapeHtml } from '../../utils/sanitize.js'
 import { colorHex } from '../../utils/colors.js'
+import { trackFunnelStep } from '../../store/metrics.js'
 import { lookProducts, isLookPairing, groupOf } from '../../utils/related.js'
 
 
@@ -120,7 +121,13 @@ export function pageCart(state) {
             <span class="hidden md:inline font-mono text-[11px] tracking-[0.28em] uppercase opacity-40">03 \u2014 WhatsApp</span>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 lg:gap-10 items-end">
+          <!-- Celular: titulo compacto -->
+          <div class="md:hidden flex items-baseline justify-between gap-3">
+            <h1 class="font-display font-extrabold text-[24px] leading-none tracking-[-0.03em]">Tu bolsa</h1>
+            <span class="font-mono text-[11px] tracking-[0.2em] uppercase text-ink/55" id="hero-count-m">${itemCount} ${pieceWord}</span>
+          </div>
+
+          <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 lg:gap-10 items-end">
             <div class="lg:col-span-9">
               <h1 class="font-display font-extrabold text-[clamp(48px,11vw,184px)] leading-[0.86] tracking-[-0.04em]">
                 Tu <span class="text-brand">bolsa</span><br/>
@@ -135,12 +142,12 @@ export function pageCart(state) {
           </div>
 
           <!-- Free-shipping progress -->
-          <div class="mt-8 md:mt-12" id="shipping-progress"></div>
+          <div class="mt-4 md:mt-12" id="shipping-progress"></div>
         </div>
       </section>
 
       <!-- BODY GRID -->
-      <section class="py-8 md:py-14 lg:py-20">
+      <section class="pt-6 pb-28 md:py-14 lg:py-20">
         <div class="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-10">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 lg:gap-12">
 
@@ -173,7 +180,7 @@ export function pageCart(state) {
 
             <!-- RAIL: a la izquierda en desktop, despues de los productos en movil -->
             <aside id="rail-aside" class="lg:col-span-4 lg:col-start-1 lg:row-start-1 lg:row-span-2">
-              <div class="lg:sticky lg:top-[96px] space-y-4" id="pricing-rail"></div>
+              <div class="lg:sticky lg:top-[96px] flex flex-col gap-4" id="pricing-rail"></div>
             </aside>
 
             <!-- Recommended -->
@@ -190,6 +197,17 @@ export function pageCart(state) {
           </div>
         </div>
       </section>
+
+      <!-- Celular: subtotal y boton fijos -->
+      <div id="cart-sticky" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe">
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="font-mono text-[11px] tracking-[0.2em] uppercase text-ink/55">Subtotal</div>
+            <div class="font-display font-extrabold text-[20px] leading-none tracking-[-0.03em] digit-tabular" id="cart-sticky-total"></div>
+          </div>
+          <a href="/checkout" id="cart-sticky-cta" class="inline-flex items-center justify-center h-12 px-6 rounded-full bg-ink text-paper text-[14px] font-semibold whitespace-nowrap hover:bg-brand transition-colors"></a>
+        </div>
+      </div>
     `,
     onMount(root) {
       const list = qs(root, '#cart-list')
@@ -202,6 +220,10 @@ export function pageCart(state) {
       const heroCount = qs(root, '#hero-count')
       const upsellGrid = qs(root, '#upsell-grid')
       const recommendedSection = qs(root, '#cart-recommended')
+      const heroCountM = qs(root, '#hero-count-m')
+      const sticky = qs(root, '#cart-sticky')
+      const stickyTotal = qs(root, '#cart-sticky-total')
+      const stickyCta = qs(root, '#cart-sticky-cta')
 
       // ── Render upsell ──
       let shownUpsellKey = ''
@@ -250,6 +272,8 @@ export function pageCart(state) {
         const discount = getDiscountAmount()
         const total = subtotal - discount
         const count = liveCart.reduce((acc, i) => acc + (Number(i.qty) || 0), 0)
+        stickyTotal.textContent = `${formatMoney(total)}`
+        stickyCta.textContent = `Continuar \u00B7 ${formatMoney(total)}`
         const freeShipping = coupon?.freeShipping || subtotal >= BRAND.freeShippingMin
 
         const couponHtml = coupon
@@ -264,7 +288,7 @@ export function pageCart(state) {
 
         pricingRail.innerHTML = `
           <!-- Pricing card -->
-          <div class="rail p-5 md:p-7">
+          <div class="rail p-5 md:p-7 max-md:order-3">
             <div class="flex items-center justify-between mb-5 md:mb-6">
               <div class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55">Resumen</div>
               <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-ink/55">${count} ${count === 1 ? 'pieza' : 'piezas'}</div>
@@ -281,7 +305,7 @@ export function pageCart(state) {
               <div class="font-display font-extrabold text-[32px] md:text-[44px] tracking-[-0.04em] digit-tabular">${formatMoney(total)}</div>
             </div>
             <div class="mt-2 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/45 text-right">MXN \u00B7 IVA incluido</div>
-            <a href="/checkout" class="mt-5 md:mt-7 group flex items-center justify-between gap-3 bg-ink text-paper pl-5 md:pl-7 pr-2 md:pr-3 h-14 md:h-16 rounded-full text-[14px] md:text-[15px] font-semibold hover:bg-brand transition-colors">
+            <a href="/checkout" class="max-md:hidden mt-5 md:mt-7 group flex items-center justify-between gap-3 bg-ink text-paper pl-5 md:pl-7 pr-2 md:pr-3 h-14 md:h-16 rounded-full text-[14px] md:text-[15px] font-semibold hover:bg-brand transition-colors">
               <span>Continuar al checkout</span>
               <span class="w-10 md:w-12 h-10 md:h-12 rounded-full bg-paper text-ink flex items-center justify-center flex-shrink-0">
                 <svg class="w-4 md:w-5 h-4 md:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
@@ -294,7 +318,7 @@ export function pageCart(state) {
           </div>
 
           <!-- Coupon card -->
-          <div class="border border-ink/10 rounded-lg p-4 md:p-5">
+          <div class="border border-ink/10 rounded-lg p-4 md:p-5 max-md:order-1">
             <div class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 mb-3">Cup\u00F3n</div>
             ${couponHtml}
             <details class="${coupon ? 'mt-3' : ''}" id="coupon-details">
@@ -307,8 +331,11 @@ export function pageCart(state) {
             </details>
           </div>
 
+          <!-- Aviso (celular): despues del cupon -->
+          <p class="md:hidden max-md:order-2 font-mono text-[11px] leading-relaxed text-ink/65">Sin pago en l\u00EDnea: confirmas y pagas por WhatsApp. Cambios en 8 d\u00EDas.</p>
+
           <!-- Trust strip -->
-          <div class="grid grid-cols-3 gap-px bg-ink/10 rounded-lg overflow-hidden">
+          <div class="max-md:order-4 grid grid-cols-3 gap-px bg-ink/10 rounded-lg overflow-hidden">
             <div class="bg-paper p-3 md:p-4 text-center">
               <div class="font-display font-extrabold text-[18px] md:text-[22px] leading-none">31<span class="text-brand">.</span></div>
               <div class="mt-1 font-mono text-[11px] tracking-[0.18em] uppercase text-ink/55">A\u00F1os de experiencia</div>
@@ -338,8 +365,10 @@ export function pageCart(state) {
           ? `<span class="text-brand">Activo</span>`
           : `<span class="text-ink/60">Te faltan ${formatMoney(BRAND.freeShippingMin - subtotal)}</span>`
 
+        const gap = BRAND.freeShippingMin - subtotal
         shippingProgress.innerHTML = `
-          <div class="flex items-baseline justify-between mb-2 md:mb-3">
+          <div class="md:hidden mb-2 font-mono text-[12px] ${active ? 'text-brand' : 'text-ink/65'}">${active ? 'Tu env\u00EDo es gratis' : `Te faltan ${formatMoney(gap)} para el env\u00EDo gratis`}</div>
+          <div class="max-md:hidden flex items-baseline justify-between mb-2 md:mb-3">
             <div class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/55">Env\u00EDo gratis desde ${formatMoney(BRAND.freeShippingMin)}</div>
             <div class="font-mono text-[11px] md:text-[12px] digit-tabular">${formatMoney(subtotal)} / ${formatMoney(BRAND.freeShippingMin)} \u00B7 ${statusHtml}</div>
           </div>
@@ -360,6 +389,8 @@ export function pageCart(state) {
 
         // Update hero
         heroCount.textContent = `${countText} ${pieceWord}.`
+        heroCountM.textContent = `${count} ${pieceWord}`
+        sticky.classList.toggle('hidden', !liveCart.length)
 
         if (!liveCart.length) {
           list.innerHTML = ''
@@ -383,6 +414,8 @@ export function pageCart(state) {
       }
 
       render()
+      // Una vez por montaje y solo con piezas: los repintados no vuelven a medir
+      if (getState().cart.length) trackFunnelStep('cart_view')
 
       // ── Reveal observer ──
       const io = new IntersectionObserver((entries) => {

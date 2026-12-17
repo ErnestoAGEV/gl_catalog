@@ -133,13 +133,15 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
   // El catalogo trae su propio buscador; dos cajas confunden
   const isCatalogPath = /^\/(catalog|categoria|marca)(\/|$)/.test(currentPath)
   const isCartPath = currentPath.startsWith('/cart')
+  // En bolsa y checkout el celular lleva su propio botón fijo: sin barra inferior ni su espacio
+  const hideMnav = isCartPath || currentPath.startsWith('/checkout')
   const current = (on) => on ? ' aria-current="page"' : ''
   const navLink = (href, label, on) => `<a class="text-[14px] font-medium ${on ? 'text-ink' : 'text-ink/70'} hover:text-ink transition-colors ul-link" href="${href}"${current(on)}>${label}</a>`
 
   // Espacio duro al final: las cuatro copias van en flex y un espacio normal se pierde entre ellas.
   const marqueeItems = `${marqueeHtml(state?.siteContent).trimEnd()}&nbsp;&nbsp;`
 
-  const bottomMargin = hideHeader ? '' : 'mb-16 md:mb-0'
+  const bottomMargin = hideHeader ? '' : (hideMnav ? '' : 'mb-16 md:mb-0')
   const mainClasses = fullWidth
     ? `w-full ${noPaddingTop ? 'pt-0' : 'pt-3 md:pt-5'} pb-24 md:pb-24 overflow-x-clip ${bottomMargin}`
     : `mx-auto w-full max-w-screen-xl px-3 md:px-4 ${noPaddingTop ? 'pt-0' : 'pt-3 md:pt-5'} pb-24 md:pb-24 overflow-x-clip ${bottomMargin}`
@@ -252,7 +254,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
     </footer>
 
     <!-- Mobile Bottom Navigation -->
-    <div data-mnav>
+    ${hideMnav ? '' : `<div data-mnav>
     <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-paper/90 backdrop-blur-xl border-t border-ink/10 pb-safe">
       <div class="flex items-center justify-around h-16">
         <!-- La venta se cierra por WhatsApp: va en el lugar de Inicio (el logo ya lleva al inicio) -->
@@ -278,7 +280,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
       </div>
     </nav>
     ${mobileMenu(currentPath, isCatalogPath)}
-    </div>
+    </div>`}
   `, theme)
 }
 
