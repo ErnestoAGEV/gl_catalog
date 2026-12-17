@@ -96,6 +96,15 @@ export function openLightbox(images, startIndex, alt, onClose) {
     }
     apply(false)
   })
+  // Acomoda al soltar o cancelar: sin zoom al centro; con zoom, el paneo no se sale de la foto
+  const settle = () => {
+    if (scale === 1) { x = 0; y = 0 }
+    else {
+      const mx = (scale - 1) * v.clientWidth / 2, my = (scale - 1) * v.clientHeight / 2
+      x = Math.min(Math.max(x, -mx), mx); y = Math.min(Math.max(y, -my), my)
+    }
+    apply(true)
+  }
   const end = (e) => {
     if (!pts.delete(e.pointerId) || pts.size > 0) return
     const dx = e.clientX - sx, dy = e.clientY - sy
@@ -110,20 +119,15 @@ export function openLightbox(images, startIndex, alt, onClose) {
       if (dy > 100 && Math.abs(dy) > Math.abs(dx)) return close()
       x = 0; y = 0
     }
-    if (scale === 1) { x = 0; y = 0 }
-    else { // con zoom, el paneo no se sale de la foto
-      const mx = (scale - 1) * v.clientWidth / 2, my = (scale - 1) * v.clientHeight / 2
-      x = Math.min(Math.max(x, -mx), mx); y = Math.min(Math.max(y, -my), my)
-    }
-    apply(true)
+    settle()
   }
   v.addEventListener('pointerup', end)
   // Un gesto cancelado por el sistema no es swipe ni cierre: solo se acomoda
   v.addEventListener('pointercancel', (e) => {
     pts.delete(e.pointerId)
     if (pts.size) return
-    if (scale < 1.02) { scale = 1; x = 0; y = 0 }
-    apply(true)
+    if (scale < 1.02) scale = 1
+    settle()
   })
 
   closeBtn.addEventListener('click', close)
