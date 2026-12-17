@@ -12,8 +12,6 @@ import { trackFunnelStep } from '../../store/metrics.js'
 import { lookProducts, isLookPairing, groupOf } from '../../utils/related.js'
 
 
-let cartViewSent = false // una vez por carga de página
-
 function lineRow(item, idx) {
   const p = getProductById(item.productId)
   if (!p) return ''
@@ -202,7 +200,7 @@ export function pageCart(state) {
         </div>
       </section>
 
-      <!-- Celular: subtotal y boton fijos -->
+      <!-- Celular: total y boton fijos -->
       <div id="cart-sticky" class="md:hidden fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe">
         <div class="flex items-center justify-between gap-4 px-4 py-3">
           <div class="min-w-0">
@@ -418,8 +416,8 @@ export function pageCart(state) {
       }
 
       render()
-      // Una vez por montaje y solo con piezas: los repintados no vuelven a medir
-      if (!cartViewSent && getState().cart.length) { cartViewSent = true; trackFunnelStep('cart_view') }
+      // Solo con piezas; trackFunnelStep ya evita repetir el paso en la misma sesión
+      if (getState().cart.length) trackFunnelStep('cart_view')
 
       // ── Reveal observer ──
       const io = new IntersectionObserver((entries) => {

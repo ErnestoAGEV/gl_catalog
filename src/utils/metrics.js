@@ -25,6 +25,14 @@ export function rankFavorites(products, top, limit, isInStock) {
 
 let memSid = null // respaldo si el storage está bloqueado o lleno: mismo id durante la carga
 
+// Un paso por sesión y entrega: otro id de sesión o una entrega nueva sí se envían
+export function shouldSendStep(sent, sid, step, delivery) {
+  const key = `${sid}|${step}|${delivery ?? ''}`
+  if (sent.has(key)) return false
+  sent.add(key)
+  return true
+}
+
 export function resetFunnelMemory() { memSid = null }
 
 export function funnelSessionId(storage, now) {

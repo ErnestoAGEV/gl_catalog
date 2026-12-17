@@ -1,6 +1,6 @@
 import { state, emit } from './state.js'
 import { supabase } from '../core/supabase.js'
-import { shouldCountView, funnelSessionId, resetFunnelMemory } from '../utils/metrics.js'
+import { shouldCountView, funnelSessionId, resetFunnelMemory, shouldSendStep } from '../utils/metrics.js'
 
 const isBot = () => typeof navigator !== 'undefined' &&
   Boolean(navigator.webdriver || /bot|crawl|spider|lighthouse/i.test(navigator.userAgent))
@@ -33,10 +33,13 @@ export function trackProductView(productId) {
   } catch (e) { console.warn('track_product_view', e) }
 }
 
+const sentSteps = new Set()
+
 export function trackFunnelStep(step, opts = {}) {
   try {
     if (!supabase || state.isAdminAuthed || isBot()) return
     const sid = funnelSessionId(localStorage, Date.now())
+    if (!shouldSendStep(sentSteps, sid, step, opts.delivery)) return
     Promise.resolve(supabase.rpc('track_checkout_step', { p_session: sid, p_step: step, p_delivery: opts.delivery || null }))
       .then((r) => r?.error && console.warn('track_checkout_step', r.error), (e) => console.warn('track_checkout_step', e))
   } catch (e) { console.warn('track_checkout_step', e) }
