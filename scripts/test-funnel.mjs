@@ -23,4 +23,12 @@ assert.equal(funnelRows([{ step: 'cart_view', delivery: null, sessions: '5' }]).
 assert.deepEqual(funnelRows([]).rows.map((r) => r.sessions), [0, 0, 0, 0, 0])
 assert.equal(funnelRows([]).rows[0].pctOfCart, 0)
 
+// sin cart_view y pedidos > bolsas: porcentaje topado en 100 y abandonadas >= 0
+const odd = funnelRows([{ step: 'order_sent', delivery: 'envio', sessions: 7 }])
+assert.equal(odd.rows[0].sessions, 0)
+assert.ok(odd.rows.every((r) => r.pctOfCart <= 100) && odd.abandoned >= 0)
+const over = funnelRows([{ step: 'cart_view', delivery: null, sessions: 4 }, { step: 'order_sent', delivery: 'envio', sessions: 9 }])
+assert.equal(over.rows[4].pctOfCart, 100)
+assert.equal(over.abandoned, 0)
+
 console.log('ok — funnel')

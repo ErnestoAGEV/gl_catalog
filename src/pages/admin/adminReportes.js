@@ -315,6 +315,7 @@ export function pageAdminReportes(state) {
         if (!el) return
         try {
           el.innerHTML = funnelHtml(funnel)
+          el.querySelector('[data-fretry]')?.addEventListener('click', loadFunnel)
           el.querySelectorAll('[data-fd]').forEach(b => b.addEventListener('click', () => {
             funnel.days = Number(b.dataset.fd)
             loadFunnel()
@@ -437,9 +438,9 @@ function funnelHtml(f) {
   let body
   if (f.status !== 'ready') {
     body = f.status === 'error'
-      ? '<p class="text-[13px] text-bad py-6 text-center">No se pudo cargar el embudo. Intenta de nuevo en un momento.</p>'
+      ? '<div class="py-6 text-center"><p class="text-[13px] text-bad">No se pudo cargar el embudo.</p><button data-fretry class="mt-3 text-[13px] font-semibold text-brand underline">Reintentar</button></div>'
       : '<div class="flex justify-center py-8"><div class="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin"></div></div>'
-  } else if (!f.data.rows.length) {
+  } else if (!f.data.rows.length || !funnelRows(f.data.rows).rows[0].sessions) {
     body = '<p class="text-[13px] text-muted py-6 text-center">Todavía no hay visitas registradas</p>'
   } else {
     const { rows, abandoned } = funnelRows(f.data.rows)
@@ -447,13 +448,13 @@ function funnelHtml(f) {
     const since = f.data.since && Number.isFinite(Date.parse(f.data.since))
       ? `<p class="text-[12px] text-muted mt-4">Se mide desde el ${SINCE_FMT.format(new Date(f.data.since))}.</p>` : ''
     body = `<p class="font-display font-extrabold text-ink text-[22px] tnum"><span class="text-brand">${abandoned}</span> de ${total} bolsas no terminaron en pedido</p>
-      <div class="space-y-4 mt-5">${rows.map(r => `<div>
+      <div class="space-y-4 mt-5">${rows.map((r, i) => `<div>
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[13px] font-medium text-body">${esc(r.label)}</span>
+          <span class="text-[13px] font-medium text-body">${esc(r.label)}${i === 2 || i === 3 ? ' (celular)' : ''}</span>
           <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${r.sessions} <span class="text-faint font-normal">(${r.pctOfCart}%)</span></span>
         </div>
-        <div class="h-2.5 bg-canvas rounded-full overflow-hidden"><div class="h-full rounded-full bg-brand" style="width:${r.sessions ? Math.max(4, r.pctOfCart) : 0}%;opacity:0.75"></div></div>
-      </div>`).join('')}</div>${since}`
+        <div class="h-2.5 bg-canvas rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${r.sessions ? Math.max(4, r.pctOfCart) : 0}%;background:linear-gradient(90deg,var(--color-brand),rgba(33,79,199,0.6))"></div></div>
+      </div>`).join('')}</div><p class="text-[12px] text-muted mt-4">«Cómo recibir» y «dirección» solo se miden en celular.</p>${since}`
   }
   return `<div class="flex items-start justify-between gap-3 mb-4">
       <div>

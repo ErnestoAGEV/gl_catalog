@@ -13,6 +13,6 @@ export function funnelRows(raw) {
     ['Llegaron a dirección (envío)', sum('checkout_step3')],
     ['Enviaron pedido', sum('order_sent')],
   ]
-  const rows = defs.map(([label, sessions]) => ({ label, sessions, pctOfCart: cart ? Math.round((sessions / cart) * 100) : 0 }))
+  const rows = defs.map(([label, sessions]) => ({ label, sessions, pctOfCart: cart ? Math.min(100, Math.round((sessions / cart) * 100)) : 0 }))
   return { rows, step3Base, abandoned: Math.max(0, cart - rows[4].sessions) }
 }
