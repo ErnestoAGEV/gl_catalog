@@ -525,10 +525,10 @@ export function pageProduct(initialState) {
       <!-- Quick Add Modal Container -->
       <div id="product-modal-container"></div>
       ${inStock ? `
-      <!-- Barra fija en movil, siempre visible. Es un atajo visual; teclado y
+      <!-- Barra fija en movil, solo cuando el boton principal sale de pantalla. Es un atajo visual; teclado y
            lector usan el boton principal. -->
       <div id="pdp-sticky" class="md:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 px-3 pb-2 pointer-events-none">
-        <div class="pointer-events-auto flex items-center gap-3 rounded-full bg-paper/95 backdrop-blur border border-ink/10 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] pl-4 pr-1.5 py-1.5">
+        <div id="pdp-sticky-bar" aria-hidden="true" inert class="pointer-events-none opacity-0 translate-y-3 motion-safe:transition-[opacity,transform] motion-safe:duration-200 flex items-center gap-3 rounded-full bg-paper/95 backdrop-blur border border-ink/10 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] pl-4 pr-1.5 py-1.5">
           <span class="font-display font-extrabold text-[17px] tabular-nums shrink-0${product.promo ? ' promo-text' : discount > 0 ? ' text-brand' : ''}"${promoStyle(product.promo)}>${formatMoney(product.price)}</span>
           <button type="button" id="pdp-sticky-btn" tabindex="-1" class="flex-1 min-w-0 h-11 px-4 rounded-full bg-ink text-paper text-[14px] font-semibold truncate">${ctaText(initialSize)}</button>
           <a href="${waHref}" target="_blank" rel="noopener noreferrer" aria-label="Preguntar por WhatsApp" class="shrink-0 w-11 h-11 rounded-full border border-ink/15 bg-paper flex items-center justify-center text-[#25D366]">
@@ -811,10 +811,26 @@ export function pageProduct(initialState) {
 
       addBtn?.addEventListener('click', handleAdd)
 
-      // Barra fija (solo movil, el CSS la oculta en escritorio): siempre visible.
-      // body.pdp-sticky-on sube el aviso de "agregado" para que no quede debajo.
+      // Barra fija (solo movil, el CSS la oculta en escritorio): aparece solo cuando
+      // el boton principal sale de pantalla, para no ver dos "Agregar" a la vez.
+      // Sin hidden: el preflight de Tailwind lo fuerza a display:none !important.
+      // body.pdp-sticky-on sube el aviso de "agregado" solo mientras la barra se ve.
+      let stickyIo = null
       if (sticky) {
-        document.body.classList.add('pdp-sticky-on')
+        const bar = sticky.querySelector('#pdp-sticky-bar')
+        const show = (on) => {
+          bar.classList.toggle('opacity-0', !on)
+          bar.classList.toggle('translate-y-3', !on)
+          bar.classList.toggle('pointer-events-none', !on)
+          bar.classList.toggle('pointer-events-auto', on)
+          bar.toggleAttribute('inert', !on)
+          bar.setAttribute('aria-hidden', String(!on))
+          document.body.classList.toggle('pdp-sticky-on', on)
+        }
+        if (addBtn) {
+          stickyIo = new IntersectionObserver(([e]) => show(!e.isIntersecting))
+          stickyIo.observe(addBtn)
+        } else show(true)
         stickyBtn?.addEventListener('click', () => {
           if (canAdd()) return handleAdd()
           // Sin talla: lleva a elegirla en vez de fallar en silencio
@@ -847,6 +863,7 @@ export function pageProduct(initialState) {
         window.removeEventListener('keydown', onKey)
         clearTimeout(addedTimer)
         io.disconnect()
+        stickyIo?.disconnect()
         document.body.classList.remove('pdp-sticky-on')
       }
     }

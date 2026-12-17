@@ -91,8 +91,6 @@ export function pageCatalog(initialState) {
   const chipButton = (t, active) =>
     `<button type="button" class="chip flex-shrink-0 !text-[11px]${active ? ' active' : ''}" aria-pressed="${active}" data-cat="${escapeHtml(t)}">${escapeHtml(t)}</button>`
 
-  const chipHtml = orderTypes(types).map(t => chipButton(t, initialType === t)).join('')
-
   // aria-pressed pinta la fila activa; setActiveChip la mueve igual que a los chips
   const catRow = (t, label, count, active) =>
     `<button type="button" data-cat="${escapeHtml(t)}" aria-pressed="${active}" class="flex items-center justify-between gap-3 min-h-[36px] text-left text-[14px] text-ink/70 hover:text-ink aria-pressed:text-ink aria-pressed:font-semibold transition-colors"><span class="truncate">${escapeHtml(label)}</span><span class="font-mono text-[11px] tabular-nums text-ink/60">${count}</span></button>`
@@ -147,7 +145,7 @@ export function pageCatalog(initialState) {
               <p class="mt-2 text-[13px] text-ink/65">Elige una categoría para filtrar por talla y precio.</p>
               <div id="sheet-cat-list" class="mt-3 flex flex-wrap gap-2"></div>
             </div>
-            <fieldset class="hidden lg:block min-w-0">
+            <fieldset id="fs-cat" class="max-lg:hidden min-w-0">
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Categoría</legend>
               <div id="cat-list" class="mt-2 flex flex-col">${catListHtml}</div>
             </fieldset>
@@ -185,20 +183,14 @@ export function pageCatalog(initialState) {
           <!-- Banda unica: categorias + busqueda + talla + orden + filtros -->
           <!-- En movil tres filas: buscar + filtros, categorias, conteo + orden -->
           <div class="flex flex-wrap md:flex-nowrap items-center gap-x-2 gap-y-2 md:gap-3">
-            <!-- Chips de categoria: en movil fila propia a todo lo ancho, con el
-                 borde derecho desvanecido para que se note que hay mas al deslizar -->
-            <div class="flex items-center gap-1.5 md:gap-2 relative overflow-x-auto hide-scrollbar basis-full md:basis-auto md:flex-1 min-w-0 order-3 md:order-1 lg:hidden -mx-1 pl-1 pr-8 md:px-1 [mask-image:linear-gradient(to_right,#000_calc(100%_-_40px),transparent)] md:[mask-image:none]" id="cat-chips" role="group" aria-label="Categor\u00EDas">
-              <button type="button" class="chip flex-shrink-0 !text-[11px]${!initialType ? ' active' : ''}" aria-pressed="${!initialType}" data-cat="">Todo \u00B7 <span class="opacity-60 ml-1" id="totalCount">${publicProducts.length}</span></button>
-              ${chipHtml}
-            </div>
             <!-- Sort + filters button -->
             <span id="resultCountMobile" class="hidden lg:block lg:order-none lg:basis-auto order-4 basis-1/2 grow min-w-0 truncate font-mono text-[11px] tracking-[0.18em] uppercase text-ink/60" aria-live="polite">${publicProducts.length} resultados</span>
             <div class="relative flex items-center gap-1.5 flex-shrink-0 order-5 md:order-3 max-md:!hidden">
               <select id="sizeSelect" name="size" class="bare chip !pr-8 !text-[11px] max-md:!hidden lg:!hidden" aria-label="Filtrar por talla" style="background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22none%22 stroke=%22%230A0A0F%22 stroke-width=%221.6%22 viewBox=%220 0 24 24%22><path stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M6 9l6 6 6-6%22/></svg>'); background-repeat:no-repeat; background-position:right 10px center; background-size:10px;">${options(sizes, 'Talla')}</select>
               <select id="sortSelect" aria-label="Ordenar" class="bare chip !pr-8 min-w-[132px] !text-[11px] max-md:!h-[44px] max-md:!border-transparent max-md:!bg-transparent max-md:-mr-2" style="background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22none%22 stroke=%22%230A0A0F%22 stroke-width=%221.6%22 viewBox=%220 0 24 24%22><path stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M6 9l6 6 6-6%22/></svg>'); background-repeat:no-repeat; background-position:right 10px center; background-size:10px;">
-                <option value="">Destacados</option>
-                <option value="price-asc">Precio \u2191</option>
-                <option value="price-desc">Precio \u2193</option>
+                <option value="">Recomendados</option>
+                <option value="price-asc">Precio: menor a mayor</option>
+                <option value="price-desc">Precio: mayor a menor</option>
               </select>
             </div>
             <button id="open-filters-btn" type="button" class="chip flex-shrink-0 relative justify-center order-2 md:order-4 lg:!hidden max-md:!hidden" title="Filtros" aria-label="Abrir filtros" aria-haspopup="dialog" aria-controls="filter-controls-mobile">
@@ -228,8 +220,8 @@ export function pageCatalog(initialState) {
         <input name="maxPrice" inputmode="numeric" type="number" min="0" placeholder="Max $" />
         <select name="sort" id="sort-select">
           <option value="">Ordenar</option>
-          <option value="price-asc">Precio \u2191</option>
-          <option value="price-desc">Precio \u2193</option>
+          <option value="price-asc">Precio: menor a mayor</option>
+          <option value="price-desc">Precio: mayor a menor</option>
         </select>
       </div>
 
@@ -246,11 +238,11 @@ export function pageCatalog(initialState) {
         <span class="w-px my-3 bg-paper/20" aria-hidden="true"></span>
         <label class="relative flex-1 flex items-center justify-center gap-2 text-[13px] font-semibold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3"/></svg>
-          <span id="sort-bar-label">Destacados</span>
+          <span id="sort-bar-label">Ordenar</span>
           <select id="sortSelectBar" data-sort aria-label="Ordenar" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-            <option value="">Destacados</option>
-            <option value="price-asc">Precio \u2191</option>
-            <option value="price-desc">Precio \u2193</option>
+            <option value="">Recomendados</option>
+            <option value="price-asc">Precio: menor a mayor</option>
+            <option value="price-desc">Precio: mayor a menor</option>
           </select>
         </label>
       </div>
@@ -322,18 +314,11 @@ export function pageCatalog(initialState) {
       const emptyLinks = qs(root, '#empty-links')
 
       // El estado del chip activo vive en .active y en aria-pressed a la vez
-      let scrolledChip = null
       const setActiveChip = (val) => {
-        const changed = val !== scrolledChip
-        scrolledChip = val
-        root.querySelectorAll('#cat-chips .chip, #cat-list [data-cat]').forEach(b => {
+        root.querySelectorAll('#cat-list [data-cat]').forEach(b => {
           const on = (b.dataset.cat || '') === val
           b.classList.toggle('active', on)
           b.setAttribute('aria-pressed', String(on))
-          // Al llegar a /categoria/Polos el chip activo quedaba fuera, a la derecha.
-          // Solo al cambiar de categoria: renderGrid llama esto en cada tecla del buscador
-          const row = b.parentElement
-          if (on && changed && row.id === 'cat-chips' && (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = b.offsetLeft - 16
         })
       }
 
@@ -443,7 +428,7 @@ export function pageCatalog(initialState) {
         if (filters.minPrice) root.querySelectorAll('input[name="minPrice"]').forEach(i => { i.value = filters.minPrice })
         if (filters.maxPrice) root.querySelectorAll('input[name="maxPrice"]').forEach(i => { i.value = filters.maxPrice })
         if (filters.sort) {
-          // Tambien los visibles: al volver de un producto decian "Destacados" con otro orden puesto
+          // Tambien los visibles: al volver de un producto decian "Recomendados" con otro orden puesto
           root.querySelectorAll('#sort-select, #sortSelect, #sortSelectBar').forEach(s => { s.value = filters.sort })
           syncSortLabel()
         }
@@ -594,6 +579,8 @@ export function pageCatalog(initialState) {
             root.querySelector('#sheet-cat-list').innerHTML = wanted.map(t => chipButton(t, false)).join('')
           }
         }
+        // Celular: con una categoria ya elegida se cambia de categoria desde esta lista
+        root.querySelector('#fs-cat')?.classList.toggle('max-lg:hidden', noCat || !!activeBrand)
         // Celular: Talla, Color y Precio esperan a la categoria. Escritorio: solo Talla.
         // Clases y no el atributo hidden: syncPickers ya lo usa para "sin opciones".
         root.querySelector('#fs-size')?.classList.toggle('hidden', noCat && !filters.size)
@@ -644,18 +631,8 @@ export function pageCatalog(initialState) {
           color: withChosen(uniqueSorted(scoped.flatMap(p => p.colors || [])), filters.color),
         }, { size: groupsOfSizes })
 
-        // Los chips de categoria se pintaron con la plantilla, cuando los productos
-        // todavia no habian llegado de la base: sin esto se quedan en "Todo" para
-        // siempre. Se rehacen solo cuando la lista cambia, para no perder el scroll
-        // horizontal de la banda en movil.
-        const chipsRow = root.querySelector('#cat-chips')
-        if (chipsRow) {
+        {
           const wanted = orderTypes(currentTypes)
-          if (chipsRow.dataset.types !== wanted.join('|')) {
-            chipsRow.dataset.types = wanted.join('|')
-            const todo = chipsRow.querySelector('.chip[data-cat=""]')
-            chipsRow.innerHTML = (todo ? todo.outerHTML : '') + wanted.map(t => chipButton(t, false)).join('')
-          }
           const catList = root.querySelector('#cat-list')
           const listKey = `${wanted.join('|')}#${publicProducts.length}`
           if (catList && catList.dataset.key !== listKey) {
@@ -904,7 +881,8 @@ export function pageCatalog(initialState) {
       const syncSortLabel = () => {
         const bar = root.querySelector('#sortSelectBar')
         const label = root.querySelector('#sort-bar-label')
-        if (bar && label) label.textContent = bar.options[bar.selectedIndex]?.text || 'Destacados'
+        // Orden por defecto: "Ordenar" (el boton); si no, el nombre corto de la opcion elegida
+        if (bar && label) label.textContent = bar.value ? ({ 'price-asc': 'Menor precio', 'price-desc': 'Mayor precio' }[bar.value] || 'Ordenar') : 'Ordenar'
       }
       on(root, 'change', '#sortSelect, #sortSelectBar', (ev, el) => {
         root.querySelectorAll('#sortSelect, #sortSelectBar, #sort-select').forEach(s => { if (s !== el) s.value = el.value })
