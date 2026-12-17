@@ -55,6 +55,17 @@ export function productModel(name) {
   return text.slice(at).replace(BRAND_SEPARATOR, '').trim()
 }
 
+/** "Oggi - Ragnar Vintage 2611139." -> "Ragnar Vintage". Sin marca, sin codigo de 5+ digitos ni punto final. */
+export function displayName(name) {
+  return productModel(name).replace(/\.+$/, '').replace(/\s+\d{5,}$/, '').trim()
+}
+
+/** Puntos de la galeria en movil; el primero va activo. Vacio con una sola foto. */
+export function galleryDots(count) {
+  if (count < 2) return ''
+  return Array.from({ length: count }, (_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')
+}
+
 export function typeSingular(type) {
   return TYPE_SINGULAR[type] || 'Prenda'
 }

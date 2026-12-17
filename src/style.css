@@ -1012,13 +1012,16 @@ select.bare { -webkit-appearance: none; appearance: none; }
 }
 .gallery-stage.zoomed .stage-main { transform: scale(1.6); }
 
-/* En movil la foto va a todo el ancho: con un tope de 40svh una prenda
-   vertical quedaba en ~240px y no se apreciaba. El tope de 70svh solo frena
-   fotos muy alargadas en pantallas bajas. Se aplica al ancho (alto x
-   proporción) y no con max-height, que aplastaba la caja y dejaba margen. */
+/* En movil la foto es la protagonista: a sangre (el margen negativo va en
+   product.js), 4:5 y sin esquinas. Cubre el cuadro, salvo perfumes (.is-contain),
+   que siguen enteros sobre blanco. */
 @media (max-width: 767px) {
-  .gallery-stage { max-width: calc(70svh * var(--stage-ar, 1)); margin-inline: auto; }
+  .gallery-stage { aspect-ratio: 4 / 5; border-radius: 0; }
+  .gallery-stage:not(.is-contain) .stage-main { object-fit: cover; }
 }
+/* Puntos de la galeria en movil. Sin display aqui: lo manda md:hidden */
+.pdp-dots i { width: 6px; height: 6px; border-radius: 9999px; background: rgba(255,255,255,.65); box-shadow: 0 0 0 1px rgba(21,23,28,.25); transition: background-color .2s; }
+.pdp-dots i.on { background: var(--color-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
 
 .thumb-rail { display: flex; gap: 10px; }
 .thumb-rail .thumb { position: relative; width: 92px; aspect-ratio: 4/5; border-radius: 6px; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(10,10,15,.1); transition: border-color .25s, transform .25s; }

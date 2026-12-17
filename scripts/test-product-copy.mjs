@@ -5,6 +5,8 @@ import {
   findProductByPath,
   productBrand,
   productModel,
+  displayName,
+  galleryDots,
   productDescription,
   fitNote,
   productPath,
@@ -212,6 +214,16 @@ assert.equal(
 // Las urls de Lee y Wrangler llevan `$&` literal: tiene que sobrevivir intacto
 const scene7 = 'https://images.lee.com/is/image/Lee/112369188-HERO?$PDP24-XXLARGE$&fit=crop'
 assert.equal(socialImage(scene7), scene7, 'la url con $& no se puede alterar')
+
+// ── título limpio de la ficha ──
+assert.equal(displayName('Oggi - Ragnar Vintage 2611139.'), 'Ragnar Vintage')
+assert.equal(displayName('Playera'), 'Playera')
+assert.equal(displayName('Rusty - Playera'), 'Playera')
+assert.equal(displayName('Oggi - Chinos 900'), 'Chinos 900', '3 digitos se quedan')
+
+// ── puntos de la galería ──
+assert.equal(galleryDots(1), '')
+assert.equal((galleryDots(3).match(/<i\b/g) || []).length, 3)
 
 console.log('ok — productCopy')
 

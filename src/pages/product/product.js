@@ -1,5 +1,6 @@
 import { getState, addToCart, trackProductView, getProductById } from '../../store/index.js'
-import { findProductByPath, fitNote, productPath, sortSizes } from '../../utils/productCopy.js'
+import { findProductByPath, fitNote, productPath, sortSizes, displayName, productBrand, productModel, galleryDots } from '../../utils/productCopy.js'
+import { openLightbox } from './lightbox.js'
 import { isInStock } from '../../utils/stock.js'
 import { navigate, normalizePath } from '../../core/router.js'
 import { formatMoney } from '../../utils/format.js'
@@ -19,9 +20,9 @@ import { promoStyle } from '../../utils/promotions.js'
 /* ── Name formatting: last word → brand color ── */
 function splitName(name) {
   const w = name.split(' ')
-  if (w.length >= 3) { const last = w.pop(); return `${w.join(' ')}<br/><span class="text-brand">${last}</span>.` }
-  if (w.length === 2) return `${w[0]} <span class="text-brand">${w[1]}</span>.`
-  return `<span class="text-brand">${name}</span>.`
+  if (w.length >= 3) { const last = w.pop(); return `${w.join(' ')}<br/><span class="text-brand">${last}</span>` }
+  if (w.length === 2) return `${w[0]} <span class="text-brand">${w[1]}</span>`
+  return `<span class="text-brand">${name}</span>`
 }
 
 /* ── Stock status ──
@@ -211,8 +212,12 @@ export function pageProduct(initialState) {
   const categoryHref = product.type ? `/categoria/${encodeURIComponent(product.type)}` : '/catalog'
   const safeName = escapeHtml(product.name)
   const safeType = escapeHtml(product.type || '')
+  // "OGGI · PANTALONES": la marca solo si el nombre la trae ("Playera" a secas no tiene)
+  const hasBrand = productModel(product.name) !== String(product.name || '').trim()
+  const eyebrow = [hasBrand ? escapeHtml(productBrand(product.name)) : '', safeType].filter(Boolean).join(' · ')
   const storeNote = fitNote(product)
   const safeDescription = escapeHtml(storeNote)
+  const waHref = `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(inStock ? 'Hola, me interesa ' + product.name : `Hola, vi que el ${product.name} está agotado. ¿Podrían avisarme cuando vuelva a estar disponible?`)}`
   const safeCuratorNote = escapeHtml(product.curatorNote || '')
 
   const publicProducts = state.products.filter(p => p.badge !== 'Borrador')
@@ -248,7 +253,7 @@ export function pageProduct(initialState) {
 
   /* ── Description for accordion ── */
   const hasDescription = Boolean(storeNote)
-  const showDetailsAccordion = specRows.length > 0 || hasDescription
+  const showDetailsAccordion = true // siempre: lleva el modelo completo
 
   /* ══ HTML ══ */
   return {
@@ -291,13 +296,13 @@ export function pageProduct(initialState) {
                  el LCP — que acababa ganando el texto del marquee. El resto de
                  la pagina, mas abajo, conserva la animacion. -->
             <div class="lg:col-span-6">
-              <div class="relative pdp-gallery">
+              <div class="relative pdp-gallery max-md:-mx-4 sm:max-md:-mx-6">
                 <!-- Stage -->
-                <div class="gallery-stage${isPerfume ? ' !bg-white' : ''}" id="pdp-stage">
+                <div class="gallery-stage${isPerfume ? ' !bg-white is-contain' : ''}" id="pdp-stage">
                   <img id="pdp-stage-img" data-vt-hero style="view-transition-name:gl-product-hero" src="${escapeHtml(images[0])}" alt="${safeName}" fetchpriority="high" decoding="async" class="stage-main"/>
                   ${badgesHtml ? `<div class="absolute top-4 left-4 flex gap-2 z-10">${badgesHtml}</div>` : ''}
                   <div class="absolute top-4 right-4 flex items-center gap-1.5 z-10">
-                    <span class="stage-chip font-mono text-[11px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full"><span id="pdp-cur">01</span> / <span id="pdp-tot">${String(images.length).padStart(2, '0')}</span></span>
+                    <span class="stage-chip max-md:hidden font-mono text-[11px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-full"><span id="pdp-cur">01</span> / <span id="pdp-tot">${String(images.length).padStart(2, '0')}</span></span>
                     <button id="pdp-share" class="stage-btn w-9 h-9 rounded-full flex items-center justify-center" aria-label="Compartir">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     </button>
@@ -310,8 +315,9 @@ export function pageProduct(initialState) {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                   </button>
                   ` : ''}
+                  ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
                   <div class="absolute left-4 bottom-4 right-4 flex items-end justify-between text-paper z-10">
-                    <span class="font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
+                    <span class="max-md:hidden font-mono text-[11px] tracking-[0.24em] uppercase bg-ink/75 px-2 py-1 rounded" id="pdp-caption">Imagen 01 de ${String(images.length).padStart(2, '0')}</span>
                     <!-- El boton mide 44px; el fondo oscuro solo envuelve el texto -->
                     <button type="button" id="pdp-zoom" aria-pressed="false" class="press hidden md:inline-flex items-end min-h-11 -mb-2.5 pb-2.5 font-mono text-[11px] tracking-[0.18em] uppercase"><span id="pdp-zoom-label" class="bg-ink/75 px-2 py-1 rounded">Click para zoom</span></button>
                   </div>
@@ -329,7 +335,7 @@ export function pageProduct(initialState) {
 
                 <!-- Eyebrow -->
                 <div class="flex items-center gap-3 mb-3">
-                  <span class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/65">${safeType}${product.subtitle ? ' · ' + escapeHtml(product.subtitle) : ''}</span>
+                  <span class="font-mono text-[11px] tracking-[0.28em] uppercase text-ink/65">${eyebrow}${product.subtitle ? ' · ' + escapeHtml(product.subtitle) : ''}</span>
                   <span class="h-px flex-1 bg-ink/15"></span>
                   <span class="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.2em] uppercase ${ss.cls}">
                     <span class="w-1.5 h-1.5 rounded-full ${ss.dot}"></span>
@@ -338,7 +344,7 @@ export function pageProduct(initialState) {
                 </div>
 
                 <!-- Name -->
-                <h1 class="font-display font-extrabold text-[clamp(26px,3.2vw,46px)] leading-[0.95] tracking-[-0.035em] mb-2">${splitName(safeName)}</h1>
+                <h1 class="font-display font-extrabold text-[clamp(26px,3.2vw,46px)] leading-[0.95] tracking-[-0.035em] mb-2">${splitName(escapeHtml(displayName(product.name)))}</h1>
 
                 <!-- Price -->
                 <div class="flex items-baseline gap-4 mb-2">
@@ -391,7 +397,7 @@ export function pageProduct(initialState) {
                     </span>
                   </button>
                   <p id="pdp-cta-hint" class="text-[13px] text-ink/70 text-center" hidden>${ctaHint}</p>
-                  <a href="https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(inStock ? 'Hola, me interesa ' + product.name : `Hola, vi que el ${product.name} está agotado. ¿Podrían avisarme cuando vuelva a estar disponible?`)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 w-full bg-paper text-ink border border-ink/15 hover:border-ink h-12 rounded-full text-[14px] font-semibold transition-colors">
+                  <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="${inStock ? 'max-md:hidden ' : ''}flex items-center justify-center gap-2 w-full bg-paper text-ink border border-ink/15 hover:border-ink h-12 rounded-full text-[14px] font-semibold transition-colors">
                     <svg class="w-5 h-5 text-[#25D366]" fill="currentColor" viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.2s-.8 1-.9 1.2-.3.2-.6.1-1.3-.5-2.4-1.5c-.9-.8-1.5-1.8-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5s0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4s.2-1.3.2-1.4-.3-.2-.6-.4M12 21.8a9.9 9.9 0 01-5-1.4l-.4-.2-3.7 1 1-3.7-.2-.4a9.9 9.9 0 01-1.5-5.3c0-5.5 4.4-9.9 9.9-9.9 2.6 0 5.1 1 7 2.9a9.8 9.8 0 012.9 7c0 5.5-4.4 9.9-9.9 9.9m8.4-18.3A11.8 11.8 0 0012 0C5.5 0 .2 5.3.2 11.9c0 2.1.5 4.1 1.6 6L0 24l6.3-1.7a11.9 11.9 0 005.7 1.5c6.6 0 11.9-5.3 11.9-11.9a11.8 11.8 0 00-3.5-8.4z"/></svg>
                     Consultar por WhatsApp
                   </a>
@@ -425,6 +431,7 @@ export function pageProduct(initialState) {
                     <svg class="chev w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
                   </summary>
                   <div class="body">
+                    <p class="mb-4">Modelo: ${escapeHtml(productModel(product.name))}</p>
                     ${hasDescription ? `<p class="mb-4">${safeDescription}</p>` : ''}
                     ${specRows.length > 0 ? `<table class="specs">${specRows.map(r => `<tr><td class="k">${r.k}</td><td>${escapeHtml(String(r.v))}</td></tr>`).join('')}</table>` : ''}
                   </div>
@@ -517,12 +524,15 @@ export function pageProduct(initialState) {
       <!-- Quick Add Modal Container -->
       <div id="product-modal-container"></div>
       ${inStock ? `
-      <!-- Barra fija en movil: aparece cuando el boton principal sale de la vista.
-           Es un atajo visual; teclado y lector usan el boton principal. -->
-      <div id="pdp-sticky" class="md:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 px-3 pb-2 pointer-events-none translate-y-[160%] transition-transform duration-300 ease-out motion-reduce:transition-none" aria-hidden="true">
+      <!-- Barra fija en movil, siempre visible. Es un atajo visual; teclado y
+           lector usan el boton principal. -->
+      <div id="pdp-sticky" class="md:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 px-3 pb-2 pointer-events-none">
         <div class="pointer-events-auto flex items-center gap-3 rounded-full bg-paper/95 backdrop-blur border border-ink/10 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] pl-4 pr-1.5 py-1.5">
           <span class="font-display font-extrabold text-[17px] tabular-nums shrink-0${product.promo ? ' promo-text' : discount > 0 ? ' text-brand' : ''}"${promoStyle(product.promo)}>${formatMoney(product.price)}</span>
           <button type="button" id="pdp-sticky-btn" tabindex="-1" class="flex-1 min-w-0 h-11 px-4 rounded-full bg-ink text-paper text-[14px] font-semibold truncate">${ctaText(initialSize)}</button>
+          <a href="${waHref}" target="_blank" rel="noopener noreferrer" aria-label="Preguntar por WhatsApp" class="shrink-0 w-11 h-11 rounded-full border border-ink/15 bg-paper flex items-center justify-center text-[#25D366]">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.2s-.8 1-.9 1.2-.3.2-.6.1-1.3-.5-2.4-1.5c-.9-.8-1.5-1.8-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5s0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4s.2-1.3.2-1.4-.3-.2-.6-.4M12 21.8a9.9 9.9 0 01-5-1.4l-.4-.2-3.7 1 1-3.7-.2-.4a9.9 9.9 0 01-1.5-5.3c0-5.5 4.4-9.9 9.9-9.9 2.6 0 5.1 1 7 2.9a9.8 9.8 0 012.9 7c0 5.5-4.4 9.9-9.9 9.9m8.4-18.3A11.8 11.8 0 0012 0C5.5 0 .2 5.3.2 11.9c0 2.1.5 4.1 1.6 6L0 24l6.3-1.7a11.9 11.9 0 005.7 1.5c6.6 0 11.9-5.3 11.9-11.9a11.8 11.8 0 00-3.5-8.4z"/></svg>
+          </a>
         </div>
       </div>` : ''}
     `,
@@ -539,6 +549,7 @@ export function pageProduct(initialState) {
       const curEl = root.querySelector('#pdp-cur')
       const captionEl = root.querySelector('#pdp-caption')
       const thumbsEl = root.querySelector('#pdp-thumbs')
+      const dotsEl = root.querySelector('#pdp-dots')
 
       // El escenario toma la proporción de la foto principal: así la llena
       // entera sin recortarla (zapatos 1:1, ropa 3:4, algún short 4:3). Solo la
@@ -567,6 +578,7 @@ export function pageProduct(initialState) {
       function go(i) {
         idx = (i + images.length) % images.length
         stageImg.src = images[idx]
+        dotsEl?.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === idx))
         if (curEl) curEl.textContent = String(idx + 1).padStart(2, '0')
         if (captionEl) captionEl.textContent = `Imagen ${String(idx + 1).padStart(2, '0')} de ${String(images.length).padStart(2, '0')}`
         paintThumbs()
@@ -613,7 +625,9 @@ export function pageProduct(initialState) {
         stage.addEventListener('click', (e) => {
           if (swiped) { swiped = false; return }
           if (e.target.closest('button')) return
-          toggleZoom()
+          // Celular: la foto se abre en el visor; escritorio conserva el zoom en sitio
+          if (window.matchMedia('(max-width: 767px)').matches) openLightbox(images, idx, product.name)
+          else toggleZoom()
         })
       }
       zoomBtn?.addEventListener('click', toggleZoom)
@@ -788,17 +802,10 @@ export function pageProduct(initialState) {
 
       addBtn?.addEventListener('click', handleAdd)
 
-      // Barra fija: visible solo mientras el boton principal no se ve. El aviso
-      // de "agregado" sube con ella para no quedar tapado (body.pdp-sticky-on).
-      let stickyIo = null
-      if (sticky && addBtn) {
-        stickyIo = new IntersectionObserver(([entry]) => {
-          // Si la ficha queda oculta (se fue a una vista en cache) el boton tampoco se ve: no mostrar
-          const show = !entry.isIntersecting && root.offsetParent !== null
-          sticky.classList.toggle('translate-y-[160%]', !show)
-          document.body.classList.toggle('pdp-sticky-on', show)
-        })
-        stickyIo.observe(addBtn)
+      // Barra fija (solo movil, el CSS la oculta en escritorio): siempre visible.
+      // body.pdp-sticky-on sube el aviso de "agregado" para que no quede debajo.
+      if (sticky) {
+        document.body.classList.add('pdp-sticky-on')
         stickyBtn?.addEventListener('click', () => {
           if (canAdd()) return handleAdd()
           // Sin talla: lleva a elegirla en vez de fallar en silencio
@@ -831,7 +838,6 @@ export function pageProduct(initialState) {
         window.removeEventListener('keydown', onKey)
         clearTimeout(addedTimer)
         io.disconnect()
-        stickyIo?.disconnect()
         document.body.classList.remove('pdp-sticky-on')
       }
     }
