@@ -124,11 +124,13 @@ function closeSearch(header, { restoreFocus = false } = {}) {
 function goToCatalog(header) {
   const query = header.querySelector('[data-hsearch-input]').value.trim()
   setSearchQuery(query)
-  // El catalogo en cache puede traer filtros viejos que esconderian los resultados
-  window.__glForceCatalogRebuild = true
+  const target = query ? `/catalog?q=${encodeURIComponent(query)}` : '/catalog'
+  // El catalogo en cache puede traer filtros viejos que esconderian los resultados.
+  // Solo si la ruta cambia: si no, navigate no hace nada y la bandera quedaria puesta.
+  if (target !== location.pathname + location.search) window.__glForceCatalogRebuild = true
   closeSearch(header)
   // Con ?q= la ruta cambia aunque ya se este en /catalog, y el catalogo reconstruido la aplica
-  navigate(query ? `/catalog?q=${encodeURIComponent(query)}` : '/catalog')
+  navigate(target)
 }
 
 let bound = false
