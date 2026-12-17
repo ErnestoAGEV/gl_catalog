@@ -1008,14 +1008,15 @@ select.bare { -webkit-appearance: none; appearance: none; }
    debajo. Alineado a la izquierda para compartir eje con el breadcrumb.
    Con la proporción de la foto, la altura queda siempre dentro de la pantalla. */
 @media (min-width: 1024px) {
-  .pdp-gallery { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8) + 6.5rem); margin-inline-end: auto; }
+  .pdp-gallery { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8)); margin-inline-end: auto; }
+  .pdp-gallery:has(.pdp-rail) { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8) + 6.5rem); }
 }
 /* Escritorio: miniaturas en columna a la izquierda de la foto. El riel mide lo
    mismo que la foto (la tira va absoluta dentro) y hace scroll si hay muchas. */
 @media (min-width: 768px) {
   .pdp-gallery:has(.pdp-rail) { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1.25rem; }
   .pdp-rail { position: relative; }
-  .pdp-rail .thumb-rail { position: absolute; inset: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; }
+  .pdp-rail .thumb-rail { position: absolute; inset: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px; }
   .gallery-stage { cursor: zoom-in; }
   .gallery-stage.zoomed { cursor: zoom-out; }
 }
@@ -1261,6 +1262,9 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* Foco programatico (tabindex=-1) en titulos de paso: no se dibuja el rectangulo */
+h2[tabindex="-1"]:focus-visible { outline: none; }
 
 /* Respuesta al pulsar: sin esto la interfaz no acusa recibo del toque */
 .press { transition: transform 160ms cubic-bezier(.23,1,.32,1); }

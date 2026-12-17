@@ -560,7 +560,11 @@ export function pageCheckout(state) {
         sections.find(sec => Number(sec.dataset.step) === to)?.querySelector('h2')?.focus({ preventScroll: true })
         if (push) history.pushState({ coStep: to }, '', location.href)
         trackFunnelStep(`checkout_step${to}`)
-        window.scrollTo({ top: 0 })
+        // Escritorio: al inicio del paso (no al titulo gigante); celular: arriba
+        if (window.matchMedia('(min-width: 768px)').matches) {
+          const bar = qs(root, '#co-progress')
+          window.scrollTo({ top: Math.max(0, bar.getBoundingClientRect().top + window.scrollY - 96) })
+        } else window.scrollTo({ top: 0 })
       }
       // Pinta error por campo + resumen y lleva el foco al primero; nunca deshabilita el boton
       const paintMissing = (list, all = list) => {

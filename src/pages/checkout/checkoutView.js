@@ -60,9 +60,9 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
   <div class="w-full">
 
     <!-- Hero Strip -->
-    <section class="pt-6 lg:pt-16 pb-6 lg:pb-8 border-b border-ink/10">
+    <section class="pt-6 lg:pt-8 pb-6 lg:pb-6 border-b border-ink/10">
       <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
-        <div class="flex items-center gap-3 mb-4 lg:mb-8 reveal in">
+        <div class="flex items-center gap-3 mb-4 md:min-h-11 lg:mb-2 reveal in">
           <button type="button" id="co-back" data-co-back class="hidden md:hidden items-center min-h-11 gap-2 font-mono text-[11px] tracking-[0.28em] uppercase text-ink/55 hover:text-ink transition-colors">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             Atr&aacute;s
@@ -74,18 +74,18 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
         </div>
         <div class="max-md:hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
           <div class="lg:col-span-9">
-            <h1 class="font-display font-extrabold text-[clamp(48px,11vw,184px)] leading-[0.86] tracking-[-0.04em]">
+            <h1 class="font-display font-extrabold text-[52px] leading-[0.95] tracking-[-0.04em]">
               Completa tu<br/><span class="text-brand">pedido</span>.
             </h1>
           </div>
           <div class="lg:col-span-3 lg:text-right">
             <p class="text-[15px] text-ink/70 max-w-[340px] lg:ml-auto leading-relaxed">
-              Completa tus datos en <strong>3 pasos</strong>. Te contactaremos por WhatsApp para confirmar el pago; <strong>no realizamos cobros en l&iacute;nea</strong>.
+              Sin pago en l&iacute;nea: confirmamos por WhatsApp.
             </p>
           </div>
         </div>
         <!-- Barra de pasos (en celular reemplaza al titulo gigante) -->
-        <div id="co-progress" class="md:mt-10 md:max-w-xl" aria-live="polite">
+        <div id="co-progress" class="md:mt-5 md:max-w-xl" aria-live="polite">
           <div id="co-segs" class="flex gap-1.5"></div>
           <div id="co-step-label" class="mt-2 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/60"></div>
         </div>
@@ -93,7 +93,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
     </section>
 
     <!-- Main 2-column -->
-    <section class="py-6 lg:py-16">
+    <section class="py-6 lg:py-10">
       <div class="max-w-[1440px] mx-auto px-6 lg:px-10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
 
@@ -221,7 +221,7 @@ export function checkoutHTML({ subtotal, discount, total, freeShipping, itemCoun
             <div id="form-error" data-collapse role="alert" class="hidden h-0 !mb-0 overflow-hidden font-mono text-[12px] tracking-[0.12em] uppercase text-red-600"></div>
 
             <!-- Controles del paso: barra fija en celular, en linea al pie del formulario en escritorio -->
-            <div id="co-bar" class="fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe md:static md:z-auto md:bg-transparent md:border-0 md:pb-0">
+            <div id="co-bar" class="max-md:!mb-0 fixed inset-x-0 bottom-0 z-40 bg-paper border-t border-ink/10 pb-safe md:static md:z-auto md:bg-transparent md:border-0 md:pb-0">
               <div class="px-4 pt-2 pb-3 md:p-0">
                 <p id="co-missing" class="mb-2 text-[12px] text-bad text-center md:text-left empty:hidden" aria-live="polite"></p>
                 <div class="md:flex md:items-center md:gap-4">

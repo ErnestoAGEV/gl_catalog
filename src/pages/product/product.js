@@ -559,6 +559,14 @@ export function pageProduct(initialState) {
 
       function paintThumbs() {
         if (!thumbsEl) return
+        // Ya pintadas: solo se mueve la marca, para no perder el foco del teclado
+        if (thumbsEl.childElementCount) {
+          thumbsEl.querySelectorAll('.thumb').forEach((b, n) => {
+            b.classList.toggle('active', n === idx)
+            if (n === idx) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest' }) } else b.removeAttribute('aria-current')
+          })
+          return
+        }
         thumbsEl.innerHTML = images.map((img, i) => `
           <button type="button" class="thumb${i === idx ? ' active' : ''}${isPerfume ? ' !bg-white' : ''}" data-i="${i}" aria-label="Foto ${i + 1} de ${images.length}"${i === idx ? ' aria-current="true"' : ''}>
             <img src="${escapeHtml(String(img))}" alt="thumb ${i + 1}" loading="lazy" decoding="async" class="${isPerfume ? 'object-contain p-1' : ''}"/>
