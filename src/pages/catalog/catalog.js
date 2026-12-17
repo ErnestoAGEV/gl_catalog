@@ -103,7 +103,6 @@ export function pageCatalog(initialState) {
     noPaddingTop: true,
     fullWidth: true,
     forceLight: true,
-    hideHeaderOnMobile: true,
     html: `
       <!-- Encabezado compacto: los productos tienen que asomar en la primera pantalla -->
       <section class="pt-4 pb-4 md:pt-8 md:pb-6 lg:pb-8 border-b border-ink/10 lg:border-b-0">
