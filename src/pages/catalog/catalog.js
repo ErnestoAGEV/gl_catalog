@@ -120,7 +120,6 @@ export function pageCatalog(initialState) {
               <h1 id="hero-h1" class="font-display font-extrabold text-[30px] md:text-[44px] lg:text-[56px] leading-none tracking-[-0.035em] text-balance">${heroH1}</h1>
               <span id="resultCountHero" class="md:hidden shrink-0 font-mono text-[11px] tracking-[0.18em] uppercase tabular-nums text-ink/60" aria-live="polite">${publicProducts.length} piezas</span>
             </div>
-            <div id="search-pill" class="lg:hidden ${getSearchQuery() ? 'inline-flex' : 'hidden'} items-center gap-1 self-start rounded-full bg-fog pl-3 text-[13px] text-ink/80"><span id="search-pill-text" class="truncate max-w-[60vw]">Buscando: \u00AB${escapeHtml(getSearchQuery() || '')}\u00BB</span><button type="button" id="search-pill-clear" aria-label="Quitar b\u00FAsqueda" class="flex items-center justify-center w-11 h-11 rounded-full text-ink"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2" d="M6 6l12 12M18 6L6 18"/></svg></button></div>
             <p id="hero-desc" class="text-[13px] md:text-[14px] text-ink/65 max-w-[440px] leading-relaxed md:text-right line-clamp-2">${heroDesc}</p>
           </div>
         </div>
@@ -723,7 +722,7 @@ export function pageCatalog(initialState) {
         }
         syncPriceAndScope(baseProducts, filters, currentTypes)
 
-        // "Destacados" agrupa por categoria y deshacia el orden de relevancia de
+        // "Recomendados" agrupa por categoria y deshacia el orden de relevancia de
         // la busqueda: con una busqueda puesta manda la relevancia
         if (searchQuery && !filters.sort) {
           const rank = new Map(baseProducts.map((p, i) => [p.id, i]))
@@ -785,15 +784,6 @@ export function pageCatalog(initialState) {
         const count = allFilteredProducts.length
         const searchQuery = getSearchQuery()
 
-        // Pastilla de busqueda (celular): sigue a la consulta, venga de donde venga
-        const pill = root.querySelector('#search-pill')
-        if (pill) {
-          pill.classList.toggle('hidden', !searchQuery)
-          pill.classList.toggle('inline-flex', !!searchQuery)
-          const pt = pill.querySelector('#search-pill-text')
-          if (pt) pt.textContent = `Buscando: \u00AB${searchQuery}\u00BB`
-        }
-
         // Result count
         const resultEl = root.querySelector('#resultCount')
         const resultElMobile = root.querySelector('#resultCountMobile')
@@ -813,11 +803,6 @@ export function pageCatalog(initialState) {
         // Primary CTA in filter sheet: reflect live result count
         const sheetCountEl = root.querySelector('#sheet-result-count')
         if (sheetCountEl) sheetCountEl.textContent = `Ver ${count} ${count === 1 ? 'producto' : 'productos'}`
-
-        // Total count chip
-        const totalEl = root.querySelector('#totalCount')
-        // En /marca/x, "Todo" son los productos de esa marca, no los 248 de la tienda
-        if (totalEl) totalEl.textContent = activeBrand ? publicProducts.filter(p => isBrandOf(p, activeBrand)).length : publicProducts.length
 
         // Hero meta
         const heroMeta = root.querySelector('#hero-meta')
@@ -1070,11 +1055,6 @@ export function pageCatalog(initialState) {
       on(root, 'input', '#filter-controls-mobile input', (ev, el) => {
         clearTimeout(priceTimer)
         priceTimer = setTimeout(() => applyControl(el), 250)
-      })
-
-      on(root, 'click', '#search-pill-clear', () => {
-        clearSearch()
-        renderGrid({ resetPage: true })
       })
 
       // ── Search (live filter) ──

@@ -1,4 +1,4 @@
-// Orden "Destacados" del catalogo. Puro: lo usan el catalogo del navegador y
+// Orden "Recomendados" del catalogo. Puro: lo usan el catalogo del navegador y
 // scripts/prerender.mjs, que tiene que pintar la parrilla en el mismo orden para
 // que el navegador reutilice las fotos ya bajadas en vez de pedir otro juego.
 

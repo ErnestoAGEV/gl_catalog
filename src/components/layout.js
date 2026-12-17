@@ -171,11 +171,11 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
           ${navLink('/contacto', 'Contacto', currentPath === '/contacto')}
         </nav>
 
-        ${isCatalogPath ? '' : headerSearchForm()}
+        ${headerSearchForm()}
 
         <!-- Right: Search + Bolsa -->
         <div class="flex items-center gap-3">
-          ${isCatalogPath ? '' : headerSearchButtons()}
+          ${headerSearchButtons(isCatalogPath ? 'lg:hidden' : '')}
           <a href="/cart" data-cart-link${current(isCartPath)} class="relative group hidden md:flex items-center gap-2 h-10 px-4 rounded-full ${isCartPath ? 'bg-brand' : 'bg-ink'} text-paper text-[13px] font-medium hover:bg-brand transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
             Bolsa
@@ -183,7 +183,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
           </a>
         </div>
       </div>
-      ${isCatalogPath ? '' : headerSearchPanel()}
+      ${headerSearchPanel()}
     </header>
 
     <main class="${mainClasses}" id="main-content">

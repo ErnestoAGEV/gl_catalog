@@ -13,12 +13,13 @@ const MAX_RESULTS = 6
 const SUGGESTIONS = [['Camisas', 'Camisas'], ['Polos', 'Polos'], ['Jeans', 'Pantalones'], ['Perfumes', 'Perfumes']]
 const ICON = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>'
 
-export function headerSearchButtons() {
+// extra: en la tienda de escritorio el buscador es el de la propia pagina
+export function headerSearchButtons(extra = '') {
   return `
-    <button type="button" data-hsearch-open aria-label="Buscar productos" class="hs-hide md:hidden flex items-center justify-center w-10 h-10 rounded-full bg-fog text-ink hover:bg-ink hover:text-paper transition-colors">
+    <button type="button" data-hsearch-open aria-label="Buscar productos" class="hs-hide ${extra} md:hidden flex items-center justify-center w-10 h-10 rounded-full bg-fog text-ink hover:bg-ink hover:text-paper transition-colors">
       <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">${ICON}</svg>
     </button>
-    <button type="button" data-hsearch-open class="hs-hide hidden md:flex group items-center gap-2 h-10 px-4 rounded-full bg-fog text-ink text-[13px] font-medium hover:bg-ink hover:text-paper transition-colors">
+    <button type="button" data-hsearch-open class="hs-hide ${extra} hidden md:flex group items-center gap-2 h-10 px-4 rounded-full bg-fog text-ink text-[13px] font-medium hover:bg-ink hover:text-paper transition-colors">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">${ICON}</svg>
       Buscar
     </button>`
@@ -126,7 +127,8 @@ function goToCatalog(header) {
   // El catalogo en cache puede traer filtros viejos que esconderian los resultados
   window.__glForceCatalogRebuild = true
   closeSearch(header)
-  navigate('/catalog')
+  // Con ?q= la ruta cambia aunque ya se este en /catalog, y el catalogo reconstruido la aplica
+  navigate(query ? `/catalog?q=${encodeURIComponent(query)}` : '/catalog')
 }
 
 let bound = false
