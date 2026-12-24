@@ -34,7 +34,7 @@ const store = [
   { id: 15, name: 'Paco Rabbane - One Million', type: 'Perfumes' },
   { id: 16, name: 'Soul&Blues - Camisa Negra', type: 'Camisas' },
   { id: 17, name: 'Dolce & Gabbana - Light Blue', type: 'Perfumes' },
-  { id: 18, name: 'Collor’s - Cazadora', type: 'Suéteres' },
+  { id: 18, name: 'Collor’s - Cazadora', type: 'Chamarras' },
   { id: 19, name: 'White Peak - Negro', type: 'Polos', badge: 'Borrador' },
 ]
 const find = (q, opts) => rankProducts(store, q, opts).map((p) => p.id)

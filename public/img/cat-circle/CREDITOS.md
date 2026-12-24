@@ -13,4 +13,4 @@ Recortadas a 300x300 webp. En camisas se difuminaron las etiquetas del cuello; e
 | Camisas | Nimble Made | https://unsplash.com/photos/BKYeLLB1OxI |
 | Polos | Mediamodifier | https://unsplash.com/photos/F5i3PZXYkvY |
 | Perfumes Dama | Siora Photography | https://unsplash.com/photos/LkT5-JCePUY |
-| Suéteres | Tobias Tullius (cazadora en gancho; se borró el brazo que la sostiene) | https://unsplash.com/photos/Fg15LdqpWrs |
+| Chamarras | Tobias Tullius (cazadora en gancho; se borró el brazo que la sostiene) | https://unsplash.com/photos/Fg15LdqpWrs |

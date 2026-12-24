@@ -15,7 +15,7 @@ export const CATEGORY_OPTIONS = [
   'Pantalones',
   'Shorts',
   'Sudaderas',
-  'Suéteres',
+  'Chamarras',
   'Chamarras',
   'Abrigos',
   'Zapatos',

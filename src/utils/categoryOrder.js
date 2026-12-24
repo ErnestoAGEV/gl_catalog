@@ -10,7 +10,7 @@ export const CATEGORY_ORDER_FALLBACK = [
   'Polos',
   'Shorts',
   'Sudaderas',
-  'Suéteres',
+  'Chamarras',
   'Chamarras',
   'Abrigos'
 ]

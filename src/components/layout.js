@@ -12,7 +12,7 @@ import { formatMoney } from '../utils/format.js'
 const CATEGORY_LINKS = [
   ['Camisas', 'Camisas'], ['Polos', 'Polos'], ['Jeans', 'Pantalones'], ['Perfumes', 'Perfumes'],
   ['Zapatos', 'Zapatos'], ['Shorts', 'Shorts'], ['Playeras', 'Playeras'], ['Perfumes Dama', 'Perfumes Dama'],
-  ['Suéteres', 'Suéteres'],
+  ['Chamarras', 'Chamarras'],
 ].map(([label, cat]) => [label, `/categoria/${encodeURIComponent(cat)}`])
 
 const HELP_LINKS = [

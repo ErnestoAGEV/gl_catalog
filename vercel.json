@@ -113,13 +113,28 @@
       "permanent": true
     },
     {
+      "source": "/categoria/Su%C3%A9teres",
+      "destination": "/categoria/Chamarras",
+      "permanent": true
+    },
+    {
+      "source": "/categoria/Suéteres",
+      "destination": "/categoria/Chamarras",
+      "permanent": true
+    },
+    {
       "source": "/categoria/sueteres",
-      "destination": "/categoria/Su%C3%A9teres",
+      "destination": "/categoria/Chamarras",
       "permanent": true
     },
     {
       "source": "/categoria/Sueteres",
-      "destination": "/categoria/Su%C3%A9teres",
+      "destination": "/categoria/Chamarras",
+      "permanent": true
+    },
+    {
+      "source": "/categoria/chamarras",
+      "destination": "/categoria/Chamarras",
       "permanent": true
     },
     {
