@@ -24,6 +24,8 @@ const storePages = Object.fromEntries(
   stores.map((store) => [
     `/sucursales/${store.slug}`,
     {
+      // faq: los cuatro h2 son preguntas; ver la nota de /envios
+      faq: true,
       eyebrow: `Sucursal ${store.name}`,
       heading: `Nuestra tienda<br/>en ${store.headingPlace}.`,
       lead: store.pageCopy.lead,
@@ -38,10 +40,15 @@ const storePages = Object.fromEntries(
           list: store.hours,
         },
         {
-          h: 'Qué encuentras aquí',
+          h: '¿Qué encuentro en la tienda?',
           // Propio de cada tienda: el mismo parrafo en las dos paginas era
           // contenido duplicado.
           body: `${store.pageCopy.surtido} Si buscas una prenda en particular, escríbenos antes de tu visita y te confirmamos si está disponible en tu talla.`,
+        },
+        {
+          // Google mandaba clientes buscando trajes (Search Console, dic-2026)
+          h: '¿Venden trajes o sacos?',
+          body: 'No. No vendemos trajes, sacos ni smokings. Lo más formal que tenemos son camisas de vestir y pantalones de vestir de gabardina; el resto es ropa casual de marca para hombre.',
         },
       ],
       store: store.slug,

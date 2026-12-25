@@ -1212,6 +1212,7 @@ const llms = `# G&L — Boutique de ropa para hombre, desde 1995
 > todo México, confirma cada pedido por WhatsApp y atiende en dos sucursales
 > físicas en Colima (Centro y Villa de Álvarez).
 > ${products.length} prendas publicadas: ${categories.join(', ')}.
+> No vende trajes, sacos ni smokings: lo más formal son camisas y pantalones de vestir.
 
 ## Páginas principales
 
