@@ -13,6 +13,7 @@ import { carrierName, TIER_NAMES } from '../checkout/shippingBlock.js'
 import { shouldSendConfirmation, isSuccessful } from '../../utils/manualOrder.js'
 import { labelBlockHtml, mountLabelBlock } from './orderLabel.js'
 import { trackPill } from './orderLabelView.js'
+import { ATTENTION, parseDashQuery } from './dashboardData.js'
 
 function getPaymentMeta(paymentMethod) {
   const raw = (paymentMethod || '').toString().trim()
@@ -223,6 +224,8 @@ export function pageAdminOrders(state) {
           ${statCard({ eyebrow: 'Completados', value: '—', icon: 'check', accent: '#1E9E6A' })}
         </div>
 
+        <div id="orders-preset" class="empty:hidden"></div>
+
         <!-- Toolbar + table -->
         <div class="bg-paper rounded-3xl border border-line shadow-card">
           <div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-b border-line">
@@ -304,6 +307,11 @@ export function pageAdminOrders(state) {
       let searchTerm = ''
       let statusFilter = 'all'
       let channelFilter = 'all'
+      // ?f= desde el dashboard: mismas reglas que sus tarjetas; ?pedido= abre ese pedido
+      const query = parseDashQuery(window.location.search)
+      let presetFilter = query.f
+      let pendingOpen = query.pedido
+      const presetEl = root.querySelector('#orders-preset')
 
       const FILTER_CLS_ACTIVE = 'shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-ink text-white border-ink'
       const FILTER_CLS_IDLE = 'shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong'
@@ -558,7 +566,8 @@ export function pageAdminOrders(state) {
           const matchStatus = statusFilter === 'all' || o.status === statusFilter
           const matchSearch = !term || (o.customer_name || '').toLowerCase().includes(term) || String(o.id).toLowerCase().includes(term) || (o.admin_note || '').toLowerCase().includes(term)
           const matchChannel = channelFilter === 'all' || (channelFilter === 'whatsapp') === (o.channel === 'whatsapp')
-          return matchStatus && matchSearch && matchChannel
+          const matchPreset = !presetFilter || ATTENTION[presetFilter].test(o)
+          return matchStatus && matchSearch && matchChannel && matchPreset
         })
       }
 
@@ -571,6 +580,10 @@ export function pageAdminOrders(state) {
 
       const renderFiltered = () => {
         const filtered = getFiltered()
+
+        presetEl.innerHTML = presetFilter
+          ? `<button type="button" data-clear-preset class="inline-flex items-center gap-1.5 pl-3 pr-2 h-9 rounded-full bg-brand-tint text-brand text-[13px] font-semibold" aria-label="Quitar filtro ${esc(ATTENTION[presetFilter].label)}">Filtro: ${esc(ATTENTION[presetFilter].label)} ${ICON.close('w-3.5 h-3.5')}</button>`
+          : ''
 
         if (!filtered.length) {
           const msg = allOrders.length ? 'Sin resultados' : 'No hay pedidos'
@@ -621,7 +634,7 @@ export function pageAdminOrders(state) {
           </div>`
         }).join('')
 
-        footerEl.textContent = searchTerm || statusFilter !== 'all' || channelFilter !== 'all'
+        footerEl.textContent = searchTerm || presetFilter || statusFilter !== 'all' || channelFilter !== 'all'
           ? `${filtered.length} de ${allOrders.length} pedidos`
           : `${allOrders.length} pedidos`
 
@@ -724,6 +737,12 @@ export function pageAdminOrders(state) {
         channelFilter = btn.dataset.channel
         renderFiltered()
       })
+      presetEl.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-clear-preset]')) return
+        presetFilter = null
+        window.history.replaceState(null, '', '/admin/orders')
+        renderFiltered()
+      })
       filtersContainer?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-filter]')
         if (!btn) return
@@ -737,6 +756,12 @@ export function pageAdminOrders(state) {
         if (isUnmounted) return
         knownOrderIds = new Set(orders.map(o => o.id))
         renderOrders(orders)
+        if (pendingOpen) {
+          const id = pendingOpen
+          pendingOpen = null
+          if (ordersById.has(id)) openOrderDetails(id)
+          window.history.replaceState(null, '', presetFilter ? `/admin/orders?f=${presetFilter}` : '/admin/orders')
+        }
       }
 
       const checkForNewOrders = async () => {
