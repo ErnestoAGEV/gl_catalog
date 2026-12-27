@@ -20,7 +20,7 @@ export function colorBadgesHTML(allColors) {
     <button type="button" class="px-2.5 py-1 rounded-lg border border-line bg-canvas text-[12px] font-medium text-body hover:border-line-strong transition-colors" data-color-badge="${esc(String(color))}">
       ${esc(String(color))}
     </button>
-  `).join('') : '<span class="text-[12px] text-faint italic">No hay colores registrados</span>'
+  `).join('') : '<span class="text-[12px] text-muted italic">No hay colores registrados</span>'
 }
 
 export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
@@ -34,17 +34,14 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
   ).join('')
 
   return `
-    <section id="product-form-section" class="hidden fixed inset-0 layer-modal bg-ink/50 backdrop-blur-sm adm-anim-fade">
+    <section id="product-form-section" role="dialog" aria-modal="true" aria-labelledby="form-title" class="hidden fixed inset-0 layer-modal bg-ink/50 backdrop-blur-sm adm-anim-fade">
       <!-- Right-side drawer -->
       <div class="absolute top-0 right-0 bottom-0 w-full max-w-[520px] bg-canvas flex flex-col adm-anim-drawer shadow-pop">
 
         <!-- Sticky header -->
         <div class="bg-paper border-b border-line px-5 py-4 flex items-center justify-between shrink-0">
-          <div>
-            <p class="eyebrow text-faint">Catálogo</p>
-            <h2 id="form-title" class="font-display font-bold text-ink text-[18px] mt-0.5">Nuevo Producto</h2>
-          </div>
-          <button type="button" id="modal-close-top" class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors">
+          <h2 id="form-title" class="font-display font-bold text-ink text-[18px] truncate">Nuevo producto</h2>
+          <button type="button" id="modal-close-top" aria-label="Cerrar" class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors">
             ${ICON.close('w-[18px] h-[18px]')}
           </button>
         </div>
@@ -55,33 +52,9 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
 
           <div class="flex-1 overflow-y-auto adm-scroll-thin p-5 space-y-5">
 
-            <!-- ── Images ── -->
-            <div>
-              <div class="flex items-baseline justify-between mb-2">
-                <p class="eyebrow text-faint">Imágenes</p>
-                <span id="image-count" class="text-[11.5px] text-faint tnum"></span>
-              </div>
-              <div id="image-previews" class="grid grid-cols-5 gap-2 mb-2"></div>
-
-              <div id="dropzone" class="relative rounded-xl2 border-2 border-dashed border-line-strong bg-paper hover:bg-canvas flex flex-col items-center justify-center p-5 transition-colors cursor-pointer group">
-                <div class="w-10 h-10 rounded-full bg-brand-tint-2 text-brand flex items-center justify-center group-hover:scale-110 transition-transform mb-2">
-                  ${ICON.plus('w-5 h-5')}
-                </div>
-                <span class="text-[12px] font-semibold text-ink text-center">Sube imágenes aquí</span>
-                <span class="text-[11px] text-faint mt-0.5 text-center">PNG, JPG o WEBP · máx. 5 · la primera es portada</span>
-                <input type="file" id="file-input" accept="image/*" multiple class="absolute inset-0 opacity-0 cursor-pointer" aria-label="Seleccionar imágenes" />
-              </div>
-
-              <!-- Las fotos ya subidas viven en este textarea; casi nadie pega enlaces a mano, asi que va plegado -->
-              <details class="mt-2 group/urls">
-                <summary class="text-[12px] font-medium text-muted hover:text-ink cursor-pointer select-none">Pegar enlaces de imágenes</summary>
-                <div class="flex items-start gap-2 mt-2">
-                  <textarea name="imageUrls" rows="3" class="adm-fld text-[12px] resize-y flex-1" placeholder="Enlaces separados por comas"></textarea>
-                  <button type="button" id="clear-images" class="mt-2 text-[11px] font-semibold text-muted hover:text-bad transition-colors shrink-0 whitespace-nowrap">Quitar todas</button>
-                </div>
-              </details>
-            </div>
-
+            <!-- ── Información ── -->
+            <section class="space-y-4" aria-labelledby="sec-info">
+              <h3 id="sec-info" class="text-[13px] font-semibold text-ink">Información</h3>
             <!-- ── Brand + Name ── -->
             <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
               <div>
@@ -115,37 +88,39 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
               </div>
             </div>
 
+            </section>
+
             <!-- ── Pricing ── -->
-            <div class="bg-paper rounded-xl2 border border-line p-4">
-              <p class="eyebrow text-muted mb-3">Precio e inventario</p>
+            <section class="bg-paper rounded-xl2 border border-line p-4" aria-labelledby="sec-price">
+              <h3 id="sec-price" class="text-[13px] font-semibold text-ink mb-3">Precio y stock</h3>
               <div class="grid grid-cols-3 gap-3">
                 <div>
                   <label class="adm-lbl">Precio *</label>
                   <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-faint text-[14px] pointer-events-none">$</span>
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[14px] pointer-events-none">$</span>
                     <input name="price" type="number" min="0" inputmode="numeric" class="adm-fld pl-7 tnum" placeholder="0" />
                   </div>
                 </div>
                 <div>
                   <label class="adm-lbl">Precio antes</label>
                   <div class="relative">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-faint text-[14px] pointer-events-none">$</span>
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[14px] pointer-events-none">$</span>
                     <input name="originalPrice" type="number" min="0" inputmode="numeric" class="adm-fld pl-7 tnum" placeholder="—" />
                   </div>
                 </div>
                 <div>
                   <label class="adm-lbl">Stock</label>
                   <input name="stock" type="number" min="0" inputmode="numeric" class="adm-fld tnum" placeholder="∞" aria-describedby="stock-help" />
-                  <p id="stock-help" class="text-[11px] text-faint mt-1">Vacío = sin límite</p>
+                  <p id="stock-help" class="text-[12px] text-muted mt-1">Vacío = sin límite</p>
                 </div>
               </div>
-            </div>
+            </section>
 
             <!-- ── Sizes ── -->
-            <div>
-              <label class="text-[13px] font-semibold text-ink mb-2 block">Tallas disponibles *</label>
+            <section aria-labelledby="sec-sizes">
+              <h3 id="sec-sizes" class="text-[13px] font-semibold text-ink mb-2">Tallas *</h3>
               <div id="sizes-clothing">
-                <p class="eyebrow text-faint mb-2">Ropa superior</p>
+                <p class="text-[12px] text-muted mb-2">Ropa superior</p>
                 <div class="flex flex-wrap gap-1.5" id="sizes-container">
                   ${SIZE_OPTIONS.map(size => `
                     <label class="inline-flex items-center">
@@ -155,7 +130,7 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
                   `).join('')}
                 </div>
                 <div class="h-px bg-line w-full my-3"></div>
-                <p class="eyebrow text-faint mb-2">Pantalones</p>
+                <p class="text-[12px] text-muted mb-2">Pantalones</p>
                 <div class="flex flex-wrap gap-1.5">
                   ${PANTS_SIZE_OPTIONS.map(size => `
                     <label class="inline-flex items-center">
@@ -167,7 +142,7 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
               </div>
 
               <div id="sizes-shoes" class="hidden">
-                <p class="eyebrow text-faint mb-2">Calzado (MX)</p>
+                <p class="text-[12px] text-muted mb-2">Calzado (MX)</p>
                 <div class="flex flex-wrap gap-1.5">
                   ${SHOE_SIZE_OPTIONS.map(size => `
                     <label class="inline-flex items-center">
@@ -179,7 +154,7 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
               </div>
 
               <div id="sizes-perfume" class="hidden">
-                <p class="eyebrow text-faint mb-2">Perfumes</p>
+                <p class="text-[12px] text-muted mb-2">Perfumes</p>
                 <div class="flex flex-wrap gap-1.5">
                   ${PERFUME_SIZE_OPTIONS.map(size => `
                     <label class="inline-flex items-center">
@@ -189,23 +164,50 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
                   `).join('')}
                 </div>
               </div>
-              <p id="detected-size-guide" class="text-[12px] text-faint mt-2" aria-live="polite"></p>
-            </div>
+              <p id="detected-size-guide" class="text-[12px] text-muted mt-2" aria-live="polite"></p>
+            </section>
 
             <!-- ── Colors ── -->
-            <div>
-              <label class="text-[13px] font-semibold text-ink mb-2 block">Colores *</label>
+            <section aria-labelledby="sec-colors">
+              <h3 id="sec-colors" class="text-[13px] font-semibold text-ink mb-2">Colores *</h3>
 
               <div id="existing-colors-container" class="mb-3">
-                <p class="eyebrow text-faint mb-1.5">Paleta guardada</p>
+                <p class="text-[12px] text-muted mb-1.5">Paleta guardada</p>
                 <div id="color-badges" class="flex flex-wrap gap-1.5">
                   ${colorBadgesHTML(allColors)}
                 </div>
               </div>
 
               <input name="customColors" id="colors-input" class="adm-fld" placeholder="Nuevos colores (separar por comas)" />
-              <p id="colors-help" class="text-[11.5px] text-faint mt-1">Puedes seleccionar de arriba o escribir nuevos.</p>
-            </div>
+              <p id="colors-help" class="text-[12px] text-muted mt-1">Puedes seleccionar de arriba o escribir nuevos.</p>
+            </section>
+
+            <!-- ── Images ── -->
+            <section aria-labelledby="sec-img">
+              <div class="flex items-baseline justify-between mb-2">
+                <h3 id="sec-img" class="text-[13px] font-semibold text-ink">Imágenes</h3>
+                <span id="image-count" class="text-[12px] text-muted tnum"></span>
+              </div>
+              <div id="image-previews" class="grid grid-cols-5 gap-2 mb-2"></div>
+
+              <div id="dropzone" class="relative rounded-xl2 border-2 border-dashed border-line-strong bg-paper hover:bg-canvas flex flex-col items-center justify-center p-5 transition-colors cursor-pointer group">
+                <div class="w-10 h-10 rounded-full bg-brand-tint-2 text-brand flex items-center justify-center group-hover:scale-110 transition-transform mb-2">
+                  ${ICON.plus('w-5 h-5')}
+                </div>
+                <span class="text-[12px] font-semibold text-ink text-center">Sube imágenes aquí</span>
+                <span class="text-[12px] text-muted mt-0.5 text-center">PNG, JPG o WEBP · máx. 5 · la primera es portada</span>
+                <input type="file" id="file-input" accept="image/*" multiple class="absolute inset-0 opacity-0 cursor-pointer" aria-label="Seleccionar imágenes" />
+              </div>
+
+              <!-- Las fotos ya subidas viven en este textarea; casi nadie pega enlaces a mano, asi que va plegado -->
+              <details class="mt-2 group/urls">
+                <summary class="text-[12px] font-medium text-muted hover:text-ink cursor-pointer select-none">Pegar enlaces de imágenes</summary>
+                <div class="flex items-start gap-2 mt-2">
+                  <textarea name="imageUrls" rows="3" class="adm-fld text-[12px] resize-y flex-1" placeholder="Enlaces separados por comas"></textarea>
+                  <button type="button" id="clear-images" class="mt-2 text-[11px] font-semibold text-muted hover:text-bad transition-colors shrink-0 whitespace-nowrap">Quitar todas</button>
+                </div>
+              </details>
+            </section>
 
           </div>
 

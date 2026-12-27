@@ -1,11 +1,10 @@
 import { adminLogout, addProduct, updateProduct, deleteProduct, uploadProductImage, getCategoryNames, subscribe, getSizeGuides } from '../../store/index.js'
 import { findSizeGuide, guideLabel } from '../../utils/sizeGuides.js'
 import { navigate } from '../../core/router.js'
-import { isInfiniteStock } from '../../utils/stock.js'
 import { rankProducts } from '../../store/searchRank.js'
 import { on, qs, lockScroll, unlockScroll } from '../../utils/dom.js'
 import { showToast } from '../../utils/toast.js'
-import { parseList, isPerfumeCategory, isShoeCategory } from './adminProductsData.js'
+import { parseList, isPerfumeCategory, isShoeCategory, matchesStockFilter, productCounts } from './adminProductsData.js'
 import { productCard, productCardMobile } from './adminProductCard.js'
 import { productFormHTML, colorBadgesHTML } from './adminProductForm.js'
 import { productBrand, productModel } from '../../utils/productCopy.js'
@@ -64,29 +63,27 @@ export function pageAdminProducts(state) {
   // Get dynamic categories from DB (falls back to hardcoded in the form)
   const dynamicCategories = getCategoryNames()
 
-  const isInfStock = (s) => s === undefined || s === null || s === '' || s === '∞'
-  const lowStockCount = state.products.filter(p => !isInfStock(p.stock) && Number(p.stock) > 0 && Number(p.stock) <= 10).length
-  const outStockCount = state.products.filter(p => !isInfStock(p.stock) && Number(p.stock) <= 0).length
+  const counts = productCounts(state.products)
 
   return {
     title: 'Productos | Admin G&L',
     html: `
       <div class="admin-view-in space-y-5">
-        <!-- Header: KPIs + Add button -->
+        <!-- Resumen clicable + Agregar -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="grid grid-cols-3 gap-2.5 flex-1 max-w-2xl">
-            <div class="bg-paper rounded-xl2 border border-line px-4 py-3">
-              <p class="eyebrow text-faint">Catálogo</p>
-              <p id="kpi-total" class="font-display font-bold text-ink text-[20px] tnum mt-0.5">${productCount}</p>
-            </div>
-            <div class="bg-paper rounded-xl2 border border-line px-4 py-3">
-              <p class="eyebrow text-faint">Bajo stock</p>
-              <p id="kpi-low" class="font-display font-bold text-warn text-[20px] tnum mt-0.5">${lowStockCount}</p>
-            </div>
-            <div class="bg-paper rounded-xl2 border border-line px-4 py-3">
-              <p class="eyebrow text-faint">Agotados</p>
-              <p id="kpi-out" class="font-display font-bold text-bad text-[20px] tnum mt-0.5">${outStockCount}</p>
-            </div>
+          <div id="stock-summary" role="group" aria-label="Resumen de existencias" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-3 divide-x divide-line overflow-hidden flex-1 max-w-2xl">
+            <button type="button" data-seg="all" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
+              <span class="block text-[12px] font-medium text-muted">Productos</span>
+              <span id="kpi-total" class="block font-display font-bold text-ink text-[22px] tnum">${counts.total}</span>
+            </button>
+            <button type="button" data-seg="low" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
+              <span class="block text-[12px] font-medium text-muted">Stock bajo</span>
+              <span id="kpi-low" class="block font-display font-bold text-warn text-[22px] tnum">${counts.low}</span>
+            </button>
+            <button type="button" data-seg="out" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
+              <span class="block text-[12px] font-medium text-muted">Agotados</span>
+              <span id="kpi-out" class="block font-display font-bold text-bad text-[22px] tnum">${counts.out}</span>
+            </button>
           </div>
           <button type="button" id="toggle-form-btn" class="adm-btn adm-btn-primary shrink-0">
             ${ICON.plus('w-[18px] h-[18px]')}
@@ -96,46 +93,47 @@ export function pageAdminProducts(state) {
 
         <!-- Table card -->
         <section class="bg-paper rounded-3xl border border-line shadow-card">
+          <!-- Pestañas de estado -->
+          <div id="status-tabs" role="tablist" aria-label="Estado del producto" class="flex items-end gap-5 overflow-x-auto adm-scroll-thin px-5 border-b border-line">
+            ${[['all', 'Todos', counts.total], ['published', 'Publicados', counts.published], ['draft', 'Borradores', counts.draft]].map(([v, label, n]) => `
+            <button type="button" role="tab" data-status="${v}" aria-selected="false" class="shrink-0 inline-flex items-center gap-1.5 h-11 -mb-px border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span data-tab-count="${v}" class="tnum text-muted font-medium">${n}</span></button>`).join('')}
+          </div>
+
           <!-- Toolbar -->
           <div class="p-4 flex flex-col lg:flex-row lg:items-center gap-3 border-b border-line">
             <div class="relative flex-1 min-w-0">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none">${ICON.search('w-[18px] h-[18px]')}</span>
-              <input id="search-products" type="text" class="adm-fld pl-10" placeholder="Buscar producto..." />
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none">${ICON.search('w-[18px] h-[18px]')}</span>
+              <input id="search-products" type="text" class="adm-fld pl-10" placeholder="Buscar producto..." aria-label="Buscar producto" />
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <select id="filter-type" class="adm-fld w-auto min-w-[120px]">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <select id="filter-type" aria-label="Categoría" class="adm-fld w-auto min-w-[120px]">
                 <option value="all">Categoría</option>
                 ${allTypes.map(type => `<option value="${esc(type)}">${esc(type)}</option>`).join('')}
               </select>
-              <select id="filter-status" class="adm-fld w-auto min-w-[110px]">
-                <option value="all">Estado</option>
-                <option value="published">Publicados</option>
-                <option value="draft">Borradores</option>
-              </select>
-              <select id="filter-stock" class="adm-fld w-auto min-w-[110px]">
+              <select id="filter-stock" aria-label="Stock" class="adm-fld w-auto min-w-[110px]">
                 <option value="all">Stock</option>
                 <option value="in-stock">Con stock</option>
                 <option value="low">Bajo stock</option>
                 <option value="out">Agotados</option>
                 <option value="infinite">Infinito</option>
               </select>
-              <button type="button" id="clear-filters" class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors shrink-0" title="Limpiar filtros">
-                ${ICON.close('w-4 h-4')}
+              <button type="button" id="clear-filters" class="hidden adm-btn adm-btn-ghost h-9 px-3 text-[13px]">
+                ${ICON.close('w-4 h-4')} Limpiar
               </button>
             </div>
           </div>
 
           <!-- Desktop Table -->
-          <div class="hidden md:block overflow-x-auto adm-scroll-thin">
-            <table class="w-full min-w-[680px]">
+          <div class="hidden md:block">
+            <table class="w-full">
               <thead>
                 <tr class="text-left">
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Producto</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Categoría</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3 text-right">Precio</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Stock</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Estado</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3 text-right">Acciones</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3">Producto</th>
+                  <th scope="col" class="hidden min-[1440px]:table-cell text-[12px] text-muted font-medium px-4 py-3">Categoría</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3 text-right">Precio</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3">Stock</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3">Visible</th>
+                  <th scope="col" class="px-4 py-3"><span class="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody id="products-list"></tbody>
@@ -185,6 +183,7 @@ export function pageAdminProducts(state) {
       let isDirty = false
       let selectedFiles = []
       let savedScrollPos = 0
+      let opener = null
 
       const savedState = readAdminProductsState(allTypes)
 
@@ -199,7 +198,6 @@ export function pageAdminProducts(state) {
 
       const searchInput = qs(root, '#search-products')
       const filterTypeEl = qs(root, '#filter-type')
-      const filterStatusEl = qs(root, '#filter-status')
       const filterStockEl = qs(root, '#filter-stock')
       const clearFiltersBtn = qs(root, '#clear-filters')
 
@@ -449,17 +447,26 @@ export function pageAdminProducts(state) {
         errorBox.classList.remove('hidden')
       }
 
+      // Pestañas, segmentos del resumen y botón Limpiar reflejan el filtro activo.
+      const paintFilterState = (hasActiveFilters) => {
+        root.querySelectorAll('[data-status]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.status === currentFilters.status)))
+        root.querySelectorAll('[data-seg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.seg === currentFilters.stock)))
+        clearFiltersBtn?.classList.toggle('hidden', !hasActiveFilters)
+      }
+
       // ── Product List ──
       const renderList = (searchTerm = null, page = null) => {
         if (searchTerm !== null) currentSearchTerm = searchTerm
         if (page !== null) currentPage = page
         
-        const kpiTotal = qs(root, '#kpi-total')
-        const kpiLow = qs(root, '#kpi-low')
-        const kpiOut = qs(root, '#kpi-out')
-        if (kpiTotal) kpiTotal.textContent = state.products.length
-        if (kpiLow) kpiLow.textContent = state.products.filter(p => !isInfiniteStock(p.stock) && stockAsNumber(p.stock) > 0 && stockAsNumber(p.stock) <= 10).length
-        if (kpiOut) kpiOut.textContent = state.products.filter(p => !isInfiniteStock(p.stock) && stockAsNumber(p.stock) <= 0).length
+        const c = productCounts(state.products)
+        const setText = (sel, v) => { const el = qs(root, sel); if (el) el.textContent = v }
+        setText('#kpi-total', c.total)
+        setText('#kpi-low', c.low)
+        setText('#kpi-out', c.out)
+        setText('[data-tab-count="all"]', c.total)
+        setText('[data-tab-count="published"]', c.published)
+        setText('[data-tab-count="draft"]', c.draft)
 
         const term = currentSearchTerm.toLowerCase()
         // El mismo buscador de la tienda (sinonimos, plurales, errores de dedo),
@@ -475,13 +482,7 @@ export function pageAdminProducts(state) {
             || (currentFilters.status === 'published' && isPublished)
             || (currentFilters.status === 'draft' && !isPublished)
 
-          const infinite = isInfiniteStock(p.stock)
-          const qty = stockAsNumber(p.stock)
-          const matchesStock = currentFilters.stock === 'all'
-            || (currentFilters.stock === 'infinite' && infinite)
-            || (currentFilters.stock === 'in-stock' && (infinite || qty > 0))
-            || (currentFilters.stock === 'low' && (!infinite && qty > 0 && qty <= 10))
-            || (currentFilters.stock === 'out' && (!infinite && qty <= 0))
+          const matchesStock = matchesStockFilter(p, currentFilters.stock)
 
           return matchesType && matchesStatus && matchesStock
         })
@@ -491,16 +492,14 @@ export function pageAdminProducts(state) {
           || currentFilters.status !== 'all'
           || currentFilters.stock !== 'all'
 
-        const countEl = qs(root, '#products-count')
-        if (countEl) {
-          countEl.textContent = hasActiveFilters
-            ? `${filtered.length} de ${state.products.length} (Pág ${currentPage})`
-            : `${state.products.length} en total (Pág ${currentPage})`
-        }
+        paintFilterState(hasActiveFilters)
 
         const paginationContainer = qs(root, '#pagination-controls')
+        const countEl = qs(root, '#products-count')
 
         if (!filtered.length) {
+          if (countEl) countEl.textContent = '0 resultados'
+
           const emptyState = `
             <div class="py-16 text-center">
               ${ICON.products('w-12 h-12 mx-auto mb-4 text-line-strong')}
@@ -518,6 +517,10 @@ export function pageAdminProducts(state) {
         const totalPages = Math.ceil(filtered.length / itemsPerPage)
         if (currentPage > totalPages) currentPage = totalPages
         if (currentPage < 1) currentPage = 1
+
+        if (countEl) {
+          countEl.textContent = `${hasActiveFilters ? `${filtered.length} de ${state.products.length}` : `${state.products.length} en total`} · Página ${currentPage} de ${totalPages}`
+        }
 
         const startIdx = (currentPage - 1) * itemsPerPage
         const paginated = filtered.slice(startIdx, startIdx + itemsPerPage)
@@ -544,7 +547,8 @@ export function pageAdminProducts(state) {
       }
 
       // ── Form Show/Hide ──
-      const showForm = (editing = false) => {
+      const showForm = (editing = false, productName = '') => {
+        opener = document.activeElement
         savedScrollPos = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0
         isEditing = editing
         // La pagina se pinta una sola vez; si los productos llegaron despues, la paleta salia vacia.
@@ -558,11 +562,12 @@ export function pageAdminProducts(state) {
         formSection.classList.remove('hidden')
         formSection.classList.add('flex')
         lockScroll()
-        formTitle.textContent = editing ? 'Editar producto' : 'Nuevo Producto'
+        formTitle.textContent = editing ? `Editar ${productName}`.trim() : 'Nuevo producto'
         const freshSubmitText = qs(root, '#submit-text')
         if (freshSubmitText) freshSubmitText.textContent = editing ? 'Guardar cambios' : 'Guardar'
         setError('')
         paintDetectedGuide()
+        qs(root, 'input[name="brand"]').focus()
       }
 
       const hideForm = (resetPage = false) => {
@@ -579,6 +584,7 @@ export function pageAdminProducts(state) {
         updateColorBadges()
         renderPreviews()
         renderList(null, resetPage === true ? 1 : null)
+        if (opener?.isConnected) opener.focus({ preventScroll: true })
         
         // Restore scroll position
         const restore = () => {
@@ -595,7 +601,6 @@ export function pageAdminProducts(state) {
       // ── Init ──
       if (searchInput) searchInput.value = currentSearchTerm
       if (filterTypeEl) filterTypeEl.value = currentFilters.type
-      if (filterStatusEl) filterStatusEl.value = currentFilters.status
       if (filterStockEl) filterStockEl.value = currentFilters.stock
 
       renderList()
@@ -607,20 +612,24 @@ export function pageAdminProducts(state) {
       const applyFilters = () => {
         currentFilters = {
           type: filterTypeEl?.value || 'all',
-          status: filterStatusEl?.value || 'all',
+          status: currentFilters.status,
           stock: filterStockEl?.value || 'all',
         }
         renderList(null, 1)
       }
 
       filterTypeEl?.addEventListener('change', applyFilters)
-      filterStatusEl?.addEventListener('change', applyFilters)
+      on(root, 'click', '[data-status]', (_e, tab) => { currentFilters.status = tab.dataset.status; applyFilters() })
+      on(root, 'click', '[data-seg]', (_e, seg) => {
+        const v = seg.dataset.seg
+        if (filterStockEl) filterStockEl.value = v
+        applyFilters()
+      })
       filterStockEl?.addEventListener('change', applyFilters)
 
       clearFiltersBtn?.addEventListener('click', () => {
         currentFilters = { type: 'all', status: 'all', stock: 'all' }
         if (filterTypeEl) filterTypeEl.value = 'all'
-        if (filterStatusEl) filterStatusEl.value = 'all'
         if (filterStockEl) filterStockEl.value = 'all'
 
         const searchInput = qs(root, '#search-products')
@@ -677,6 +686,11 @@ export function pageAdminProducts(state) {
         hideForm()
       }
       toggleFormBtn.addEventListener('click', () => showForm(false))
+      // Atajo del Dashboard: /admin/products?nuevo=1 abre el formulario vacío.
+      if (new URLSearchParams(location.search).get('nuevo') === '1') {
+        history.replaceState(history.state, '', location.pathname)
+        showForm(false)
+      }
       cancelBtn.addEventListener('click', requestClose)
 
       const modalCloseTop = root.querySelector('#modal-close-top')
@@ -801,7 +815,7 @@ export function pageAdminProducts(state) {
         const product = state.products.find(p => p.id === id)
         if (!product) return
 
-        showForm(true)
+        showForm(true, product.name)
         qs(root, 'input[name="id"]').value = product.id
         qs(root, 'input[name="brand"]').value = productBrand(product.name)
         qs(root, 'input[name="name"]').value = productModel(product.name)

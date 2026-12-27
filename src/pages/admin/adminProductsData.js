@@ -1,4 +1,5 @@
 // Static data for the admin products page
+import { isInfiniteStock } from '../../utils/stock.js'
 
 export const BADGE_OPTIONS = [
   { value: '', label: 'Sin etiqueta', color: 'bg-gray-500' },
@@ -52,4 +53,34 @@ export function parseList(value) {
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
+}
+
+// ── Existencias y conteos (puro, lo usan la lista y sus pruebas) ──
+// "Bajo" = 1 a 10 piezas. Vacío/∞ es ilimitado, nunca agotado (ver utils/stock.js).
+export const LOW_STOCK_MAX = 10
+
+export function stockState(stock) {
+  if (isInfiniteStock(stock)) return 'infinite'
+  const n = Number(stock)
+  if (!Number.isFinite(n) || n <= 0) return 'out'
+  return n <= LOW_STOCK_MAX ? 'low' : 'ok'
+}
+
+export function matchesStockFilter(product, filter) {
+  const s = stockState(product.stock)
+  if (filter === 'all') return true
+  if (filter === 'in-stock') return s !== 'out'
+  return s === filter // 'low' | 'out' | 'infinite'
+}
+
+export function productCounts(products) {
+  const c = { total: products.length, low: 0, out: 0, published: 0, draft: 0 }
+  for (const p of products) {
+    const s = stockState(p.stock)
+    if (s === 'low') c.low++
+    if (s === 'out') c.out++
+    if (p.badge === 'Borrador') c.draft++
+    else c.published++
+  }
+  return c
 }

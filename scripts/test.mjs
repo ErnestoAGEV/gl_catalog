@@ -6,6 +6,7 @@
 
 import './test-product-copy.mjs'
 import './test-stock.mjs'
+import './test-admin-products.mjs'
 import './test-resize-image.mjs'
 import './test-related.mjs'
 import './test-brands.mjs'

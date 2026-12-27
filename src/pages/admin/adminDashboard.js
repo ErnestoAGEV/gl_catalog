@@ -232,7 +232,7 @@ export function pageAdminDashboard(state) {
             <div class="flex flex-wrap items-center gap-2">
               <a href="/admin/orders/new" class="adm-btn adm-btn-primary">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
               <a href="/admin/envios" class="adm-btn adm-btn-ghost">${ICON.truck('w-4 h-4')} Cotizar envío</a>
-              <a href="/admin/products" class="adm-btn adm-btn-ghost">${ICON.plus('w-4 h-4')} Producto</a>
+              <a href="/admin/products?nuevo=1" class="adm-btn adm-btn-ghost">${ICON.plus('w-4 h-4')} Producto</a>
             </div>
           </div>
 
