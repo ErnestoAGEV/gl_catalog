@@ -83,10 +83,15 @@ function attentionCard(key, list) {
   const n = list.length
   const { label } = ATTENTION[key]
   const sub = key === 'pendientes' && n ? formatMoney(list.reduce((a, o) => a + (Number(o.total) || 0), 0)) : ''
-  return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}${sub ? ' por ' + sub : ''}, ver pedidos" class="block rounded-xl2 border border-line p-5 transition-colors hover:border-line-strong ${n ? 'bg-paper shadow-card' : 'bg-canvas'}">
-    <p class="eyebrow ${n ? 'text-muted' : 'text-faint'}">${label}</p>
-    <p class="font-display font-extrabold text-[32px] leading-none tracking-tight mt-3 tnum ${n ? 'text-ink' : 'text-faint'}">${n}</p>
-    <p class="text-[12.5px] mt-3 tnum ${n ? 'text-brand font-semibold' : 'text-faint'}">${sub || (n ? 'Ver pedidos' : '')}</p>
+  const icon = { pendientes: 'clock', 'sin-guia': 'print', 'por-entregar': 'store', 'en-camino': 'truck' }[key]
+  return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}${sub ? ' por ' + sub : ''}, ver pedidos" class="group flex items-center gap-3 px-5 py-4 min-h-[64px] hover:bg-canvas transition-colors">
+    <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${n ? 'bg-brand-tint text-brand' : 'bg-canvas text-faint'}">${ICON[icon]('w-[18px] h-[18px]')}</span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-[13.5px] font-semibold truncate ${n ? 'text-ink' : 'text-muted'}">${label}</span>
+      ${sub ? `<span class="block text-[12px] text-muted tnum">${sub}</span>` : ''}
+    </span>
+    <span class="inline-flex items-center justify-center min-w-[28px] h-[24px] px-2 rounded-full text-[12.5px] font-bold tnum ${n ? 'bg-brand text-white' : 'bg-canvas text-faint'}">${n}</span>
+    <span class="text-faint group-hover:text-ink transition-colors">${ICON.chevRight('w-4 h-4')}</span>
   </a>`
 }
 
@@ -220,21 +225,27 @@ export function pageAdminDashboard(state) {
       const cnt = getTrendMeta(month.count, month.prevCount)
       const tick = getTrendMeta(month.ticket, month.prevTicket)
 
+      const dayLong = now.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
+
       dashRoot.innerHTML = `
         <div class="space-y-6">
-          <section aria-labelledby="dash-attn">
-          <div class="flex flex-col-reverse sm:flex-row sm:items-end justify-between gap-4 mb-3">
-            <h2 id="dash-attn" class="eyebrow text-muted">Por atender</h2>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <h2 class="font-display font-extrabold text-ink text-[26px] md:text-[30px] leading-tight tracking-tight">Hoy · ${esc(dayLong)}</h2>
             <div class="flex flex-wrap items-center gap-2">
               <a href="/admin/orders/new" class="adm-btn adm-btn-primary">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
               <a href="/admin/envios" class="adm-btn adm-btn-ghost">${ICON.truck('w-4 h-4')} Cotizar envío</a>
               <a href="/admin/products" class="adm-btn adm-btn-ghost">${ICON.plus('w-4 h-4')} Producto</a>
             </div>
           </div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+          <section aria-labelledby="dash-attn" class="bg-paper rounded-3xl border border-line shadow-card overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-line">
+              <h3 id="dash-attn" class="font-display font-bold text-ink text-[15px]">Por atender</h3>
+              <p class="text-[12.5px] text-muted">${attentionTotal(g) === 0 ? 'Todo al día' : attentionTotal(g) + ' pendientes'}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-line">
               ${Object.keys(ATTENTION).map(k => attentionCard(k, g[k])).join('')}
             </div>
-            ${attentionTotal(g) === 0 ? '<p class="text-[13px] text-muted mt-3">Sin pedidos por atender. Todo al día.</p>' : ''}
           </section>
 
           <div id="dash-alerts">${alertsHtml()}</div>
