@@ -86,7 +86,7 @@ function attentionCard(key, list) {
   return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}${sub ? ' por ' + sub : ''}, ver pedidos" class="block rounded-xl2 border border-line p-5 transition-colors hover:border-line-strong ${n ? 'bg-paper shadow-card' : 'bg-canvas'}">
     <p class="eyebrow ${n ? 'text-muted' : 'text-faint'}">${label}</p>
     <p class="font-display font-extrabold text-[32px] leading-none tracking-tight mt-3 tnum ${n ? 'text-ink' : 'text-faint'}">${n}</p>
-    <p class="text-[12.5px] mt-3 tnum ${n ? 'text-brand font-semibold' : 'text-faint'}">${sub || (n ? 'Ver pedidos' : 'Al día')}</p>
+    <p class="text-[12.5px] mt-3 tnum ${n ? 'text-brand font-semibold' : 'text-faint'}">${sub || (n ? 'Ver pedidos' : '')}</p>
   </a>`
 }
 
@@ -219,21 +219,18 @@ export function pageAdminDashboard(state) {
       const sales = getTrendMeta(month.revenue, month.prevRevenue)
       const cnt = getTrendMeta(month.count, month.prevCount)
       const tick = getTrendMeta(month.ticket, month.prevTicket)
-      const dayLong = now.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
 
       dashRoot.innerHTML = `
         <div class="space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 class="font-display font-extrabold text-ink text-[26px] md:text-[30px] leading-tight tracking-tight">Hoy · ${esc(dayLong)}</h2>
+          <section aria-labelledby="dash-attn">
+          <div class="flex flex-col-reverse sm:flex-row sm:items-end justify-between gap-4 mb-3">
+            <h2 id="dash-attn" class="eyebrow text-muted">Por atender</h2>
             <div class="flex flex-wrap items-center gap-2">
               <a href="/admin/orders/new" class="adm-btn adm-btn-primary">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
               <a href="/admin/envios" class="adm-btn adm-btn-ghost">${ICON.truck('w-4 h-4')} Cotizar envío</a>
               <a href="/admin/products" class="adm-btn adm-btn-ghost">${ICON.plus('w-4 h-4')} Producto</a>
             </div>
           </div>
-
-          <section aria-labelledby="dash-attn">
-            <h3 id="dash-attn" class="eyebrow text-muted mb-3">Por atender</h3>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
               ${Object.keys(ATTENTION).map(k => attentionCard(k, g[k])).join('')}
             </div>
