@@ -402,7 +402,6 @@ export function layoutAdmin({ title, contentHtml, state }) {
       </div>
       <nav class="flex-1 overflow-y-auto adm-scroll-thin pb-2" aria-label="Administración">${navHtml}</nav>
       <div class="px-3 py-3 mt-auto border-t border-line flex items-center gap-2">
-        <div class="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white text-[12px] font-bold shrink-0">GL</div>
         <p class="min-w-0 flex-1 text-[13px] font-semibold text-ink truncate">Gerencia</p>
         ${footIcon({ tag: 'a', extra: 'href="/"' }, 'Ver tienda', 'store')}
         ${footIcon({ tag: 'a', extra: 'href="/admin/login"' }, 'Seguridad', 'shield')}

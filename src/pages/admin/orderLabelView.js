@@ -118,7 +118,7 @@ export function labelBlockHtml(order, now = Date.now()) {
   const s = labelState(order, now)
   if (s === 'none') return ''
   return `<section data-label-block aria-live="polite" aria-labelledby="label-block-title" class="p-4">
-    <h4 id="label-block-title" class="eyebrow text-muted mb-2">Guía</h4>
+    <h4 id="label-block-title" class="text-[12.5px] font-semibold text-ink mb-2">Guía</h4>
     ${s === 'generated' && order.label_sandbox === true ? sandboxNote : ''}
     <div data-label-body class="space-y-2.5">${bodyHtml(order, s)}</div>
     <p data-label-status class="text-[12.5px] text-muted mt-2 empty:hidden"></p>

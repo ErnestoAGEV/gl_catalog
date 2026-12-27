@@ -214,9 +214,9 @@ function avatarColor(name) {
 
 const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', pagado: 'Pagados', enviado: 'Enviados', completado: 'Completados', cancelado: 'Cancelados' }
 const PAGE_SIZE = 25
-const SEG_ON = 'bg-ink text-white border-ink'
-const SEG_OFF = 'bg-paper text-body border-line hover:border-line-strong'
-const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 inline-flex items-center px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
+const SEG_ON = 'bg-paper text-ink border-line-strong shadow-sm'
+const SEG_OFF = 'bg-transparent text-muted border-transparent hover:text-ink'
+const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 inline-flex items-center px-3 h-8 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
 const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 -mb-px border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
 
 export function pageAdminOrders(state) {
@@ -238,10 +238,10 @@ export function pageAdminOrders(state) {
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${ICON.search('w-[18px] h-[18px]')}</span>
               <input id="orders-search" placeholder="Buscar por cliente, pedido o nota..." class="adm-fld pl-10" />
             </div>
-            <div id="orders-range" role="group" aria-label="Fecha" class="flex items-center gap-2 overflow-x-auto adm-scroll-thin">
+            <div id="orders-range" role="group" aria-label="Fecha" class="inline-flex gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
               ${[['all', 'Todo'], ['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días']].map(([v, l]) => segBtn('range', v, l, v === 'all')).join('')}
             </div>
-            <div id="orders-channels" role="group" aria-label="Canal" class="flex items-center gap-2 overflow-x-auto adm-scroll-thin">
+            <div id="orders-channels" role="group" aria-label="Canal" class="inline-flex gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
               ${[['all', 'Todos los canales'], ['web', 'Web'], ['whatsapp', 'WhatsApp']].map(([v, l]) => segBtn('channel', v, l, v === 'all')).join('')}
             </div>
             <a href="/admin/orders/new" class="adm-btn adm-btn-primary shrink-0">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
@@ -252,13 +252,12 @@ export function pageAdminOrders(state) {
             <table class="w-full">
               <thead>
                 <tr class="text-left">
-                  <th class="eyebrow text-muted font-medium px-5 py-3">Pedido</th>
-                  <th class="eyebrow text-muted font-medium px-5 py-3">Cliente</th>
-                  <th class="eyebrow text-muted font-medium px-5 py-3">Productos</th>
-                  <th class="eyebrow text-muted font-medium px-5 py-3">Fecha</th>
-                  <th class="eyebrow text-muted font-medium px-5 py-3 text-right">Total</th>
-                  <th class="eyebrow text-muted font-medium px-5 py-3">Estado</th>
-                  <th class="px-5 py-3"><span class="sr-only">Ver detalle</span></th>
+                  <th class="eyebrow text-muted font-medium px-4 py-3">Pedido</th>
+                  <th class="eyebrow text-muted font-medium px-4 py-3">Cliente</th>
+                  <th class="eyebrow text-muted font-medium px-4 py-3 hidden min-[1440px]:table-cell">Productos</th>
+                  <th class="eyebrow text-muted font-medium px-4 py-3 text-right">Total</th>
+                  <th class="eyebrow text-muted font-medium px-4 py-3">Estado</th>
+                  <th class="px-4 py-3"><span class="sr-only">Ver detalle</span></th>
                 </tr>
               </thead>
               <tbody id="orders-tbody"></tbody>
@@ -326,7 +325,7 @@ export function pageAdminOrders(state) {
           <div data-backdrop class="absolute inset-0 bg-ink/50 backdrop-blur-sm adm-anim-fade"></div>
           <aside class="absolute top-0 right-0 h-full w-full max-w-lg bg-paper border-l border-line shadow-pop overflow-y-auto adm-scroll-thin adm-anim-drawer">
             <div class="sticky top-0 bg-paper border-b border-line px-5 py-4 flex items-center justify-between z-10">
-              <h3 class="font-display font-bold text-ink text-[17px]">Detalle de orden</h3>
+              <h3 data-drawer-title class="font-display font-bold text-ink text-[17px] tnum">Detalle de orden</h3>
               <button data-close class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
             </div>
             <div id="order-detail-content" class="p-5"></div>
@@ -397,7 +396,6 @@ export function pageAdminOrders(state) {
           <div class="space-y-4">
             <!-- Encabezado -->
             <div>
-              <p class="font-display font-bold text-ink text-[20px] tnum">${shortRef(order.id)}</p>
               <p class="text-[13px] text-muted tnum">${createdAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })} · ${createdAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p>
               <div class="flex flex-wrap items-center gap-2 mt-2.5">
                 ${statusPill(order.status)} ${channelPill(order)}
@@ -409,7 +407,7 @@ export function pageAdminOrders(state) {
             <div class="grid grid-cols-2 gap-2">
               <button data-order-action="open-whatsapp" data-phone="${encodeURIComponent(order.customer_whatsapp||'')}" class="adm-btn adm-btn-ink h-10 text-[13px]">${ICON.whatsapp('w-[17px] h-[17px]')} WhatsApp</button>
               <button data-order-action="print-order" data-print="${printPayload}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.print('w-[17px] h-[17px]')} Imprimir</button>
-              <button data-order-action="copy-address" data-address="${encodeURIComponent(order.address||'')}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.copy('w-[16px] h-[16px]')} Copiar dirección</button>
+              ${order.address ? `<button data-order-action="copy-address" data-address="${encodeURIComponent(order.address)}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.copy('w-[16px] h-[16px]')} Copiar dirección</button>` : ''}
               <button data-order-action="copy-summary" data-summary="${encodeURIComponent(summaryLines.join('\n'))}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.list('w-[16px] h-[16px]')} Copiar resumen</button>
             </div>
 
@@ -459,36 +457,37 @@ export function pageAdminOrders(state) {
               <div class="p-4 flex items-start gap-3">
                 <span class="text-muted mt-0.5">${ICON[deliveryIcon]('w-[18px] h-[18px]')}</span>
                 <div class="min-w-0">
-                  <p class="eyebrow text-muted mb-1">Entrega</p>
+                  <p class="text-[12.5px] font-semibold text-ink mb-1">Entrega</p>
                   <p class="text-[13.5px] font-semibold text-ink">${deliveryLabel} ${trackPill(order)}</p>
                   ${order.address ? `<p class="text-[13.5px] text-body leading-relaxed mt-1">${esc(order.address)}</p>` : ''}
                 </div>
               </div>
               <!-- Envío: lo captura el admin cuando ya sabe cuánto costó -->
-              <form data-shipping-form class="p-4">
-                <label for="order-shipping" class="eyebrow text-muted mb-1.5 block">Costo de envío</label>
+              ${order.status === 'cancelado' ? '' : `<form data-shipping-form class="p-4">
+                <label for="order-shipping" class="text-[12.5px] font-semibold text-ink mb-1.5 block">Costo de envío</label>
                 <div class="flex gap-2">
                   <div class="relative flex-1">
                     <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-[14px]">$</span>
                     <input id="order-shipping" name="shipping" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${shipping != null ? shipping : ''}" class="adm-fld pl-7 tnum" />
                   </div>
-                  <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px]">Guardar</button>
+                  <button type="submit" class="adm-btn adm-btn-ghost h-10 px-4 text-[13px]">Guardar</button>
                 </div>
                 <p class="text-[11.5px] text-muted mt-1.5">Vacío = sin envío. Se suma al total de la hoja impresa.</p>
                 ${order.shipping_tier ? `<p class="text-[13px] font-semibold text-ink mt-2">${esc(shippingService(order))}</p>` : ''}
               </form>
-              ${labelBlockHtml(order)}
+              ${labelBlockHtml(order)}`}
             </div>
 
             <!-- Nota interna: solo admin; no va en la hoja impresa, correos ni resumen -->
             <form data-note-form class="${card} p-4">
-              <label for="order-note" class="eyebrow text-muted mb-1.5 block">Notas internas (solo tú las ves)</label>
-              <textarea id="order-note" name="note" rows="3" maxlength="2000" class="adm-fld">${esc(noteDraft ?? order.admin_note ?? '')}</textarea>
-              <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px] mt-2">Guardar nota</button>
+              <label for="order-note" class="text-[12.5px] font-semibold text-ink mb-1.5 block">Notas internas (solo tú las ves)</label>
+              <textarea id="order-note" name="note" rows="2" maxlength="2000" placeholder="Ej. pidió envolver para regalo" class="adm-fld">${esc(noteDraft ?? order.admin_note ?? '')}</textarea>
+              <button type="submit" class="adm-btn adm-btn-ghost h-10 px-4 text-[13px] mt-2">Guardar nota</button>
             </form>
           </div>`
 
         content.dataset.orderId = String(order.id)
+        drawer.querySelector('[data-drawer-title]').textContent = shortRef(order.id)
         // Guía: repinta solo si este pedido sigue abierto (la llamada pudo terminar con el detalle cerrado)
         mountLabelBlock(content.querySelector('[data-label-block]'), order, (o) => {
           // En el mismo objeto: allOrders y el menú de estado lo comparten
@@ -575,7 +574,7 @@ export function pageAdminOrders(state) {
 
         if (!filtered.length) {
           const msg = allOrders.length ? 'Sin resultados' : 'No hay pedidos'
-          tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-16 text-center"><div>${ICON.orders('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div></td></tr>`
+          tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-16 text-center"><div>${ICON.orders('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div></td></tr>`
           mobileContainer.innerHTML = `<div class="px-5 py-16 text-center">${ICON.orders('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div>`
         } else {
           tbody.innerHTML = view.items.map(order => {
@@ -583,26 +582,26 @@ export function pageAdminOrders(state) {
             const prod = productSummary(order)
             return `
           <tr class="border-t border-line hover:bg-canvas transition-colors cursor-pointer group" data-row data-id="${order.id}">
-            <td class="px-5 py-3.5">
-              <p class="text-[13.5px] font-semibold text-ink tnum">${shortRef(order.id)} ${channelPill(order)}</p>
-              <span class="inline-flex items-center gap-1 text-[11.5px] text-muted mt-0.5">${ICON[payment.icon]('w-3.5 h-3.5')}${esc(payment.label)}</span> ${trackPill(order)}${noteMark(order)}
+            <td class="px-4 py-3.5">
+              <p class="text-[13.5px] font-semibold text-ink tnum whitespace-nowrap">${shortRef(order.id)} ${channelPill(order)}</p>
+              <p class="text-[11.5px] text-muted tnum whitespace-nowrap mt-0.5">${relTime(order.created_at)}</p>
+              ${trackPill(order)}${noteMark(order)}
             </td>
-            <td class="px-5 py-3.5">
-              <div class="flex items-center gap-2.5">
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-2.5 max-w-[220px]">
                 <div class="w-8 h-8 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[11px] font-bold shrink-0">${esc(initials(order.customer_name))}</div>
                 <div class="min-w-0"><p class="text-[13.5px] font-semibold text-ink truncate">${esc(order.customer_name)}</p><p class="text-[11.5px] text-muted tnum">${esc(order.customer_whatsapp)}</p></div>
               </div>
             </td>
-            <td class="px-5 py-3.5">
+            <td class="px-4 py-3.5 hidden min-[1440px]:table-cell">
               <div class="flex items-center gap-2.5 max-w-[240px]">
                 ${thumbBox(prod.first, 'w-9 h-9')}
                 <p class="min-w-0 flex items-baseline gap-1 text-[13px] text-body">${prod.text}</p>
               </div>
             </td>
-            <td class="px-5 py-3.5"><p class="text-[13px] text-body">${new Date(order.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}</p><p class="text-[11.5px] text-muted tnum">${new Date(order.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p></td>
-            <td class="px-5 py-3.5 text-right"><span class="font-bold text-ink text-[14px] tnum">${formatMoney(order.total||0)}</span></td>
-            <td class="px-5 py-3.5" data-stop>${statusDropdownHtml(order)}</td>
-            <td class="px-5 py-3.5 text-right"><span class="inline-flex items-center gap-1 text-[13px] font-semibold text-muted group-hover:text-brand transition-colors">Ver ${ICON.chevRight('w-4 h-4')}</span></td>
+            <td class="px-4 py-3.5 text-right"><p class="font-bold text-ink text-[14px] tnum">${formatMoney(order.total||0)}</p><p class="text-[11.5px] text-muted whitespace-nowrap">${esc(payment.label)}</p></td>
+            <td class="px-4 py-3.5" data-stop>${statusDropdownHtml(order)}</td>
+            <td class="px-4 py-3.5 text-right" title="Ver pedido"><span class="inline-flex text-muted group-hover:text-brand transition-colors" aria-hidden="true">${ICON.chevRight('w-4 h-4')}</span></td>
           </tr>`
           }).join('')
 
