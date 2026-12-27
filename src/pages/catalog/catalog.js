@@ -5,7 +5,7 @@ import { formatMoney } from '../../utils/format.js'
 import { on, qs, lockScroll, unlockScroll } from '../../utils/dom.js'
 import { navigate, normalizePath, onRouteChange } from '../../core/router.js'
 import { priceRanges } from '../../utils/priceRanges.js'
-import { uniqueSorted, getFilterState, applyFilters, getCategoryOrder } from './catalogFilters.js'
+import { uniqueSorted, getFilterState, applyFilters, getCategoryOrder, isOnSale } from './catalogFilters.js'
 import { skeletonGrid, productCard, colorNameToHex } from './catalogCard.js'
 import { handleQuickAdd } from './catalogQuickAdd.js'
 import { escapeHtml, safeDecode } from '../../utils/sanitize.js'
@@ -148,6 +148,13 @@ export function pageCatalog(initialState) {
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Categoría</legend>
               <div id="cat-list" class="mt-2 flex flex-col">${catListHtml}</div>
             </fieldset>
+            <fieldset id="fs-ofertas" class="min-w-0" hidden>
+              <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Ofertas</legend>
+              <label class="mt-2 flex items-center gap-3 min-h-11 cursor-pointer text-[14px] text-ink/70">
+                <input type="checkbox" name="ofertas" value="1" class="w-5 h-5 shrink-0 accent-brand cursor-pointer" />
+                Solo productos en oferta
+              </label>
+            </fieldset>
             <fieldset id="fs-size" class="min-w-0">
               <legend class="font-mono text-[11px] tracking-[0.24em] uppercase text-ink/60">Talla</legend>
               <select name="size" class="hidden" tabindex="-1" aria-hidden="true">${options(sizes, 'Talla')}</select>
@@ -192,6 +199,7 @@ export function pageCatalog(initialState) {
                 <option value="price-desc">Precio: mayor a menor</option>
               </select>
             </div>
+            <button id="ofertas-chip" type="button" class="chip flex-shrink-0 order-5 !hidden max-md:!hidden" aria-pressed="false">Ofertas</button>
             <button id="open-filters-btn" type="button" class="chip flex-shrink-0 relative justify-center order-2 md:order-4 lg:!hidden max-md:!hidden" title="Filtros" aria-label="Abrir filtros" aria-haspopup="dialog" aria-controls="filter-controls-mobile">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18M7 12h10m-6 8h2"/></svg>
               <span class="md:hidden">Filtros</span>
@@ -330,6 +338,7 @@ export function pageCatalog(initialState) {
         if (q) params.set('q', q)
         // "Ver promociones" sigue puesto al cambiar de categoria
         if (new URLSearchParams(window.location.search).get('promo') === '1') params.set('promo', '1')
+        if (root.querySelector('input[name="ofertas"]:checked')) params.set('ofertas', '1')
         const qs = params.toString()
         return qs ? `${path}?${qs}` : path
       }
@@ -340,6 +349,8 @@ export function pageCatalog(initialState) {
         const q = getSearchQuery()
         if (q) url.searchParams.set('q', q)
         else url.searchParams.delete('q')
+        if (root.querySelector('input[name="ofertas"]:checked')) url.searchParams.set('ofertas', '1')
+        else url.searchParams.delete('ofertas')
         const next = url.pathname + url.search
         if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next)
       }
@@ -348,6 +359,11 @@ export function pageCatalog(initialState) {
         setSearchQuery(urlQuery)
         const si = root.querySelector('#catalog-search')
         if (si) si.value = urlQuery
+      }
+
+      // ?ofertas=1 marca el filtro antes del primer pintado
+      if (new URLSearchParams(window.location.search).get('ofertas') === '1') {
+        root.querySelector('input[name="ofertas"]').checked = true
       }
 
       // Las metas SEO se calculan al pintar la ruta, casi siempre antes de que
@@ -641,6 +657,16 @@ export function pageCatalog(initialState) {
           setActiveChip(grid.dataset.multiTypeFilter || filters.type || '')
         }
 
+        // Sin nada en oferta el control no existe (y un ?ofertas=1 viejo se ignora)
+        const ofertasBox = root.querySelector('input[name="ofertas"]')
+        const anySale = publicProducts.some(isOnSale)
+        if (!anySale) ofertasBox.checked = false
+        root.querySelector('#fs-ofertas').hidden = !anySale
+        const ofertasChip = root.querySelector('#ofertas-chip')
+        ofertasChip.classList.toggle('!hidden', !anySale)
+        ofertasChip.classList.toggle('active', ofertasBox.checked)
+        ofertasChip.setAttribute('aria-pressed', String(ofertasBox.checked))
+
         settleSeo()
         syncQueryToUrl()
 
@@ -740,7 +766,7 @@ export function pageCatalog(initialState) {
           // Donde se busco: la categoria (o marca) acota igual que la busqueda,
           // y el mensaje tiene que nombrar las dos para que se entienda el cero
           const scope = activeBrand ? brandName : (grid.dataset.multiTypeFilter || f.type || '').replace(/,/g, ', ')
-          const hasActiveFilters = !!(scope || f.size || f.color || f.minPrice || f.maxPrice)
+          const hasActiveFilters = !!(scope || f.size || f.color || f.minPrice || f.maxPrice || f.ofertas)
           if (searchQuery) {
             emptyMsg.textContent = scope
               ? `No hay \u00AB${searchQuery}\u00BB en ${scope}.`
@@ -809,7 +835,7 @@ export function pageCatalog(initialState) {
 
         // Advanced filter badges (size, color, minPrice, maxPrice)
         const f = getFilterState(root)
-        const advancedCount = [f.size, f.color, f.minPrice, f.maxPrice].filter(Boolean).length
+        const advancedCount = [f.size, f.color, f.minPrice, f.maxPrice, f.ofertas].filter(Boolean).length
 
         // Minimo mayor que maximo da cero resultados: se dice por que
         const priceHint = root.querySelector('#price-hint')
@@ -834,6 +860,7 @@ export function pageCatalog(initialState) {
           if (f.color) pills.push(['color', f.color])
           if (f.minPrice) pills.push(['minPrice', `Desde ${formatMoney(f.minPrice)}`])
           if (f.maxPrice) pills.push(['maxPrice', `Hasta ${formatMoney(f.maxPrice)}`])
+          if (f.ofertas) pills.push(['ofertas', 'Ofertas'])
           activeWrap.innerHTML = pills
             .map(([name, label]) => `<button type="button" class="chip flex-shrink-0 !text-[11px] max-w-full" data-clear-filter="${name}" aria-label="Quitar ${name === 'search' ? 'búsqueda' : 'filtro'} ${escapeHtml(label)}"><span class="truncate">${escapeHtml(label)}</span> ✕</button>`)
             .join('')
@@ -979,6 +1006,7 @@ export function pageCatalog(initialState) {
         root.querySelectorAll('select[name="type"], select[name="size"], select[name="color"], #sort-select, #sortSelect, #sortSelectBar').forEach(sel => sel.selectedIndex = 0)
         syncSortLabel()
         root.querySelectorAll('input[name="minPrice"], input[name="maxPrice"]').forEach(inp => { inp.value = '' })
+        root.querySelector('input[name="ofertas"]').checked = false
         if (!keepSearch) clearSearch()
         delete grid.dataset.multiTypeFilter
         activeBrand = ''
@@ -1025,6 +1053,7 @@ export function pageCatalog(initialState) {
       on(root, 'click', '[data-clear-filter]', (ev, btn) => {
         ev.preventDefault()
         if (btn.dataset.clearFilter === 'search') clearSearch()
+        else if (btn.dataset.clearFilter === 'ofertas') root.querySelector('input[name="ofertas"]').checked = false
         else root.querySelectorAll(`[name="${btn.dataset.clearFilter}"]`).forEach(el => { el.value = '' })
         renderGrid({ resetPage: true })
       })
@@ -1033,6 +1062,7 @@ export function pageCatalog(initialState) {
       const applyControl = (el) => {
         const name = el.getAttribute('name')
         const val = el.value
+        if (name === 'ofertas') { renderGrid({ resetPage: true }); return }
         // Sync across all panels
         root.querySelectorAll(`[name="${name}"]`).forEach(s => { if (s !== el) s.value = val })
 
@@ -1054,8 +1084,16 @@ export function pageCatalog(initialState) {
       // El precio cuenta mientras se escribe, no solo al salir del campo
       let priceTimer
       on(root, 'input', '#filter-controls-mobile input', (ev, el) => {
+        if (el.type === 'checkbox') return
         clearTimeout(priceTimer)
         priceTimer = setTimeout(() => applyControl(el), 250)
+      })
+
+      // Chip de la barra: mueve la misma casilla del panel, asi las dos vistas no se separan
+      root.querySelector('#ofertas-chip').addEventListener('click', () => {
+        const box = root.querySelector('input[name="ofertas"]')
+        box.checked = !box.checked
+        applyControl(box)
       })
 
       // ── Search (live filter) ──

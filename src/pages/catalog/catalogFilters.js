@@ -1,5 +1,6 @@
 // Filter utilities for the catalog page
 import { getActiveCategories } from '../../store/index.js'
+import { isOnSale } from '../../utils/sale.js'
 import { CATEGORY_ORDER_FALLBACK, sortByCategoryOrder } from '../../utils/categoryOrder.js'
 
 // Desired display order for product categories in the catalog
@@ -18,6 +19,8 @@ export function uniqueSorted(values) {
   return Array.from(new Set(values)).filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)))
 }
 
+export { isOnSale }
+
 export function getFilterState(root) {
   // With dual panels (desktop + mobile), gather the first non-empty value for each filter
   const getVal = (name) => {
@@ -31,8 +34,9 @@ export function getFilterState(root) {
   const minPrice = getVal('minPrice')
   const maxPrice = getVal('maxPrice')
   const sort = getVal('sort')
+  const ofertas = !!root.querySelector('input[name="ofertas"]:checked')
 
-  return { type, size, color, minPrice: minPrice ? Number(minPrice) : null, maxPrice: maxPrice ? Number(maxPrice) : null, sort }
+  return { type, size, color, minPrice: minPrice ? Number(minPrice) : null, maxPrice: maxPrice ? Number(maxPrice) : null, sort, ofertas }
 }
 
 export function applyFilters(products, filters) {
@@ -42,6 +46,7 @@ export function applyFilters(products, filters) {
     if (filters.color && !(p.colors || []).includes(filters.color)) return false
     if (filters.minPrice != null && p.price < filters.minPrice) return false
     if (filters.maxPrice != null && p.price > filters.maxPrice) return false
+    if (filters.ofertas && !isOnSale(p)) return false
     return true
   })
   if (filters.sort === 'price-asc') result.sort((a, b) => a.price - b.price)
