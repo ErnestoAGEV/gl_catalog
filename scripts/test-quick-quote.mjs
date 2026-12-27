@@ -16,6 +16,7 @@ assert.match(html, /Express/)
 assert.match(html, /\$135/)
 assert.match(html, /\$131\.50/)
 assert.match(html, /1,?499/)
+assert.match(html, /peso por categoría/)
 
 // error
 const e = quickQuoteHtml({ error: 'No encontramos ese código postal.' })
@@ -24,4 +25,4 @@ assert.ok(!quickQuoteHtml({ error: XSS }).includes('<script>'))
 
 // local, sin place
 const l = quickQuoteHtml({ place: null, local: true, standard: { carrier: 'local', service: 'Entrega local', price: 50, days: 1 }, express: null, options: [], freeShippingMin: 1499 })
-assert.match(l, /Entrega local/); assert.match(l, /\$50/); assert.ok(!/Express/.test(l)); assert.ok(!/undefined|null/.test(l))
+assert.match(l, /Entrega local/); assert.match(l, /\$50/); assert.ok(!/Express/.test(l)); assert.ok(!/undefined|null/.test(l)); assert.ok(!/peso por categoría/.test(l))

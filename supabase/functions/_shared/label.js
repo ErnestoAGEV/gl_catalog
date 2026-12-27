@@ -88,6 +88,19 @@ export function packageFor(items, weights, settings, kind) {
   return { pkg: { kind, grams, length: dims.length, width: dims.width, height: dims.height } }
 }
 
+// Cuerpo de mode 'quote' (cotizador del admin): CP + items [{ category, qty }], 1–30 prendas en total.
+export function quoteBodyOk(b) {
+  if (!b || typeof b !== 'object' || typeof b.zip !== 'string' || !/^\d{5}$/.test(b.zip)) return false
+  if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 40) return false
+  let total = 0
+  for (const i of b.items) {
+    if (!i || typeof i !== 'object' || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 30) return false
+    if (i.category !== null && (typeof i.category !== 'string' || i.category.length < 1 || i.category.length > 60)) return false
+    total += i.qty
+  }
+  return total <= 30
+}
+
 // Opción preseleccionada: la del tier que eligió el cliente con su paquetería; índice en `options`.
 export function defaultOption(options, { carrier, tier }) {
   if (!options.length) return -1

@@ -3,7 +3,7 @@ import { isFreeShipping, buildPackage, pickTiers, localTiers } from '../_shared/
 import { rateCarrier, lookupZip, buildLabelRequest, generateLabel, rejectLog } from '../_shared/envia.js'
 import {
   labelConfig, orderRef, labelEligibility, validateAddress, receiverPhone, senderError,
-  packageFor, defaultOption, checkRequote, runGenerate,
+  packageFor, defaultOption, checkRequote, runGenerate, quoteBodyOk,
 } from '../_shared/label.js'
 
 const ORIGINS = ['https://www.glboutique.com.mx', 'https://glboutique.com.mx', 'http://localhost:5173']
@@ -33,9 +33,7 @@ const must = ({ data, error }) => { if (error) throw new Error(error.message); r
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 function validBody(b) {
-  if (isObj(b) && b.mode === 'quote') {
-    return typeof b.zip === 'string' && /^\d{5}$/.test(b.zip) && (b.pieces === undefined || (Number.isInteger(b.pieces) && b.pieces >= 1 && b.pieces <= 30))
-  }
+  if (isObj(b) && b.mode === 'quote') return quoteBodyOk(b)
   if (!isObj(b) || !MODES.includes(b.mode) || typeof b.orderId !== 'string' || !UUID.test(b.orderId)) return false
   if (b.kind !== undefined && b.kind !== 'envelope' && b.kind !== 'box') return false
   if (b.address != null && !isObj(b.address)) return false
@@ -120,8 +118,12 @@ async function rates(ctx) {
 }
 
 // Cotizador por CP (solo admin): precio al cliente con las reglas del checkout + costo real de Envia. Sin escrituras en BD ni CP en logs.
-async function quickQuote({ zip, pieces = 1 }) {
-  const settings = must(await db.from('shipping_settings').select('*').eq('id', 1).single())
+async function quickQuote({ zip, items }) {
+  const [settings, ws] = await Promise.all([
+    db.from('shipping_settings').select('*').eq('id', 1).single().then(must),
+    db.from('shipping_category_weights').select('category, grams, needs_box').then(must),
+  ])
+  const weights = Object.fromEntries(ws.map((w) => [w.category, w]))
   const freeShippingMin = Number(settings.free_shipping_min)
   const local = localTiers(settings, zip)
   if (local) {
@@ -130,7 +132,7 @@ async function quickQuote({ zip, pieces = 1 }) {
   }
   const geo = await lookupZip(zip)
   if (!geo.ok) return { error: geo.notFound ? 'No encontramos ese código postal.' : 'No se pudo consultar el código postal. Intenta de nuevo.' }
-  const pkg = buildPackage([{ type: undefined, qty: pieces }], {}, settings)
+  const pkg = buildPackage(items.map((i) => ({ type: i.category ?? undefined, qty: i.qty })), weights, settings)
   if (!pkg) return { error: 'Son demasiadas prendas para una caja. Cotiza en el panel de Envia.' }
   if (!Number.isFinite(pkg.grams)) return { error: 'No se pudo calcular el peso. Revisa el peso por defecto en esta página.' }
   // Llaves de cotizar (producción), nunca las ENVIA_LABEL_* (sandbox: precios no reales).

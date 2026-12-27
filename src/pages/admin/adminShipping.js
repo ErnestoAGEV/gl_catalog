@@ -77,12 +77,19 @@ export function pageAdminShipping() {
         <div class="space-y-6">
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
             <h2 class="font-display font-bold text-ink text-[16px] mb-1">Cotizar envío</h2>
-            <p class="text-[12px] text-faint mb-3">Escribe el código postal del cliente. Usa el peso por defecto por prenda; es aproximado.</p>
-            <form id="quick-quote" class="flex flex-wrap items-end gap-3" novalidate>
+            <p class="text-[12px] text-faint mb-3">Escribe el código postal del cliente. Elige qué se envía para usar el peso de cada categoría; es aproximado.</p>
+            <form id="quick-quote" class="space-y-3" novalidate>
               <div><label class="adm-lbl" for="qq-zip">Código postal</label>
                 <input id="qq-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="adm-fld tnum w-32" /></div>
-              <div><label class="adm-lbl" for="qq-pieces">Prendas</label>
-                <input id="qq-pieces" name="pieces" type="number" min="1" max="30" step="1" value="1" class="adm-fld tnum w-24" /></div>
+              <fieldset>
+                <legend class="adm-lbl">Qué se envía</legend>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  ${(categories.length ? categories : [null]).map((cat, i) => `
+                    <div><label class="text-[11px] text-faint" for="qq-q${i}">${cat ? esc(cat) : 'Prendas'}</label>
+                    <input id="qq-q${i}" data-qty data-cat="${esc(cat)}" type="number" min="0" max="30" step="1" value="0" aria-label="${cat ? 'Cantidad de ' + esc(cat) : 'Cantidad de prendas'}" class="adm-fld tnum" /></div>`).join('')}
+                </div>
+                <p id="qq-total" class="text-[12px] text-faint mt-2" aria-live="polite">0 prendas</p>
+              </fieldset>
               <button type="submit" class="adm-btn adm-btn-ink h-10 text-[13px]">Cotizar</button>
             </form>
             <div id="quick-quote-out" class="mt-4 empty:hidden" aria-live="polite"></div>
@@ -169,18 +176,22 @@ export function pageAdminShipping() {
       // ── Cotizador por CP ──
       const qq = body.querySelector('#quick-quote')
       const qqOut = body.querySelector('#quick-quote-out')
+      // Solo filas con cantidad > 0 (Number('') = 0); null = catálogo sin categorías
+      const qqItems = () => [...qq.querySelectorAll('[data-qty]')].map(i => ({ category: i.dataset.cat || null, qty: Number(i.value) })).filter(i => i.qty !== 0)
+      const qqTotal = (items) => items.reduce((n, i) => n + i.qty, 0)
+      qq.addEventListener('input', () => { const n = qqTotal(qqItems()); qq.querySelector('#qq-total').textContent = `${n} prenda${n === 1 ? '' : 's'}` })
       qq.addEventListener('submit', async (e) => {
         e.preventDefault()
         const zip = qq.elements.zip.value.trim()
-        const pieces = Number(qq.elements.pieces.value)
+        const items = qqItems()
         if (!/^\d{5}$/.test(zip)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Escribe un código postal de 5 dígitos.' }); return }
-        if (!inRange(pieces, 1, 30)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Las prendas deben ser un número entero entre 1 y 30.' }); return }
+        if (!items.every(i => inRange(i.qty, 1, 30)) || !inRange(qqTotal(items), 1, 30)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Elige al menos una prenda (máximo 30).' }); return }
         const btn = qq.querySelector('button[type="submit"]')
         btn.disabled = true; btn.textContent = 'Cotizando…'
         qqOut.innerHTML = ''
         const CONN = 'No se pudo conectar con el cotizador. Intenta de nuevo.'
         let r
-        try { r = await labelAction({ mode: 'quote', zip, pieces }, { timeout: 20000, connError: CONN }) } catch (_e) { r = { error: CONN } } finally { btn.disabled = false; btn.textContent = 'Cotizar' }
+        try { r = await labelAction({ mode: 'quote', zip, items }, { timeout: 20000, connError: CONN }) } catch (_e) { r = { error: CONN } } finally { btn.disabled = false; btn.textContent = 'Cotizar' }
         qqOut.innerHTML = quickQuoteHtml(r)
       })
 

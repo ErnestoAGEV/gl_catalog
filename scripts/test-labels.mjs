@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { labelConfig, labelEligibility, validateAddress, receiverPhone, senderError, packageFor, defaultOption, checkRequote, costNote, orderRef, runGenerate } from '../supabase/functions/_shared/label.js'
+import { labelConfig, labelEligibility, validateAddress, receiverPhone, senderError, packageFor, defaultOption, checkRequote, costNote, orderRef, runGenerate, quoteBodyOk } from '../supabase/functions/_shared/label.js'
 
 const NC = { error: 'Las guías no están configuradas.' }
 assert.deepEqual(labelConfig({ ENVIA_LABEL_BASE_URL: 'https://api-test.envia.com/', ENVIA_LABEL_API_KEY: 'k' }), { baseUrl: 'https://api-test.envia.com', apiKey: 'k', sandbox: true })
@@ -117,4 +117,18 @@ let n = 0; f = fake({ save: async () => { if (n++ === 0) throw new Error('x') } 
 assert.equal((await runGenerate(f)).saved, true); assert.equal(n, 2)                  // reintento único funciona
 n = 0; f = fake({ save: async () => { n++; throw new Error('x') } })
 r = await runGenerate(f); assert.equal(n, 2); assert.equal(r.saved, false); assert.equal(r.label.trackingNumber, '7700')
+const Q = { mode: 'quote', zip: '28000', items: [{ category: 'Playera', qty: 2 }] }
+assert.equal(quoteBodyOk(Q), true)
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: null, qty: 1 }] }), true)         // null permitido
+assert.equal(quoteBodyOk({ ...Q, zip: 'abc' }), false)
+assert.equal(quoteBodyOk({ ...Q, items: [] }), false)
+assert.equal(quoteBodyOk({ ...Q, items: undefined }), false)
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: 'A', qty: 0 }] }), false)
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: 'A', qty: 1.5 }] }), false)
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: 'A', qty: 30 }, { category: 'B', qty: 1 }] }), false)   // total 31
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: 'A'.repeat(61), qty: 1 }] }), false)
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: 5, qty: 1 }] }), false)
+assert.equal(quoteBodyOk({ ...Q, items: [{ category: '', qty: 1 }] }), false)
+assert.equal(quoteBodyOk({ ...Q, items: Array.from({ length: 41 }, () => ({ category: 'A', qty: 1 })) }), false)
+assert.equal(quoteBodyOk(null), false)
 console.log('test-labels ok')

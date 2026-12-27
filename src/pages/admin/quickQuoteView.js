@@ -24,6 +24,7 @@ export function quickQuoteHtml(r) {
   return `<div class="space-y-3">
     ${head ? `<p class="text-[13px] text-muted">${esc(head)}</p>` : ''}
     <div><p class="adm-lbl">Precio al cliente</p><ul class="text-[13.5px] text-body space-y-1">${tier('standard')}${tier('express')}</ul></div>
+    ${r.package ? '<p class="text-[12px] text-faint">Peso estimado con el peso por categoría de esta página.</p>' : ''}
     ${Number(r.freeShippingMin) > 0 ? `<p class="text-[12px] text-faint">Compras desde ${formatMoney(r.freeShippingMin)} tienen Estándar gratis.</p>` : ''}
     ${options ? `<details class="text-[13px]"><summary class="cursor-pointer text-brand">Costo real en Envia</summary><ul class="text-body space-y-1 mt-2">${options}</ul></details>` : ''}
   </div>`
