@@ -53,15 +53,15 @@ export const deleteCategoryWeight = (category) =>
 const LABEL_NO_AUTH = 'Tu sesión no tiene permiso para generar guías. Vuelve a entrar.'
 const LABEL_NO_CONN = 'No se pudo conectar con el servidor de guías. Revisa el pedido antes de volver a intentar.'
 
-export async function labelAction(body) {
+export async function labelAction(body, { timeout = 70000, connError = LABEL_NO_CONN } = {}) {
   const access = await ensureAdminAccess()
   if (!access.ok) return { error: access.error.message }
   try {
     // 70 s: la función espera hasta 30 s a Envia más recotizar y guardar
-    const { data, error } = await supabase.functions.invoke('shipping-label', { body, timeout: 70000 })
-    if (error) return { error: [401, 403].includes(error.context?.status) ? LABEL_NO_AUTH : LABEL_NO_CONN }
-    return data && typeof data === 'object' ? data : { error: LABEL_NO_CONN }
+    const { data, error } = await supabase.functions.invoke('shipping-label', { body, timeout })
+    if (error) return { error: [401, 403].includes(error.context?.status) ? LABEL_NO_AUTH : connError }
+    return data && typeof data === 'object' ? data : { error: connError }
   } catch (_err) {
-    return { error: LABEL_NO_CONN }
+    return { error: connError }
   }
 }

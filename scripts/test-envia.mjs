@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { parseRates, enviaState } from '../supabase/functions/_shared/envia.js'
-import { buildLabelRequest, parseLabel, classifyGenerate, enviaErrorMessage, rejectLog, generateLabel } from '../supabase/functions/_shared/envia.js'
+import { parseZipLookup, lookupZip, buildLabelRequest, parseLabel, classifyGenerate, enviaErrorMessage, rejectLog, generateLabel } from '../supabase/functions/_shared/envia.js'
 
 // Forma documentada: data[] con totalPrice (string), deliveryEstimate (texto), serviceDescription
 const fixture = { meta: 'rate', data: [
@@ -57,3 +57,25 @@ assert.equal((await generateLabel({ ...args, fetchFn: async () => new Response(J
 assert.equal((await generateLabel({ ...args, fetchFn: async () => new Response('<html>', { status: 200 }) })).kind, 'unknown')
 const rej = await generateLabel({ ...args, fetchFn: async () => new Response(JSON.stringify(err), { status: 400 }) })
 assert.equal(rej.kind, 'rejected'); assert.equal(rejectLog(rej.status, rej.json), 'status=400 meta=error code=1129 msg=Insufficient balance')
+
+// ---- Geocode por CP ----
+const geo = [{ zip_code: '28000', state: { name: 'Colima', code: { '2digit': 'CL', '3digit': 'COL' } }, locality: 'Colima' }]
+assert.deepEqual(parseZipLookup(geo), { state: 'COL', stateName: 'Colima', city: 'Colima' })
+assert.equal(parseZipLookup([]), null)
+assert.equal(parseZipLookup(null), null)
+assert.equal(parseZipLookup({ locality: 'x' }), null) // no es array
+assert.equal(parseZipLookup([{ ...geo[0], state: { code: { '3digit': 'XXX' } } }]), null)
+assert.equal(parseZipLookup([{ ...geo[0], locality: '  ' }]), null)
+assert.equal(parseZipLookup([{ ...geo[0], locality: 'x'.repeat(100) }]).city.length, 60)
+
+const okJson = (j, ok = true) => async () => ({ ok, json: async () => j })
+let called = 0
+assert.deepEqual(await lookupZip('abc', async () => { called++ }), { ok: false, notFound: true })
+assert.equal(called, 0)
+assert.deepEqual(await lookupZip('28000', okJson(geo)), { ok: true, place: { state: 'COL', stateName: 'Colima', city: 'Colima' } })
+assert.deepEqual(await lookupZip('99999', okJson([])), { ok: false, notFound: true })
+assert.deepEqual(await lookupZip('28000', okJson([{ ...geo[0], locality: '' }])), { ok: false, notFound: true })
+assert.deepEqual(await lookupZip('28000', okJson({ x: 1 })), { ok: false })
+assert.deepEqual(await lookupZip('28000', okJson([], false)), { ok: false })
+assert.deepEqual(await lookupZip('28000', async () => { throw new TypeError('network') }), { ok: false })
+assert.deepEqual(await lookupZip('28000', async () => ({ ok: true, json: async () => { throw new SyntaxError('bad') } })), { ok: false })

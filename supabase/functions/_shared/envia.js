@@ -1,4 +1,5 @@
 // Cliente mínimo de Envia (POST /ship/rate/). Sin APIs de Deno a nivel de módulo: lo importa también Node en las pruebas.
+import { MX_STATES } from './shipping.js'
 
 // Códigos de estado de Envia (columna 2-digit de https://queries.envia.com/state?country_code=MX, consultado 2026-11-24).
 const ENVIA_STATE = {
@@ -120,6 +121,34 @@ export async function generateLabel({ baseUrl, apiKey, body, fetchFn = fetch, ti
     return { ...classifyGenerate(res.status, json), status: res.status, json }
   } catch {
     return { kind: 'unknown' }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// ---- Estado y ciudad desde el CP: GET geocodes.envia.com (público, sin llave). CP inexistente = 200 con [] ----
+
+export function parseZipLookup(json) {
+  if (!Array.isArray(json)) return null
+  const state = MX_STATES.find((s) => s.code === json[0]?.state?.code?.['3digit'])
+  const city = String(json[0]?.locality ?? '').trim().slice(0, 60)
+  return state && city ? { state: state.code, stateName: state.name, city } : null
+}
+
+// Nunca lanza. { ok, place } | { ok: false, notFound: true } | { ok: false } (falló la consulta).
+export async function lookupZip(zip, fetchFn = fetch) {
+  if (!/^\d{5}$/.test(zip)) return { ok: false, notFound: true }
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 5000)
+  try {
+    const res = await fetchFn(`https://geocodes.envia.com/zipcode/MX/${zip}`, { signal: ctl.signal })
+    if (!res.ok) return { ok: false }
+    const json = await res.json()
+    if (!Array.isArray(json)) return { ok: false }
+    const place = parseZipLookup(json)
+    return place ? { ok: true, place } : { ok: false, notFound: true }
+  } catch {
+    return { ok: false }
   } finally {
     clearTimeout(timer)
   }

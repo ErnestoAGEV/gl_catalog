@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { isFreeShipping } from '../_shared/shipping.js'
-import { rateCarrier, buildLabelRequest, generateLabel, rejectLog } from '../_shared/envia.js'
+import { isFreeShipping, buildPackage, pickTiers, localTiers } from '../_shared/shipping.js'
+import { rateCarrier, lookupZip, buildLabelRequest, generateLabel, rejectLog } from '../_shared/envia.js'
 import {
   labelConfig, orderRef, labelEligibility, validateAddress, receiverPhone, senderError,
   packageFor, defaultOption, checkRequote, runGenerate,
@@ -8,7 +8,7 @@ import {
 
 const ORIGINS = ['https://www.glboutique.com.mx', 'https://glboutique.com.mx', 'http://localhost:5173']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const MODES = ['rates', 'generate', 'release']
+const MODES = ['rates', 'generate', 'release', 'quote']
 const ORDER_COLS = 'id, status, delivery_method, shipping_carrier, shipping_tier, shipping_cost, subtotal, coupon_code, customer_name, customer_whatsapp, customer_email, address_parts, cart_items, label_status, label_tracking'
 const LABEL_CLEARED = {
   label_status: null, label_locked_at: null, label_tracking: null, label_track_url: null, label_url: null,
@@ -33,6 +33,9 @@ const must = ({ data, error }) => { if (error) throw new Error(error.message); r
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 function validBody(b) {
+  if (isObj(b) && b.mode === 'quote') {
+    return typeof b.zip === 'string' && /^\d{5}$/.test(b.zip) && (b.pieces === undefined || (Number.isInteger(b.pieces) && b.pieces >= 1 && b.pieces <= 30))
+  }
   if (!isObj(b) || !MODES.includes(b.mode) || typeof b.orderId !== 'string' || !UUID.test(b.orderId)) return false
   if (b.kind !== undefined && b.kind !== 'envelope' && b.kind !== 'box') return false
   if (b.address != null && !isObj(b.address)) return false
@@ -116,6 +119,39 @@ async function rates(ctx) {
   }
 }
 
+// Cotizador por CP (solo admin): precio al cliente con las reglas del checkout + costo real de Envia. Sin escrituras en BD ni CP en logs.
+async function quickQuote({ zip, pieces = 1 }) {
+  const settings = must(await db.from('shipping_settings').select('*').eq('id', 1).single())
+  const freeShippingMin = Number(settings.free_shipping_min)
+  const local = localTiers(settings, zip)
+  if (local) {
+    const geo = await lookupZip(zip) // solo informativo: si falla, sigue sin ciudad
+    return { place: geo.place ?? null, local: true, standard: local.standard, express: null, options: [], freeShippingMin }
+  }
+  const geo = await lookupZip(zip)
+  if (!geo.ok) return { error: geo.notFound ? 'No encontramos ese código postal.' : 'No se pudo consultar el código postal. Intenta de nuevo.' }
+  const pkg = buildPackage([{ type: undefined, qty: pieces }], {}, settings)
+  if (!pkg) return { error: 'Son demasiadas prendas para una caja. Cotiza en el panel de Envia.' }
+  if (!Number.isFinite(pkg.grams)) return { error: 'No se pudo calcular el peso. Revisa el peso por defecto en esta página.' }
+  // Llaves de cotizar (producción), nunca las ENVIA_LABEL_* (sandbox: precios no reales).
+  const baseUrl = Deno.env.get('ENVIA_BASE_URL'), apiKey = Deno.env.get('ENVIA_API_KEY')
+  if (!baseUrl || !apiKey) return { error: 'El cotizador no está configurado.' }
+  const destination = { name: 'Cliente', phone: '0000000000', street: 'Conocida', city: geo.place.city, state: geo.place.state, postalCode: zip }
+  const results = await Promise.allSettled(settings.carriers.map(async (carrier) =>
+    (await rateCarrier({ baseUrl, apiKey, carrier, origin: settings.origin, destination, pkg })).map((r) => ({ ...toOption(r), carrier }))))
+  results.forEach((r, i) => r.status === 'rejected' && console.error('shipping-label quote', settings.carriers[i], r.reason?.message))
+  const rates = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+  const tiers = pickTiers(rates.map((r) => ({ ...r, price: r.cost })))
+  if (!tiers) return { error: 'Envia no regresó opciones para ese código postal.' }
+  const pick = (t) => t && { carrier: t.carrier, service: t.service, price: t.price, days: t.days }
+  return {
+    place: geo.place, local: false, package: { kind: pkg.kind, grams: pkg.grams },
+    standard: pick(tiers.standard), express: pick(tiers.express),
+    options: rates.map(({ carrier, service, cost, days }) => ({ carrier, service, cost, days })).sort((x, y) => x.cost - y.cost),
+    freeShippingMin,
+  }
+}
+
 async function generate(ctx, body) {
   const { cfg, order, settings, address, destination, pkg, ref } = ctx
   const { carrier } = body
@@ -187,13 +223,14 @@ Deno.serve(async (req) => {
   if (!validBody(body)) return json({ error: 'body' }, 400)
 
   try {
+    if (body.mode === 'quote') return json(await quickQuote(body))
     if (body.mode === 'release') return json(await release(body.orderId, body.confirmGenerated))
     const ctx = await prepare(body)
     if (ctx.bad) return json({ error: 'body' }, 400)
     if (ctx.out) return json(ctx.out)
     return json(body.mode === 'rates' ? await rates(ctx) : await generate(ctx, body))
   } catch (e) {
-    console.error('shipping-label', orderRef(body.orderId), body.mode, e?.message)
+    console.error('shipping-label', body.mode === 'quote' ? 'quote' : orderRef(body.orderId), body.mode, e?.message)
     return json({ error: 'Algo falló. Intenta de nuevo.' })
   }
 })

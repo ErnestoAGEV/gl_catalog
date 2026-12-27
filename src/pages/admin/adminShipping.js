@@ -1,3 +1,5 @@
+import { labelAction } from '../../store/shipping.js'
+import { quickQuoteHtml } from './quickQuoteView.js'
 import { getShippingSettings, saveShippingSettings, saveCategoryWeight, deleteCategoryWeight, getState } from '../../store/index.js'
 import { showToast } from '../../utils/toast.js'
 import { escapeHtml, sanitizeText } from '../../utils/sanitize.js'
@@ -73,6 +75,19 @@ export function pageAdminShipping() {
 
       body.innerHTML = `
         <div class="space-y-6">
+          <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
+            <h2 class="font-display font-bold text-ink text-[16px] mb-1">Cotizar envío</h2>
+            <p class="text-[12px] text-faint mb-3">Escribe el código postal del cliente. Usa el peso por defecto por prenda; es aproximado.</p>
+            <form id="quick-quote" class="flex flex-wrap items-end gap-3" novalidate>
+              <div><label class="adm-lbl" for="qq-zip">Código postal</label>
+                <input id="qq-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="adm-fld tnum w-32" /></div>
+              <div><label class="adm-lbl" for="qq-pieces">Prendas</label>
+                <input id="qq-pieces" name="pieces" type="number" min="1" max="30" step="1" value="1" class="adm-fld tnum w-24" /></div>
+              <button type="submit" class="adm-btn adm-btn-ink h-10 text-[13px]">Cotizar</button>
+            </form>
+            <div id="quick-quote-out" class="mt-4 empty:hidden" aria-live="polite"></div>
+          </section>
+
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
             <h2 class="font-display font-bold text-ink text-[16px] mb-1">Peso por categoría</h2>
             <p class="text-[12px] text-faint mb-3">Gramos por pieza. Las categorías sin fila usan el valor por defecto.</p>
@@ -150,6 +165,23 @@ export function pageAdminShipping() {
             <button type="submit" data-submit class="adm-btn adm-btn-primary">Guardar ajustes</button>
           </form>
         </div>`
+
+      // ── Cotizador por CP ──
+      const qq = body.querySelector('#quick-quote')
+      const qqOut = body.querySelector('#quick-quote-out')
+      qq.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const zip = qq.elements.zip.value.trim()
+        const pieces = Number(qq.elements.pieces.value)
+        if (!/^\d{5}$/.test(zip)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Escribe un código postal de 5 dígitos.' }); return }
+        if (!inRange(pieces, 1, 30)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Las prendas deben ser un número entero entre 1 y 30.' }); return }
+        const btn = qq.querySelector('button[type="submit"]')
+        btn.disabled = true; btn.textContent = 'Cotizando…'
+        qqOut.innerHTML = ''
+        const r = await labelAction({ mode: 'quote', zip, pieces }, { timeout: 20000, connError: 'No se pudo conectar con el cotizador. Intenta de nuevo.' })
+        btn.disabled = false; btn.textContent = 'Cotizar'
+        qqOut.innerHTML = quickQuoteHtml(r)
+      })
 
       // ── Pesos por categoria ──
       body.querySelector('#weights').addEventListener('click', async (e) => {
