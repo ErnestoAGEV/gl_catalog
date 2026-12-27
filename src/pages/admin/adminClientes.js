@@ -314,7 +314,7 @@ export function pageAdminClientes(state) {
           <div data-backdrop class="absolute inset-0 bg-ink/50 backdrop-blur-sm adm-anim-fade"></div>
           <aside role="dialog" aria-modal="true" aria-labelledby="client-drawer-title" class="absolute top-0 right-0 h-full w-full max-w-lg bg-paper border-l border-line shadow-pop overflow-y-auto adm-scroll-thin adm-anim-drawer">
             <div class="sticky top-0 bg-paper border-b border-line px-5 py-4 flex items-center justify-between gap-3 z-10">
-              <h3 id="client-drawer-title" class="font-display font-bold text-ink text-[17px] truncate">${esc(customer.name)}</h3>
+              <h3 class="font-display font-bold text-ink text-[17px]">Cliente</h3>
               <button data-close aria-label="Cerrar" class="w-9 h-9 shrink-0 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
             </div>
             <div class="p-5 space-y-4">
@@ -322,7 +322,7 @@ export function pageAdminClientes(state) {
               <div class="flex items-center gap-4">
                 <div class="w-16 h-16 rounded-full flex items-center justify-center text-[22px] font-bold shrink-0 text-white" style="background:${avatarColor(customer.name)}">${esc(initials(customer.name))}</div>
                 <div class="min-w-0 flex-1">
-                  <p class="font-display font-bold text-ink text-[18px] truncate">${esc(customer.name)}</p>
+                  <p id="client-drawer-title" class="font-display font-bold text-ink text-[18px] truncate">${esc(customer.name)}</p>
                   <a href="https://wa.me/${esc(customer.whatsapp.replace(/\D+/g, ''))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[13px] text-brand hover:text-brand-ink transition-colors tnum">
                     ${ICON.whatsapp('w-4 h-4')}${esc(customer.whatsapp)}
                   </a>
@@ -396,7 +396,7 @@ export function pageAdminClientes(state) {
         closeBtn.addEventListener('click', () => close())
         drawer.querySelector('[data-backdrop]').addEventListener('click', () => close())
         // El enlace a Pedidos navega (router SPA): se cierra sin devolver el foco
-        drawer.querySelectorAll('a[href^="/admin/orders"]').forEach(a => a.addEventListener('click', () => close(false)))
+        drawer.querySelectorAll('a[href^="/admin/orders"]').forEach(a => a.addEventListener('click', (e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) close(false) }))
         closeBtn.focus()
       }
 

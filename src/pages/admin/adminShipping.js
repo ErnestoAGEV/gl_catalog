@@ -58,13 +58,13 @@ export function pageAdminShipping() {
       const weightRow = (cat) => {
         const w = rowsByCat.get(cat)
         return `
-          <div class="flex flex-wrap items-center gap-2.5 py-2.5 border-t border-line first:border-t-0" data-row="${esc(cat)}">
-            <div class="flex-1 min-w-[140px]">
-              <p class="text-[13.5px] font-semibold text-ink">${esc(cat)}</p>
+          <div class="flex flex-wrap items-center gap-2.5 py-2 border-t border-line first:border-t-0 min-[640px]:grid min-[640px]:grid-cols-[minmax(0,1fr)_auto_auto_auto_2rem]" data-row="${esc(cat)}">
+            <div class="flex-1 min-w-[140px] min-[640px]:min-w-0">
+              <p class="text-[13.5px] font-semibold text-ink truncate">${esc(cat)}</p>
               ${w ? '' : `<p class="text-[11px] text-muted">Usa el valor por defecto (${esc(s.default_grams)} g)</p>`}
             </div>
-            <input data-grams type="number" min="1" max="30000" step="1" value="${esc(w?.grams)}" placeholder="gramos" aria-label="Gramos de ${esc(cat)}" class="adm-fld tnum w-28" />
-            <label class="flex items-center gap-1.5 text-[13px] text-body"><input data-box type="checkbox" class="w-4 h-4 accent-brand" ${w?.needs_box ? 'checked' : ''}> Va en caja</label>
+            <input data-grams type="number" min="1" max="30000" step="1" value="${esc(w?.grams)}" placeholder="gramos" aria-label="Gramos de ${esc(cat)}" class="adm-fld tnum w-24" />
+            <label class="flex items-center gap-1.5 text-[13px] text-body whitespace-nowrap"><input data-box type="checkbox" class="w-4 h-4 accent-brand" ${w?.needs_box ? 'checked' : ''}> Va en caja</label>
             <button type="button" data-save class="adm-btn adm-btn-ghost h-9 px-3 text-[13px]">Guardar</button>
             ${w ? `<button type="button" data-del class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Quitar (usará el valor por defecto)" aria-label="Quitar ${esc(cat)}">${ICON.trash('w-4 h-4')}</button>` : ''}
           </div>`
@@ -72,7 +72,7 @@ export function pageAdminShipping() {
 
       body.innerHTML = `
         <div class="space-y-6">
-         <div class="grid min-[1280px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
+         <div class="grid min-[1440px]:grid-cols-2 gap-6 items-start">
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
             <p id="envia-balance" class="text-[13px] text-body bg-canvas rounded-xl2 px-3 py-2 mb-4 empty:hidden" aria-live="polite"></p>
             <h2 class="font-display font-bold text-ink text-[16px] mb-1">Cotizar envío</h2>
