@@ -87,7 +87,7 @@ function attentionCard(key, list) {
   return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}${sub ? ' por ' + sub : ''}, ver pedidos" class="group flex items-center gap-3 px-5 py-4 min-h-[64px] hover:bg-canvas transition-colors">
     <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${n ? 'bg-brand-tint text-brand' : 'bg-canvas text-faint'}">${ICON[icon]('w-[18px] h-[18px]')}</span>
     <span class="min-w-0 flex-1">
-      <span class="block text-[13.5px] font-semibold truncate ${n ? 'text-ink' : 'text-muted'}">${label}</span>
+      <span class="block text-[13.5px] font-semibold leading-snug ${n ? 'text-ink' : 'text-muted'}">${label}</span>
       ${sub ? `<span class="block text-[12px] text-muted tnum">${sub}</span>` : ''}
     </span>
     <span class="inline-flex items-center justify-center min-w-[28px] h-[24px] px-2 rounded-full text-[12.5px] font-bold tnum ${n ? 'bg-brand text-white' : 'bg-canvas text-faint'}">${n}</span>
@@ -243,7 +243,7 @@ export function pageAdminDashboard(state) {
               <h3 id="dash-attn" class="font-display font-bold text-ink text-[15px]">Por atender</h3>
               <p class="text-[12.5px] text-muted">${attentionTotal(g) === 0 ? 'Todo al día' : attentionTotal(g) + ' pendientes'}</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-line">
+            <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 divide-y sm:divide-y-0 2xl:divide-x divide-line">
               ${Object.keys(ATTENTION).map(k => attentionCard(k, g[k])).join('')}
             </div>
           </section>
