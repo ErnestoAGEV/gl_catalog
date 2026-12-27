@@ -54,7 +54,7 @@ function renderBarChart(buckets, days) {
   return `
     <div class="relative">
       <div class="absolute inset-0 flex flex-col justify-between pointer-events-none pt-1 pb-7">${gridLines}</div>
-      <div class="relative flex items-end gap-[3px] h-[200px] pl-12 pr-1">
+      <div class="relative flex items-end ${days > 30 ? 'gap-px' : 'gap-[3px]'} h-[200px] pl-12 pr-1">
         ${buckets.map((b, i) => {
           const h = Math.max(2, (b.value / max) * 100)
           const best = i === bestIdx && b.value > 0
@@ -67,7 +67,7 @@ function renderBarChart(buckets, days) {
           </div>`
         }).join('')}
       </div>
-      <div class="flex gap-[3px] pl-12 pr-1 mt-2">
+      <div class="flex ${days > 30 ? 'gap-px' : 'gap-[3px]'} pl-12 pr-1 mt-2">
         ${buckets.map((b, i) => `<div class="flex-1 text-center">${i % showEvery === 0 ? `<span class="eyebrow text-faint tnum">${b.label.toLocaleDateString('es-MX', { day: '2-digit', month: days > 7 ? 'short' : undefined }).replace('.', '')}</span>` : ''}</div>`).join('')}
       </div>
     </div>`
@@ -83,7 +83,7 @@ function attentionCard(key, list) {
   const n = list.length
   const { label } = ATTENTION[key]
   const sub = key === 'pendientes' && n ? formatMoney(list.reduce((a, o) => a + (Number(o.total) || 0), 0)) : ''
-  return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}, ver pedidos" class="block rounded-xl2 border border-line p-5 transition-colors hover:border-line-strong ${n ? 'bg-paper shadow-card' : 'bg-canvas'}">
+  return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}${sub ? ' por ' + sub : ''}, ver pedidos" class="block rounded-xl2 border border-line p-5 transition-colors hover:border-line-strong ${n ? 'bg-paper shadow-card' : 'bg-canvas'}">
     <p class="eyebrow ${n ? 'text-muted' : 'text-faint'}">${label}</p>
     <p class="font-display font-extrabold text-[32px] leading-none tracking-tight mt-3 tnum ${n ? 'text-ink' : 'text-faint'}">${n}</p>
     <p class="text-[12.5px] mt-3 tnum ${n ? 'text-brand font-semibold' : 'text-faint'}">${sub || (n ? 'Ver pedidos' : 'Al día')}</p>
@@ -197,6 +197,7 @@ export function pageAdminDashboard(state) {
                     <div class="min-w-0 flex-1">
                       <p class="text-[13.5px] font-semibold text-ink truncate">${esc(o.customer_name)}</p>
                       <p class="text-[11.5px] text-faint tnum truncate">${esc(shortRef(o.id))} · ${relTime(o.created_at)}</p>
+                      <div class="sm:hidden mt-1">${statusPill(o.status)}</div>
                     </div>
                     <span class="hidden sm:inline-flex items-center h-[22px] px-2 rounded-md text-[11px] font-semibold text-muted bg-canvas shrink-0">${o.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}</span>
                     <p class="text-[13.5px] font-bold text-ink tnum shrink-0">${formatMoney(o.total || 0)}</p>
@@ -223,7 +224,7 @@ export function pageAdminDashboard(state) {
       dashRoot.innerHTML = `
         <div class="space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h2 class="font-display font-extrabold text-ink text-[26px] md:text-[30px] leading-none tracking-tight">Hoy · ${esc(dayLong)}</h2>
+            <h2 class="font-display font-extrabold text-ink text-[26px] md:text-[30px] leading-tight tracking-tight">Hoy · ${esc(dayLong)}</h2>
             <div class="flex flex-wrap items-center gap-2">
               <a href="/admin/orders/new" class="adm-btn adm-btn-primary">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
               <a href="/admin/envios" class="adm-btn adm-btn-ghost">${ICON.truck('w-4 h-4')} Cotizar envío</a>
@@ -232,7 +233,7 @@ export function pageAdminDashboard(state) {
           </div>
 
           <section aria-labelledby="dash-attn">
-            <p id="dash-attn" class="eyebrow text-muted mb-3">Por atender</p>
+            <h3 id="dash-attn" class="eyebrow text-muted mb-3">Por atender</h3>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
               ${Object.keys(ATTENTION).map(k => attentionCard(k, g[k])).join('')}
             </div>
@@ -257,6 +258,7 @@ export function pageAdminDashboard(state) {
         if (!btn) return
         currentDays = Number(btn.dataset.d)
         rangeEl.innerHTML = rangeHtml()
+        rangeEl.querySelector(`[data-d="${currentDays}"]`)?.focus()
       })
 
       // Sin bloquear la pantalla: si Envia no responde, la alerta simplemente no sale
