@@ -46,6 +46,29 @@ export function trackingWhatsappHref(order) {
   return `https://wa.me/${tel}?text=${encodeURIComponent(text)}`
 }
 
+// Estados de Envia -> español (sin distinguir mayúsculas); el resto se muestra tal cual.
+const TRACK_ES = new Map(Object.entries({
+  'created': 'Guía creada', 'picked up': 'Recolectado', 'shipped': 'En camino', 'out for delivery': 'En reparto', 'delivered': 'Entregado',
+  'delayed': 'Retrasado', 'returned': 'Devuelto', 'undeliverable': 'No se pudo entregar', 'lost': 'Extraviado', 'canceled': 'Cancelado',
+  'damaged': 'Dañado', 'address error': 'Error de dirección', 'pending': 'Pendiente',
+}))
+export const trackStatusEs = (s) => TRACK_ES.get(String(s ?? '').trim().toLowerCase()) ?? String(s ?? '')
+
+/** Pastilla chica con el estado del envío (lista de pedidos y detalle); '' si no hay. */
+export const trackPill = (order) => order.label_track_status
+  ? `<span class="inline-flex items-center px-2 h-[20px] rounded-full text-[10.5px] font-semibold ${/^delivered$/i.test(order.label_track_status) ? 'text-ok bg-ok-tint' : 'text-brand bg-brand-tint'}">${esc(trackStatusEs(order.label_track_status))}</span>`
+  : ''
+
+const trackAt = (iso) => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
+// shortcut: umbral fijo, hacerlo editable si el dueño lo pide
+export const LOW_BALANCE = 300
+export const balanceNote = (balance, cost) =>
+  Number.isFinite(balance) && Number.isFinite(cost) && balance < cost ? `Tu saldo de Envia (${money(balance)}) no alcanza para esta guía.` : ''
+
 const trackingRow = (t) => `<div class="flex flex-wrap items-center gap-2">
   <span class="text-[13px] text-body">Rastreo: <span class="font-semibold text-ink tnum select-all">${esc(t)}</span></span>
   <button type="button" data-label="copy" aria-label="Copiar número de rastreo" class="adm-btn adm-btn-ghost h-8 px-2.5 text-[12px]">${ICON.copy('w-4 h-4')} Copiar</button>
@@ -62,12 +85,15 @@ function bodyHtml(order, s) {
     const url = /^https:\/\//.test(String(order.label_url ?? '')) ? order.label_url : ''
     const sb = order.label_sandbox === true
     const wa = trackingWhatsappHref(order)
+    const at = order.label_track_at ? trackAt(order.label_track_at) : ''
     return `<p class="text-[13.5px] font-semibold text-ink">${esc(carrierName(order.label_carrier))} · ${esc(order.label_service)}</p>
       ${order.label_tracking ? trackingRow(order.label_tracking) : ''}
       <p class="text-[13px] text-muted">Costo de la guía: <span class="tnum font-semibold text-ink">${money(order.label_cost)}</span></p>
+      ${order.label_track_status ? `<p class="text-[13px] text-body">Estado: <span class="font-semibold text-ink">${esc(trackStatusEs(order.label_track_status))}</span>${at ? ` <span class="text-faint">· Actualizado ${esc(at)}</span>` : ''}</p>` : ''}
       <div class="flex flex-wrap items-center gap-2">
         ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="adm-btn adm-btn-ink h-10 text-[13px]">${ICON.print('w-[17px] h-[17px]')} Imprimir guía</a>` : ''}
         ${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-ghost h-10 text-[13px]">Mandar rastreo por WhatsApp</a>` : ''}
+        ${!sb && order.label_tracking ? '<button type="button" data-label="track" class="adm-btn adm-btn-ghost h-10 text-[13px]">Actualizar estado</button>' : ''}
         ${sb ? `<span class="text-[12px] font-semibold text-warn">${SANDBOX_NOTE}</span>` : ''}
       </div>
       ${sb
@@ -111,7 +137,7 @@ export function optionExtras(r, sel) {
   return { note: costNote(o.cost, r.paid, r.free, money), confirm: confirmLabel(o.cost, r.sandbox) }
 }
 
-export function ratesHtml(r, sel, order) {
+export function ratesHtml(r, sel, order, balance) {
   const x = optionExtras(r, sel)
   const kinds = [['envelope', 'Sobre'], ['box', 'Caja']]
   return `<fieldset><legend class="text-[12px] font-medium text-muted mb-1">Empaque</legend>
@@ -125,6 +151,7 @@ export function ratesHtml(r, sel, order) {
       </label>`).join('')}
     </div>
     <p data-label-note class="text-[12.5px] text-warn empty:hidden">${esc(x.note ?? '')}</p>
+    <p data-label-balance class="text-[12.5px] font-semibold text-bad empty:hidden">${esc(balanceNote(balance, r.options[sel].cost))}</p>
     ${order.status === 'pendientedepago' ? '<p class="text-[12.5px] text-warn">Este pedido aún no está marcado como pagado.</p>' : ''}
     ${r.sandbox ? sandboxNote : ''}
     <button type="button" data-label="confirm" class="adm-btn adm-btn-ink h-10 text-[13px] w-full">${esc(x.confirm)}</button>

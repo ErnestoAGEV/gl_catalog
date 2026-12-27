@@ -153,3 +153,52 @@ export async function lookupZip(zip, fetchFn = fetch) {
     clearTimeout(timer)
   }
 }
+
+// ---- Saldo (GET queries.envia.com/company/credit-line) y rastreo (POST /ship/generaltrack/) ----
+
+export const balanceUrl = (sandbox) => `https://queries${sandbox ? '.test' : ''}.envia.com/company/credit-line`
+
+export function parseBalance(json) {
+  const balance = parseFloat(json?.data?.balance)
+  if (json?.success !== true || !Number.isFinite(balance)) return null
+  return { balance, currency: typeof json.data.currency === 'string' ? json.data.currency : 'MXN' }
+}
+
+// Nunca lanza. { balance, currency } | { denied: true } (401/403: la llave no sirve en queries) | null.
+export async function fetchBalance({ sandbox, apiKey, fetchFn = fetch }) {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 8000)
+  try {
+    const res = await fetchFn(balanceUrl(sandbox), { signal: ctl.signal, headers: { Authorization: `Bearer ${apiKey}` } })
+    if (res.status === 401 || res.status === 403) return { denied: true }
+    return res.ok ? parseBalance(await res.json()) : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export function parseTrackStatus(json) {
+  const s = json?.meta === 'error' ? null : json?.data?.[0]?.status
+  return typeof s === 'string' && s.trim() ? s : null
+}
+
+// Nunca lanza: red, timeout o respuesta no JSON = null.
+export async function trackShipment({ baseUrl, apiKey, tracking, fetchFn = fetch }) {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 8000)
+  try {
+    const res = await fetchFn(`${baseUrl}/ship/generaltrack/`, {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ trackingNumbers: [tracking] }),
+    })
+    return res.ok ? parseTrackStatus(await res.json()) : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}

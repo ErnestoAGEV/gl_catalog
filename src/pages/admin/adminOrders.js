@@ -12,6 +12,7 @@ import { ICON, statusPill, statCard } from './adminIcons.js'
 import { carrierName, TIER_NAMES } from '../checkout/shippingBlock.js'
 import { shouldSendConfirmation } from '../../utils/manualOrder.js'
 import { labelBlockHtml, mountLabelBlock } from './orderLabel.js'
+import { trackPill } from './orderLabelView.js'
 
 function getPaymentMeta(paymentMethod) {
   const raw = (paymentMethod || '').toString().trim()
@@ -412,7 +413,7 @@ export function pageAdminOrders(state) {
               </div>
               <div class="bg-paper rounded-xl2 border border-line p-3.5">
                 <p class="eyebrow text-faint mb-1.5">Entrega</p>
-                <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">${ICON[deliveryIcon]('w-4 h-4 text-muted')}${deliveryLabel}</span>
+                <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">${ICON[deliveryIcon]('w-4 h-4 text-muted')}${deliveryLabel}</span> ${trackPill(order)}
               </div>
             </div>
 
@@ -549,7 +550,7 @@ export function pageAdminOrders(state) {
           <tr class="border-t border-line hover:bg-canvas transition-colors cursor-pointer group" data-row data-id="${order.id}">
             <td class="px-5 py-3.5">
               <p class="text-[13.5px] font-semibold text-ink tnum">#${String(order.id).slice(0,8)} ${channelPill(order)}</p>
-              <span class="inline-flex items-center gap-1 text-[11.5px] text-muted mt-0.5">${ICON[payment.icon]('w-3.5 h-3.5')}${esc(payment.label)}</span>
+              <span class="inline-flex items-center gap-1 text-[11.5px] text-muted mt-0.5">${ICON[payment.icon]('w-3.5 h-3.5')}${esc(payment.label)}</span> ${trackPill(order)}
             </td>
             <td class="px-5 py-3.5">
               <div class="flex items-center gap-2.5">
@@ -578,6 +579,7 @@ export function pageAdminOrders(state) {
             </div>
             <div class="flex items-center justify-between mt-3">
               <span class="inline-flex items-center gap-1.5 text-[12px] text-muted">${ICON[payment.icon]('w-4 h-4')}${esc(payment.label)} · ${deliveryLabel}</span>
+              ${trackPill(order)}
               ${statusPill(order.status)}
             </div>
           </div>`

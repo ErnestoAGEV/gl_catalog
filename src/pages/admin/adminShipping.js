@@ -8,6 +8,7 @@ import { MX_STATES } from '../../../supabase/functions/_shared/shipping.js'
 import { carrierName } from '../checkout/shippingBlock.js'
 import { confirmDelete } from './adminConfirm.js'
 import { ICON } from './adminIcons.js'
+import { money, LOW_BALANCE } from './orderLabelView.js'
 
 // Castores no se ofrece (decision del dueño)
 const CARRIERS = ['estafeta', 'fedex', 'dhl', 'paquetexpress', 'ups', 'jtexpress', '99minutos']
@@ -76,6 +77,7 @@ export function pageAdminShipping() {
 
       body.innerHTML = `
         <div class="space-y-6">
+          <p id="envia-balance" class="text-[13px] text-body empty:hidden" aria-live="polite"></p>
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
             <h2 class="font-display font-bold text-ink text-[16px] mb-1">Cotizar envío</h2>
             <p class="text-[12px] text-faint mb-3">Escribe el código postal del cliente. Elige qué se envía para usar el peso de cada categoría; es aproximado.</p>
@@ -182,6 +184,14 @@ export function pageAdminShipping() {
             <button type="submit" data-submit class="adm-btn adm-btn-primary">Guardar ajustes</button>
           </form>
         </div>`
+
+      // ── Saldo de Envia: sin bloquear el render; si falla, no se muestra nada ──
+      labelAction({ mode: 'balance' }, { timeout: 12000 }).then((b) => {
+        const el = body.querySelector('#envia-balance')
+        if (!el || !Number.isFinite(b.balance)) return
+        const low = b.balance < LOW_BALANCE
+        el.innerHTML = `Saldo de Envia: <span class="font-semibold tnum ${low ? 'text-bad' : 'text-ink'}">${esc(money(b.balance))}</span>${low ? ' <span class="text-bad font-semibold">· Recarga antes de generar guías</span>' : ''}`
+      })
 
       // ── Cotizador por CP ──
       const qq = body.querySelector('#quick-quote')

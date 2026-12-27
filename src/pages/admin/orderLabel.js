@@ -5,7 +5,7 @@ import { getAdminOrder, saveOrderLabelFields } from '../../store/orders.js'
 import { showToast } from '../../utils/toast.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { confirmDelete } from './adminConfirm.js'
-import { labelState, labelBodyHtml, ratesHtml, optionExtras, addressFormHtml, ADDRESS_FIELDS, pollDelay, mountMode } from './orderLabelView.js'
+import { labelState, labelBodyHtml, ratesHtml, optionExtras, addressFormHtml, ADDRESS_FIELDS, pollDelay, mountMode, balanceNote } from './orderLabelView.js'
 
 export { labelBlockHtml } from './orderLabelView.js'
 
@@ -25,6 +25,7 @@ export function mountLabelBlock(root, order, onChange) {
   let busy = false
   let rates = null
   let sel = 0
+  let balance // undefined = sin pedir; null = no se pudo leer (no se muestra nada, no bloquea)
   let address = pending?.address ?? null // la que capturó el admin en el formulario
 
   const setStatus = (t) => { statusEl.textContent = t || '' }
@@ -76,12 +77,26 @@ export function mountLabelBlock(root, order, onChange) {
     body.querySelector('input')?.focus()
   }
 
+  const showBalance = () => {
+    const el = root.querySelector('[data-label-balance]')
+    if (el && rates) el.textContent = balanceNote(balance, rates.options[sel]?.cost)
+  }
+  // Una vez por montaje, al abrir las opciones; en paralelo con las tarifas
+  const loadBalance = async () => {
+    if (balance !== undefined) return
+    balance = null
+    const b = await labelAction({ mode: 'balance' }, { timeout: 12000 })
+    balance = Number.isFinite(b.balance) ? b.balance : null
+    if (root.isConnected) showBalance()
+  }
+
   const loadRates = async (kind) => {
     if (busy) return
     busy = true
     lock(true)
     setError('')
     setStatus('Buscando opciones…')
+    loadBalance()
     const r = await labelAction({ mode: 'rates', orderId: id, ...(address && { address }), ...(kind && { kind }) })
     busy = false
     setStatus('')
@@ -89,13 +104,13 @@ export function mountLabelBlock(root, order, onChange) {
     if (r.error || !Array.isArray(r.options) || !r.options.length) {
       if (r.addressError) return showForm(r.error)
       // Sobre/Caja fallido: volver al radio y precios anteriores
-      if (rates && body.querySelector('[name="label-kind"]')) body.innerHTML = ratesHtml(rates, sel, order)
+      if (rates && body.querySelector('[name="label-kind"]')) body.innerHTML = ratesHtml(rates, sel, order, balance)
       lock(false)
       return setError(r.error || 'Envia no regresó opciones para este paquete. Intenta de nuevo o usa el panel de Envia.')
     }
     rates = r
     sel = r.defaultIndex >= 0 && r.defaultIndex < r.options.length ? r.defaultIndex : 0
-    body.innerHTML = ratesHtml(rates, sel, order)
+    body.innerHTML = ratesHtml(rates, sel, order, balance)
     body.querySelector(kind ? '[name="label-kind"]:checked' : '[name="label-option"]:checked')?.focus()
   }
 
@@ -143,7 +158,20 @@ export function mountLabelBlock(root, order, onChange) {
     return refresh(r.ok ? null : { error: r.error || 'Algo falló. Intenta de nuevo.' })
   }
 
+  const track = async () => {
+    if (busy) return
+    busy = true
+    inFlight.add(id)
+    lock(true)
+    setError('')
+    setStatus('Consultando estado…')
+    const r = await labelAction({ mode: 'track', orderId: id }, { timeout: 20000 })
+    if (r.ok) showToast('Estado actualizado', 'success')
+    return refresh(r.ok ? null : { error: r.error || 'Algo falló. Intenta de nuevo.' })
+  }
+
   const actions = {
+    track,
     start: () => (order.address_parts ? loadRates() : showForm()),
     cancel: paint,
     'edit-address': () => showForm(),
@@ -176,6 +204,7 @@ export function mountLabelBlock(root, order, onChange) {
       const x = optionExtras(rates, sel)
       root.querySelector('[data-label-note]').textContent = x.note ?? ''
       root.querySelector('[data-label="confirm"]').textContent = x.confirm
+      showBalance()
     }
   })
   root.addEventListener('submit', (e) => {

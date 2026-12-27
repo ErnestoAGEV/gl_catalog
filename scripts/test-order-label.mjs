@@ -102,3 +102,33 @@ const genWa = labelBlockHtml({ ...tr, label_url: 'https://e.test/l.pdf' }, NOW)
 assert.match(genWa, /Mandar rastreo por WhatsApp/)
 assert.match(genWa, /href="https:\/\/wa\.me\/523121234567\?text=[^"]*" target="_blank" rel="noopener noreferrer"/)
 assert.doesNotMatch(labelBlockHtml({ ...tr, label_sandbox: true }, NOW), /Mandar rastreo/)
+
+// ── Estado del envío automático ──
+import { trackStatusEs, trackPill, balanceNote, LOW_BALANCE } from '../src/pages/admin/orderLabelView.js'
+assert.equal(trackStatusEs('Out for Delivery'), 'En reparto')
+assert.equal(trackStatusEs('delivered'), 'Entregado')
+assert.equal(trackStatusEs('ADDRESS ERROR'), 'Error de dirección')
+assert.equal(trackStatusEs('Picked Up'), 'Recolectado')
+assert.equal(trackStatusEs('Raro <b>'), 'Raro <b>')                                              // sin traducción: tal cual (se escapa al pintar)
+assert.equal(trackStatusEs('constructor'), 'constructor')                                       // sin heredar de Object
+assert.equal(trackPill({}), '')
+assert.match(trackPill({ label_track_status: 'Delivered' }), /Entregado/)
+assert.doesNotMatch(trackPill({ label_track_status: '<img src=x>' }), /<img/)
+const tg = labelBlockHtml({ ...tr, label_url: 'https://e.test/l.pdf', label_track_status: 'Shipped', label_track_at: '2026-11-24T11:00:00Z' }, NOW)
+assert.match(tg, /Estado: <span[^>]*>En camino</)
+assert.match(tg, /Actualizado/)
+assert.match(tg, /data-label="track"[^>]*>Actualizar estado</)
+assert.doesNotMatch(labelBlockHtml({ ...tr, label_url: 'https://e.test/l.pdf' }, NOW), /Estado:|Actualizado/)   // sin estado todavía
+assert.match(labelBlockHtml({ ...tr, label_url: 'https://e.test/l.pdf' }, NOW), /data-label="track"/)         // pero se puede consultar
+assert.doesNotMatch(labelBlockHtml({ ...tr, label_sandbox: true }, NOW), /data-label="track"/)
+assert.doesNotMatch(labelBlockHtml({ ...tr, label_track_status: '<img src=x>' }, NOW), /<img/)
+assert.match(labelBlockHtml({ ...tr, label_track_status: 'Shipped', label_track_at: 'basura' }, NOW), /Estado/)    // fecha ilegible no rompe
+
+// ── Aviso de saldo ──
+assert.equal(LOW_BALANCE, 300)
+assert.equal(balanceNote(100, 150), 'Tu saldo de Envia ($100) no alcanza para esta guía.')
+assert.equal(balanceNote(150, 150), '')
+assert.equal(balanceNote(null, 150), '')
+assert.equal(balanceNote(undefined, 150), '')
+assert.match(ratesHtml(r, 1, base, 50), /data-label-balance[^>]*>Tu saldo de Envia \(\$50\) no alcanza/)
+assert.match(ratesHtml(r, 1, base), /data-label-balance[^>]*><\/p>/)

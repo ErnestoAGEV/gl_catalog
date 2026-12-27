@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isFreeShipping, buildPackage, pickTiers, localTiers } from '../_shared/shipping.js'
-import { rateCarrier, lookupZip, buildLabelRequest, generateLabel, rejectLog } from '../_shared/envia.js'
+import { rateCarrier, lookupZip, buildLabelRequest, generateLabel, rejectLog, fetchBalance, trackShipment } from '../_shared/envia.js'
+import { normStatus, trackColumns } from '../_shared/webhook.js'
 import {
   labelConfig, orderRef, labelEligibility, validateAddress, receiverPhone, senderError,
   packageFor, defaultOption, checkRequote, runGenerate, quoteBodyOk,
@@ -8,11 +9,12 @@ import {
 
 const ORIGINS = ['https://www.glboutique.com.mx', 'https://glboutique.com.mx', 'http://localhost:5173']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const MODES = ['rates', 'generate', 'release', 'quote']
+const MODES = ['rates', 'generate', 'release', 'quote', 'balance', 'track']
 const ORDER_COLS = 'id, status, delivery_method, shipping_carrier, shipping_tier, shipping_cost, subtotal, coupon_code, customer_name, customer_whatsapp, customer_email, address_parts, cart_items, label_status, label_tracking'
 const LABEL_CLEARED = {
   label_status: null, label_locked_at: null, label_tracking: null, label_track_url: null, label_url: null,
   label_carrier: null, label_service: null, label_cost: null, label_created_at: null, label_sandbox: false,
+  label_track_status: null, label_track_at: null, label_delivered_at: null,
 }
 
 const db = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'))
@@ -34,6 +36,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 function validBody(b) {
   if (isObj(b) && b.mode === 'quote') return quoteBodyOk(b)
+  if (isObj(b) && b.mode === 'balance') return true
   if (!isObj(b) || !MODES.includes(b.mode) || typeof b.orderId !== 'string' || !UUID.test(b.orderId)) return false
   if (b.kind !== undefined && b.kind !== 'envelope' && b.kind !== 'box') return false
   if (b.address != null && !isObj(b.address)) return false
@@ -57,6 +60,29 @@ async function release(orderId, confirmGenerated) {
     .or(`label_status.eq.review,${generated}and(label_status.eq.generating,label_locked_at.lt.${stale})`)
     .select('id'))
   return rows.length ? { ok: true } : { error: 'No hay nada que liberar en este pedido.' }
+}
+
+// Saldo de la cuenta de Envia (misma cuenta/llave LABEL que las guías).
+async function balance() {
+  const cfg = labelConfig(Deno.env.toObject())
+  if (cfg.error) return cfg
+  const b = await fetchBalance({ sandbox: cfg.sandbox, apiKey: cfg.apiKey })
+  if (b?.denied) return { error: 'Envia no dejó leer el saldo con esta llave.' }
+  return b ?? { error: 'No se pudo leer el saldo de Envia.' }
+}
+
+// Respaldo manual del webhook: consulta el estado a Envia y lo guarda (misma regla que el webhook).
+async function track(orderId) {
+  const cfg = labelConfig(Deno.env.toObject())
+  if (cfg.error) return cfg
+  const order = must(await db.from('orders').select('id, label_status, label_tracking, label_sandbox').eq('id', orderId).maybeSingle())
+  if (!order) return { error: 'No encontramos el pedido.' }
+  if (order.label_status !== 'generated' || !order.label_tracking || order.label_sandbox) return { error: 'Este pedido no tiene una guía real para rastrear.' }
+  const status = normStatus(await trackShipment({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, tracking: order.label_tracking }))
+  if (!status) return { error: 'No se pudo consultar el rastreo.' }
+  must(await db.from('orders').update(trackColumns(status, new Date().toISOString()))
+    .eq('id', order.id).eq('label_tracking', order.label_tracking).is('label_delivered_at', null))
+  return { ok: true }
 }
 
 // Flujo común de rates/generate. Regresa { error, ... } o el contexto para seguir.
@@ -234,13 +260,15 @@ Deno.serve(async (req) => {
 
   try {
     if (body.mode === 'quote') return json(await quickQuote(body))
+    if (body.mode === 'balance') return json(await balance())
+    if (body.mode === 'track') return json(await track(body.orderId))
     if (body.mode === 'release') return json(await release(body.orderId, body.confirmGenerated))
     const ctx = await prepare(body)
     if (ctx.bad) return json({ error: 'body' }, 400)
     if (ctx.out) return json(ctx.out)
     return json(body.mode === 'rates' ? await rates(ctx) : await generate(ctx, body))
   } catch (e) {
-    console.error('shipping-label', body.mode === 'quote' ? 'quote' : orderRef(body.orderId), body.mode, e?.message)
+    console.error('shipping-label', body.orderId ? orderRef(body.orderId) : '-', body.mode, e?.message)
     return json({ error: 'Algo falló. Intenta de nuevo.' })
   }
 })

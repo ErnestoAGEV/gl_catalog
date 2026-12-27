@@ -79,3 +79,27 @@ assert.deepEqual(await lookupZip('28000', okJson({ x: 1 })), { ok: false })
 assert.deepEqual(await lookupZip('28000', okJson([], false)), { ok: false })
 assert.deepEqual(await lookupZip('28000', async () => { throw new TypeError('network') }), { ok: false })
 assert.deepEqual(await lookupZip('28000', async () => ({ ok: true, json: async () => { throw new SyntaxError('bad') } })), { ok: false })
+
+// ── Saldo y rastreo ──
+import { balanceUrl, parseBalance, fetchBalance, parseTrackStatus, trackShipment } from '../supabase/functions/_shared/envia.js'
+assert.equal(balanceUrl(false), 'https://queries.envia.com/company/credit-line')
+assert.equal(balanceUrl(true), 'https://queries.test.envia.com/company/credit-line')
+assert.deepEqual(parseBalance({ success: true, data: { balance: '1250.5', currency: 'MXN' } }), { balance: 1250.5, currency: 'MXN' })
+assert.deepEqual(parseBalance({ success: true, data: { balance: 0 } }), { balance: 0, currency: 'MXN' })
+for (const j of [null, {}, { success: false, data: { balance: 5 } }, { success: true, data: {} }, { success: true, data: { balance: null } }, { success: true, data: { balance: 'x' } }, { success: 'true', data: { balance: 5 } }]) assert.equal(parseBalance(j), null)
+const fakeFetch = (status, json) => async (url, init) => { fakeFetch.last = { url, init }; return { ok: status < 400, status, json: async () => { if (json === undefined) throw new Error('no json'); return json } } }
+assert.deepEqual(await fetchBalance({ sandbox: false, apiKey: 'k', fetchFn: fakeFetch(200, { success: true, data: { balance: 300, currency: 'MXN' } }) }), { balance: 300, currency: 'MXN' })
+assert.equal(fakeFetch.last.url, 'https://queries.envia.com/company/credit-line')
+assert.equal(fakeFetch.last.init.headers.Authorization, 'Bearer k')
+assert.equal(await fetchBalance({ sandbox: true, apiKey: 'k', fetchFn: fakeFetch(200, { success: false }) }), null)
+assert.deepEqual(await fetchBalance({ sandbox: true, apiKey: 'k', fetchFn: fakeFetch(401, {}) }), { denied: true })
+assert.equal(await fetchBalance({ sandbox: true, apiKey: 'k', fetchFn: fakeFetch(200, undefined) }), null)
+assert.equal(await fetchBalance({ sandbox: true, apiKey: 'k', fetchFn: async () => { throw new Error('red') } }), null)
+
+assert.equal(parseTrackStatus({ meta: 'generaltrack', data: [{ trackingNumber: 'T', status: 'Shipped' }] }), 'Shipped')
+for (const j of [null, {}, { meta: 'error', data: [{ status: 'S' }] }, { data: [] }, { data: [{ status: 5 }] }, { data: [{ status: '' }] }]) assert.equal(parseTrackStatus(j), null)
+assert.equal(await trackShipment({ baseUrl: 'https://api.envia.com', apiKey: 'k', tracking: 'T9', fetchFn: fakeFetch(200, { data: [{ status: 'Delivered' }] }) }), 'Delivered')
+assert.equal(fakeFetch.last.url, 'https://api.envia.com/ship/generaltrack/')
+assert.deepEqual(JSON.parse(fakeFetch.last.init.body), { trackingNumbers: ['T9'] })
+assert.equal(await trackShipment({ baseUrl: 'https://api.envia.com', apiKey: 'k', tracking: 'T9', fetchFn: fakeFetch(500, {}) }), null)
+assert.equal(await trackShipment({ baseUrl: 'https://api.envia.com', apiKey: 'k', tracking: 'T9', fetchFn: fakeFetch(200, undefined) }), null)
