@@ -1091,11 +1091,6 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
 .admin-stagger > *:nth-child(1){animation-delay:.02s}.admin-stagger > *:nth-child(2){animation-delay:.06s}.admin-stagger > *:nth-child(3){animation-delay:.10s}.admin-stagger > *:nth-child(4){animation-delay:.14s}.admin-stagger > *:nth-child(5){animation-delay:.18s}.admin-stagger > *:nth-child(6){animation-delay:.22s}.admin-stagger > *:nth-child(7){animation-delay:.26s}.admin-stagger > *:nth-child(8){animation-delay:.30s}
 @media (prefers-reduced-motion: reduce) { .admin-view-in, .admin-stagger > * { animation: none !important; } }
 
-/* Admin nav active rail */
-.admin-nav-link { position: relative; }
-.admin-nav-link .admin-rail { position:absolute; left:-12px; top:50%; transform:translateY(-50%) scaleY(0); width:3px; height:20px; border-radius:0 3px 3px 0; background:#fff; transition:transform .2s ease; }
-.admin-nav-link.active .admin-rail { transform:translateY(-50%) scaleY(1); }
-
 /* Admin toggle */
 .gl-toggle { display: inline-block; width: 38px; height: 22px; border-radius: 99px; background: #D6D9E0; position: relative; transition: background .2s; cursor: pointer; flex: none; vertical-align: middle; }
 .gl-toggle::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:99px; background:#fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }

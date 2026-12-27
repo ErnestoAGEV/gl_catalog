@@ -8,6 +8,7 @@ import { lockScroll, unlockScroll } from '../utils/dom.js'
 import { brandIndex } from '../utils/brands.js'
 import { escapeHtml } from '../utils/sanitize.js'
 import { formatMoney } from '../utils/format.js'
+import { attentionGroups, attentionTotal } from '../pages/admin/dashboardData.js'
 
 const CATEGORY_LINKS = [
   ['Camisas', 'Camisas'], ['Polos', 'Polos'], ['Jeans', 'Pantalones'], ['Perfumes', 'Perfumes'],
@@ -284,6 +285,21 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
   `, theme)
 }
 
+// Pedidos por atender en el menú: se cachea para que el re-render de cada navegación no parpadee
+let navBadgeCount = 0
+const badgeAttrs = (n) => `${n > 0 ? '' : ' hidden'} aria-label="${n} pedidos por atender"`
+const navBadgeHtml = () => `<span data-nav-badge${badgeAttrs(navBadgeCount)} class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-white text-[11px] font-bold tnum items-center justify-center ${navBadgeCount > 0 ? 'inline-flex' : ''}">${navBadgeCount}</span>`
+
+export function setNavBadge(orders) {
+  navBadgeCount = attentionTotal(attentionGroups(orders))
+  document.querySelectorAll('[data-nav-badge]').forEach((el) => {
+    el.textContent = navBadgeCount
+    el.hidden = navBadgeCount === 0
+    el.classList.toggle('inline-flex', navBadgeCount > 0)
+    el.setAttribute('aria-label', `${navBadgeCount} pedidos por atender`)
+  })
+}
+
 export function layoutAdmin({ title, contentHtml, state }) {
   const authed = Boolean(state?.isAdminAuthed)
   const currentPath = normalizePath(window.location.pathname || '')
@@ -293,19 +309,18 @@ export function layoutAdmin({ title, contentHtml, state }) {
   }
 
   const NAV = [
-    { path: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard', group: 'Tienda' },
-    { path: '/admin/orders', icon: 'orders', label: 'Órdenes', group: 'Tienda' },
-    { path: '/admin/products', icon: 'products', label: 'Productos', group: 'Tienda' },
-    { path: '/admin/categories', icon: 'tag', label: 'Categorías', group: 'Tienda' },
-    { path: '/admin/size-guides', icon: 'tag', label: 'Guías de tallas', group: 'Tienda' },
-    { path: '/admin/coupons', icon: 'coupon', label: 'Cupones', group: 'Tienda' },
-    { path: '/admin/promociones', icon: 'calendar', label: 'Promociones', group: 'Tienda' },
-    { path: '/admin/envios', icon: 'truck', label: 'Envíos', group: 'Tienda' },
-    { path: '/admin/banners', icon: 'image', label: 'Contenido', group: 'Tienda' },
-    { path: '/admin/clientes', icon: 'users', label: 'Clientes', group: 'Clientes' },
-    { path: '/admin/newsletter', icon: 'mail', label: 'Newsletter', group: 'Clientes' },
-    { path: '/admin/reportes', icon: 'chart', label: 'Reportes', group: 'Clientes' },
-    { path: '/admin/login', icon: 'shield', label: 'Seguridad', group: 'Cuenta' },
+    { path: '/admin/dashboard', icon: 'dashboard', label: 'Dashboard', group: 'Ventas' },
+    { path: '/admin/orders', icon: 'orders', label: 'Órdenes', group: 'Ventas', badge: true },
+    { path: '/admin/envios', icon: 'truck', label: 'Envíos', group: 'Ventas' },
+    { path: '/admin/clientes', icon: 'users', label: 'Clientes', group: 'Ventas' },
+    { path: '/admin/products', icon: 'products', label: 'Productos', group: 'Catálogo' },
+    { path: '/admin/categories', icon: 'grid', label: 'Categorías', group: 'Catálogo' },
+    { path: '/admin/size-guides', icon: 'ruler', label: 'Guías de tallas', group: 'Catálogo' },
+    { path: '/admin/coupons', icon: 'coupon', label: 'Cupones', group: 'Marketing' },
+    { path: '/admin/promociones', icon: 'calendar', label: 'Promociones', group: 'Marketing' },
+    { path: '/admin/banners', icon: 'image', label: 'Contenido', group: 'Marketing' },
+    { path: '/admin/newsletter', icon: 'mail', label: 'Newsletter', group: 'Marketing' },
+    { path: '/admin/reportes', icon: 'chart', label: 'Reportes', group: 'Análisis' },
   ]
 
   const TITLES = {
@@ -343,6 +358,8 @@ export function layoutAdmin({ title, contentHtml, state }) {
       chart: '<path d="M3 3v18h18"/><path d="M7 16l4-5 4 3 5-6"/>',
       shield: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
       image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      ruler: '<path d="m3 17 14-14 4 4L7 21l-4-4Z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/>',
       truck: '<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
     }
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="${cls}">${paths[name] || ''}</svg>`
@@ -357,54 +374,57 @@ export function layoutAdmin({ title, contentHtml, state }) {
   })
 
   const navHtml = groups.map(g => `
-    <div class="px-3 mb-1 mt-4 first:mt-0">
-      <p class="eyebrow text-white/35 px-3 mb-2">${g.name}</p>
+    <div class="px-3 mt-5 first:mt-0">
+      <p class="eyebrow text-muted px-3 mb-2">${g.name}</p>
       <div class="space-y-0.5">
         ${g.items.map(n => {
           const on = currentPath === n.path || currentPath.startsWith(n.path + '/') || (currentPath === '/admin' && n.path === '/admin/dashboard')
-          return `<a href="${n.path}" class="admin-nav-link ${on ? 'active' : ''} group flex items-center gap-3 px-3 h-9 rounded-[11px] text-[14px] ${on ? 'font-semibold' : 'font-medium'} transition-colors ${on ? 'bg-white/10 text-white' : 'text-white/55 hover:text-white hover:bg-white/[0.06]'}">
-            <span class="admin-rail"></span>
-            <span class="${on ? 'text-white' : 'text-white/45 group-hover:text-white/80'} transition-colors">${I(n.icon)}</span>
-            ${n.label}
+          return `<a href="${n.path}"${on ? ' aria-current="page"' : ''} class="group flex items-center gap-3 px-3 h-10 rounded-[11px] text-[14px] transition-colors ${on ? 'bg-brand-tint text-brand font-semibold' : 'text-body font-medium hover:bg-canvas'}">
+            <span class="${on ? 'text-brand' : 'text-muted'}">${I(n.icon)}</span>
+            <span class="flex-1 min-w-0 truncate">${n.label}</span>
+            ${n.badge ? navBadgeHtml() : ''}
           </a>`
         }).join('')}
       </div>
     </div>`).join('')
 
+  const footLink = 'flex items-center gap-1.5 px-2 h-8 rounded-lg text-[12px] font-medium text-muted hover:text-ink hover:bg-canvas transition-colors'
   const sidebarContent = `
     <div class="flex flex-col h-full">
       <div class="px-6 pt-5 pb-4">
         <a href="/admin/dashboard" class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-[10px] bg-white flex items-center justify-center">
-            <span class="font-display font-extrabold text-ink text-[15px] tracking-tight">G&L</span>
+          <div class="w-9 h-9 rounded-[10px] bg-ink flex items-center justify-center">
+            <span class="font-display font-extrabold text-white text-[15px] tracking-tight">G&L</span>
           </div>
           <div class="leading-tight">
-            <p class="font-display font-bold text-white text-[14.5px] tracking-tight whitespace-nowrap">G&L Boutique</p>
-            <p class="eyebrow mt-1 whitespace-nowrap" style="color:#8CA2DC">Panel admin</p>
+            <p class="font-display font-bold text-ink text-[14.5px] tracking-tight whitespace-nowrap">G&L Boutique</p>
+            <p class="eyebrow mt-1 whitespace-nowrap text-muted">Panel admin</p>
           </div>
         </a>
       </div>
-      <nav class="flex-1 overflow-y-auto adm-scroll-thin pb-4">${navHtml}</nav>
-      <div class="px-4 py-4 mt-auto border-t border-white/[0.07]">
-        <div class="flex items-center gap-2 px-2">
+      <nav class="flex-1 overflow-y-auto adm-scroll-thin pb-4" aria-label="Administración">${navHtml}</nav>
+      <div class="px-4 py-4 mt-auto border-t border-line">
+        <div class="flex items-center gap-2 px-2 mb-2">
           <div class="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white text-[12px] font-bold shrink-0">GL</div>
-          <p class="min-w-0 flex-1 text-[13px] font-semibold text-white truncate">Gerencia</p>
-          <a href="/" title="Ver tienda" aria-label="Ver tienda" class="text-white/40 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors">${I('store', 'w-[17px] h-[17px]')}</a>
-          <button id="admin-logout" title="Cerrar sesión" class="text-white/40 hover:text-white p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors">${I('logout', 'w-[17px] h-[17px]')}</button>
+          <p class="min-w-0 flex-1 text-[13px] font-semibold text-ink truncate">Gerencia</p>
+        </div>
+        <div class="flex flex-wrap gap-x-0.5">
+          <a href="/" title="Ver tienda" aria-label="Ver tienda" class="${footLink}">${I('store', 'w-4 h-4')}Ver tienda</a>
+          <a href="/admin/login" title="Seguridad" aria-label="Seguridad" class="${footLink}">${I('shield', 'w-4 h-4')}Seguridad</a>
+          <button id="admin-logout" type="button" title="Cerrar sesión" aria-label="Cerrar sesión" class="${footLink}">${I('logout', 'w-4 h-4')}Salir</button>
         </div>
       </div>
     </div>`
 
   const pageTitle = TITLES[currentPath] || TITLES['/admin/dashboard'] || title || 'Dashboard'
-  const today = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return `
     <div class="flex min-h-screen">
       <!-- Sidebar desktop (fixed) -->
-      <aside class="hidden lg:flex w-[264px] shrink-0 bg-ink flex-col fixed inset-y-0 left-0 z-30">${sidebarContent}</aside>
+      <aside class="hidden lg:flex w-[264px] shrink-0 bg-paper border-r border-line flex-col fixed inset-y-0 left-0 z-30">${sidebarContent}</aside>
 
       <!-- Sidebar mobile (drawer) -->
-      <aside id="admin-sidebar" class="lg:hidden fixed inset-y-0 left-0 layer-admin-sidebar w-[272px] bg-ink flex flex-col transition-transform -translate-x-full z-50">${sidebarContent}</aside>
+      <aside id="admin-sidebar" class="lg:hidden fixed inset-y-0 left-0 layer-admin-sidebar w-[272px] bg-paper border-r border-line flex flex-col transition-transform -translate-x-full z-50">${sidebarContent}</aside>
       <div id="admin-sidebar-overlay" class="fixed inset-0 bg-ink/50 backdrop-blur-sm layer-admin-overlay hidden z-40"></div>
 
       <!-- Main -->
@@ -412,16 +432,13 @@ export function layoutAdmin({ title, contentHtml, state }) {
         <!-- Topbar -->
         <header class="sticky top-0 z-20 backdrop-blur-md border-b border-line" style="background:rgba(245,246,248,0.85)">
           <div class="h-16 px-4 md:px-8 flex items-center gap-4">
-            <button id="admin-mobile-menu" class="lg:hidden -ml-1 p-2 rounded-lg text-body hover:bg-line">${I('menu', 'w-5 h-5')}</button>
+            <button id="admin-mobile-menu" type="button" aria-label="Abrir menú" class="lg:hidden -ml-1 p-2 rounded-lg text-body hover:bg-line">${I('menu', 'w-5 h-5')}</button>
             <div class="min-w-0">
               <h1 class="font-display font-bold text-ink text-[17px] md:text-[19px] tracking-tight leading-none truncate">${pageTitle}</h1>
             </div>
             <div class="flex-1"></div>
-            <div class="hidden md:flex items-center gap-2 text-muted text-[12.5px] mr-1">
-              ${I('calendar', 'w-4 h-4 text-faint')}<span class="capitalize">${today}</span>
-            </div>
             <div class="relative">
-              <button id="admin-bell" class="relative w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink hover:border-line-strong transition-colors">
+              <button id="admin-bell" type="button" aria-label="Notificaciones" class="relative w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink hover:border-line-strong transition-colors">
                 ${I('bell', 'w-[18px] h-[18px]')}
                 <span id="admin-bell-badge" class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-brand ring-2 ring-paper hidden"></span>
               </button>

@@ -1,7 +1,7 @@
 import { getRoute, onRouteChange, startRouter, navigate, scrollPositions } from './router.js'
 import { bindHeaderSearch } from '../components/headerSearch.js'
 import { closeMiniCart } from '../components/miniCart.js'
-import { marqueeHtml, footerBrandsHtml } from '../components/layout.js'
+import { marqueeHtml, footerBrandsHtml, setNavBadge } from '../components/layout.js'
 import { getState, isAdminAuthed, loadProducts, loadTopViewed, loadPromotions, loadCategories, loadSizeGuides, loadSiteContent, subscribe, toggleTheme, getTheme, setSearchQuery, initAdminSession, getAdminOrders } from '../store/index.js'
 import { renderRoute, preloadRoute, prefetchPublicPages } from './views.js'
 import { mountPromoBar } from '../components/promoBar.js'
@@ -142,6 +142,7 @@ export async function startApp(mountEl) {
     const bootstrap = async () => {
       const orders = await getAdminOrders()
       if (stopped || !orders.length) return
+      setNavBadge(orders)
       orders.forEach(order => {
         const key = asKey(order?.id)
         if (key) knownOrderIds.add(key)
@@ -154,6 +155,7 @@ export async function startApp(mountEl) {
       try {
         const orders = await getAdminOrders()
         if (stopped || !orders.length) return
+        setNavBadge(orders)
 
         const unseen = orders.filter(order => !knownOrderIds.has(asKey(order?.id)))
         if (!unseen.length) return
