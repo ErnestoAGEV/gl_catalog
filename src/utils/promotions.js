@@ -26,12 +26,18 @@ const baseOf = (p) => ({
   originalPrice: p.basePrice !== undefined ? p.baseOriginalPrice : p.originalPrice,
 })
 
+/** Alcance (igual que promo_info): productos si hay; si no, categorías; si no, toda la tienda. */
+export function inScope(pr, product) {
+  if (pr.product_ids?.length) return pr.product_ids.includes(product.id)
+  return !pr.categories?.length || pr.categories.includes(product.type)
+}
+
 export function promoFor(product, promos, now) {
   const { price, originalPrice } = baseOf(product)
   const onSale = originalPrice != null && Number(originalPrice) > price
   const winner = (promos || [])
     .filter(pr => isRunning(pr, now))
-    .filter(pr => !pr.categories?.length || pr.categories.includes(product.type))
+    .filter(pr => inScope(pr, product))
     .filter(pr => pr.include_on_sale || !onSale)
     .sort(byPriority)[0]
   if (!winner || discounted(price, winner.discount_pct) >= price) return null
