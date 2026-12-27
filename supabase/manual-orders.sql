@@ -1,3 +1,4 @@
+-- Nota (2026-12-27): con los estados Pagado/Enviado, correr estados-y-notas.sql ANTES de volver a correr este archivo (CHECK de status).
 -- Pedidos manuales: ventas cerradas por WhatsApp que el admin captura en
 -- Admin -> Pedidos -> Nuevo pedido. Mismo precio, estados y cliente que un
 -- pedido web, con etiqueta "WhatsApp" y sin correos (ni al equipo ni al cliente).
@@ -52,7 +53,7 @@ begin
   if p_shipping_cost is not null and p_shipping_cost not between 0 and 10000 then
     raise exception 'Costo de envío inválido.' using errcode = '22023';
   end if;
-  if p_status is not null and p_status not in ('pendientedepago', 'completado', 'cancelado') then
+  if p_status is not null and p_status not in ('pendientedepago', 'pagado', 'enviado', 'completado', 'cancelado') then
     raise exception 'Estado inválido.' using errcode = '22023';
   end if;
 
@@ -141,7 +142,7 @@ begin
   select * into v_order from public.orders where id::text = p_order_id for update;
   if not found then raise exception 'Pedido no encontrado'; end if;
   if coalesce(v_order.customer_email, '') = '' then return 'no_email'; end if;
-  if coalesce(v_order.status, '') <> 'completado' then return 'not_completed'; end if;
+  if coalesce(v_order.status, '') not in ('pagado', 'enviado', 'completado') then return 'not_completed'; end if;
   if v_order.confirmation_sent_at is not null then return 'already_sent'; end if;
   -- Pedido de WhatsApp: el cliente ya habla con el equipo, no se le manda correo.
   if v_order.channel = 'whatsapp' then return 'manual'; end if;
