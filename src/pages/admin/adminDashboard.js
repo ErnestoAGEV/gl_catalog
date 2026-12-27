@@ -12,10 +12,10 @@ const LOW_BALANCE = 300
 
 function getTrendMeta(current, previous) {
   if (!Number.isFinite(current) || !Number.isFinite(previous)) return { text: 'Sin referencia', dir: 'flat' }
-  if (previous === 0 && current === 0) return { text: 'Sin cambios', dir: 'flat' }
+  if (previous === 0 && current === 0) return { text: '', dir: 'flat' }
   if (previous === 0) return { text: 'Nuevo', dir: 'up' }
   const delta = ((current - previous) / previous) * 100
-  if (Math.abs(delta) < 0.1) return { text: 'Sin cambios', dir: 'flat' }
+  if (Math.abs(delta) < 0.1) return { text: '', dir: 'flat' }
   return { text: `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`, dir: delta > 0 ? 'up' : 'down' }
 }
 
@@ -41,7 +41,7 @@ const SKELETON = `
     ${sk('h-10 w-72')}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">${[0, 1, 2, 3].map(() => sk('h-[104px]')).join('')}</div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">${[0, 1, 2, 3].map(() => sk('h-[130px]')).join('')}</div>
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5"><div class="xl:col-span-2">${sk('h-[360px]')}</div>${sk('h-[360px]')}</div>
+    <div class="grid grid-cols-1 min-[1280px]:grid-cols-3 gap-5"><div class="min-[1280px]:col-span-2">${sk('h-[360px]')}</div>${sk('h-[360px]')}</div>
   </div>`
 
 function renderBarChart(buckets, days) {
@@ -49,12 +49,12 @@ function renderBarChart(buckets, days) {
   const bestIdx = buckets.reduce((bi, b, i, arr) => b.value > arr[bi].value ? i : bi, 0)
   const showEvery = days <= 7 ? 1 : days <= 30 ? 5 : 12
   const gridLines = [1, 0.66, 0.33, 0].map(f =>
-    `<div class="flex items-center gap-2"><span class="eyebrow text-faint w-9 text-right tnum">${f === 0 ? '0' : '$' + Math.round((max * f) / 1000) + 'k'}</span><div class="flex-1 border-t border-dashed border-line"></div></div>`
+    `<div class="flex items-center gap-2"><span class="eyebrow text-muted w-12 text-right tnum">${f === 0 ? '0' : max < 10000 ? formatMoney(Math.round(max * f)) : '$' + Math.round((max * f) / 1000) + 'k'}</span><div class="flex-1 border-t border-dashed border-line"></div></div>`
   ).join('')
   return `
     <div class="relative">
       <div class="absolute inset-0 flex flex-col justify-between pointer-events-none pt-1 pb-7">${gridLines}</div>
-      <div class="relative flex items-end ${days > 30 ? 'gap-px' : 'gap-[3px]'} h-[200px] pl-12 pr-1">
+      <div class="relative flex items-end ${days > 30 ? 'gap-px' : 'gap-[3px]'} h-[200px] pl-16 pr-1">
         ${buckets.map((b, i) => {
           const h = Math.max(2, (b.value / max) * 100)
           const best = i === bestIdx && b.value > 0
@@ -67,8 +67,8 @@ function renderBarChart(buckets, days) {
           </div>`
         }).join('')}
       </div>
-      <div class="flex ${days > 30 ? 'gap-px' : 'gap-[3px]'} pl-12 pr-1 mt-2">
-        ${buckets.map((b, i) => `<div class="flex-1 text-center">${i % showEvery === 0 ? `<span class="eyebrow text-faint tnum">${b.label.toLocaleDateString('es-MX', { day: '2-digit', month: days > 7 ? 'short' : undefined }).replace('.', '')}</span>` : ''}</div>`).join('')}
+      <div class="flex ${days > 30 ? 'gap-px' : 'gap-[3px]'} pl-16 pr-1 mt-2">
+        ${buckets.map((b, i) => `<div class="flex-1 text-center">${i % showEvery === 0 ? `<span class="eyebrow text-muted tnum">${b.label.toLocaleDateString('es-MX', { day: '2-digit', month: days > 7 ? 'short' : undefined }).replace('.', '')}</span>` : ''}</div>`).join('')}
       </div>
     </div>`
 }
@@ -76,22 +76,20 @@ function renderBarChart(buckets, days) {
 function thumb(url, name, cls) {
   return url
     ? `<img src="${esc(url)}" alt="${esc(name)}" loading="lazy" class="${cls} object-cover bg-canvas" />`
-    : `<span class="${cls} bg-canvas border border-line flex items-center justify-center text-faint" role="img" aria-label="${esc(name)}, sin foto">${ICON.image('w-5 h-5')}</span>`
+    : `<span class="${cls} bg-canvas border border-line flex items-center justify-center text-muted" role="img" aria-label="${esc(name)}, sin foto">${ICON.image('w-5 h-5')}</span>`
 }
 
 function attentionCard(key, list) {
   const n = list.length
   const { label } = ATTENTION[key]
   const sub = key === 'pendientes' && n ? formatMoney(list.reduce((a, o) => a + (Number(o.total) || 0), 0)) : ''
-  const icon = { pendientes: 'clock', 'sin-guia': 'print', 'por-entregar': 'store', 'en-camino': 'truck' }[key]
   return `<a href="/admin/orders?f=${key}" aria-label="${n} ${esc(label.toLowerCase())}${sub ? ' por ' + sub : ''}, ver pedidos" class="group flex items-center gap-3 px-5 py-4 min-h-[64px] hover:bg-canvas transition-colors">
-    <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${n ? 'bg-brand-tint text-brand' : 'bg-canvas text-faint'}">${ICON[icon]('w-[18px] h-[18px]')}</span>
+    <span class="inline-flex items-center justify-center min-w-[28px] h-[24px] px-2 rounded-full text-[12.5px] font-bold tnum ${n ? 'bg-brand text-white' : 'bg-canvas text-muted'}">${n}</span>
     <span class="min-w-0 flex-1">
       <span class="block text-[13.5px] font-semibold leading-snug ${n ? 'text-ink' : 'text-muted'}">${label}</span>
       ${sub ? `<span class="block text-[12px] text-muted tnum">${sub}</span>` : ''}
     </span>
-    <span class="inline-flex items-center justify-center min-w-[28px] h-[24px] px-2 rounded-full text-[12.5px] font-bold tnum ${n ? 'bg-brand text-white' : 'bg-canvas text-faint'}">${n}</span>
-    <span class="text-faint group-hover:text-ink transition-colors">${ICON.chevRight('w-4 h-4')}</span>
+    <span class="text-muted group-hover:text-ink transition-colors">${ICON.chevRight('w-4 h-4')}</span>
   </a>`
 }
 
@@ -163,34 +161,34 @@ export function pageAdminDashboard(state) {
 
         const recent = orders.slice(0, 6)
         return `
-          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-            <div class="xl:col-span-2 ${CARD}">
+          <div class="grid grid-cols-1 min-[1280px]:grid-cols-3 gap-5">
+            <div class="min-[1280px]:col-span-2 ${CARD}">
               <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
                   <p class="text-[13px] text-muted">Ventas · últimos ${currentDays} días</p>
                   <p class="font-display font-extrabold text-ink text-[30px] leading-none tracking-tight mt-2 tnum">${formatMoney(r.revenue)}</p>
-                  <p class="text-[12.5px] mt-2 tnum"><span class="font-semibold ${trendCls}">${trend.text}</span> <span class="text-faint">vs periodo previo</span></p>
+                  <p class="text-[12.5px] mt-2 tnum">${trend.text ? `<span class="font-semibold ${trendCls}">${trend.text}</span> ` : ''}<span class="text-muted">vs periodo previo</span></p>
                 </div>
                 <div class="adm-seg" id="adm-dash-range" role="group" aria-label="Rango de días">
                   ${[7, 30, 90].map(n => `<button type="button" data-d="${n}" aria-pressed="${n === currentDays}" class="${n === currentDays ? 'active' : ''}">${n} días</button>`).join('')}
                 </div>
               </div>
               ${r.paid.length ? renderBarChart(buckets, currentDays) : '<p class="text-[13px] text-muted py-16 text-center">Sin ventas en este periodo.</p>'}
-              <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-line">
-                <div><p class="eyebrow text-faint mb-1">Promedio diario</p><p class="font-display font-bold text-ink text-[16px] tnum">${formatMoney(avgDay)}</p></div>
-                <div><p class="eyebrow text-faint mb-1">Mejor día</p><p class="font-display font-bold text-ink text-[16px] tnum">${formatMoney(best)}</p></div>
-                <div><p class="eyebrow text-faint mb-1">Pedidos pagados</p><p class="font-display font-bold text-ink text-[16px] tnum">${r.paid.length}</p></div>
-              </div>
+              ${r.paid.length ? `<div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-line">
+                <div><p class="eyebrow text-muted mb-1">Promedio diario</p><p class="font-display font-bold text-ink text-[16px] tnum">${formatMoney(avgDay)}</p></div>
+                <div><p class="eyebrow text-muted mb-1">Mejor día</p><p class="font-display font-bold text-ink text-[16px] tnum">${formatMoney(best)}</p></div>
+                <div><p class="eyebrow text-muted mb-1">Pedidos pagados</p><p class="font-display font-bold text-ink text-[16px] tnum">${r.paid.length}</p></div>
+              </div>` : ''}
             </div>
             <div class="${CARD}">
               <h3 class="font-display font-bold text-ink text-[16px]">Por canal</h3>
               <p class="text-[12.5px] text-muted mt-0.5 mb-5">Últimos ${currentDays} días</p>
-              <div class="space-y-5">${channelRow('Web', ch.web)}${channelRow('WhatsApp', ch.whatsapp)}</div>
+              ${chTotal > 0 ? `<div class="space-y-5">${channelRow('Web', ch.web)}${channelRow('WhatsApp', ch.whatsapp)}</div>` : '<p class="text-[13px] text-muted">Sin ventas en este periodo.</p>'}
             </div>
           </div>
 
-          <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-            <div class="xl:col-span-2 ${CARD}">
+          <div class="grid grid-cols-1 min-[1280px]:grid-cols-3 gap-5">
+            <div class="min-[1280px]:col-span-2 ${CARD}">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="font-display font-bold text-ink text-[16px]">Pedidos recientes</h3>
                 <a href="/admin/orders" class="inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:text-brand-ink">Ver todos ${ICON.chevRight('w-4 h-4')}</a>
@@ -201,14 +199,14 @@ export function pageAdminDashboard(state) {
                     <div class="w-9 h-9 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[12px] font-bold shrink-0">${esc(initials(o.customer_name))}</div>
                     <div class="min-w-0 flex-1">
                       <p class="text-[13.5px] font-semibold text-ink truncate">${esc(o.customer_name)}</p>
-                      <p class="text-[11.5px] text-faint tnum truncate">${esc(shortRef(o.id))} · ${relTime(o.created_at)}</p>
+                      <p class="text-[11.5px] text-muted tnum truncate">${esc(shortRef(o.id))} · ${relTime(o.created_at)}</p>
                       <div class="sm:hidden mt-1">${statusPill(o.status)}</div>
                     </div>
                     <span class="hidden sm:inline-flex items-center h-[22px] px-2 rounded-md text-[11px] font-semibold text-muted bg-canvas shrink-0">${o.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}</span>
                     <p class="text-[13.5px] font-bold text-ink tnum shrink-0">${formatMoney(o.total || 0)}</p>
                     <div class="shrink-0 hidden sm:flex w-[108px] justify-end">${statusPill(o.status)}</div>
                   </a>`).join('')
-                  : `<div class="text-center py-12"><div class="w-14 h-14 mx-auto rounded-2xl bg-canvas border border-line flex items-center justify-center text-faint mb-4">${ICON.orders('w-7 h-7')}</div><p class="font-display font-bold text-ink text-[15px]">Sin pedidos</p><p class="text-[13.5px] text-muted mt-1">Aún no hay pedidos registrados.</p></div>`}
+                  : `<div class="text-center py-12"><div class="w-14 h-14 mx-auto rounded-2xl bg-canvas border border-line flex items-center justify-center text-muted mb-4">${ICON.orders('w-7 h-7')}</div><p class="font-display font-bold text-ink text-[15px]">Sin pedidos</p><p class="text-[13.5px] text-muted mt-1">Aún no hay pedidos registrados.</p></div>`}
               </div>
             </div>
             <div class="${CARD}">
@@ -239,22 +237,22 @@ export function pageAdminDashboard(state) {
           </div>
 
           <section aria-labelledby="dash-attn" class="bg-paper rounded-3xl border border-line shadow-card overflow-hidden">
-            <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-line">
+            <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3 ${attentionTotal(g) ? 'border-b border-line' : ''}">
               <h3 id="dash-attn" class="font-display font-bold text-ink text-[15px]">Por atender</h3>
               <p class="text-[12.5px] text-muted">${attentionTotal(g) === 0 ? 'Todo al día' : attentionTotal(g) + ' pendientes'}</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 divide-y sm:divide-y-0 2xl:divide-x divide-line">
+            ${attentionTotal(g) ? `<div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 divide-line">
               ${Object.keys(ATTENTION).map(k => attentionCard(k, g[k])).join('')}
-            </div>
+            </div>` : ''}
           </section>
 
           <div id="dash-alerts">${alertsHtml()}</div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            ${statCard({ eyebrow: 'Ventas hoy', value: formatMoney(today), icon: 'cash', accent: '#214FC7', foot: 'pedidos pagados' })}
+            ${statCard({ eyebrow: 'Ventas hoy', value: formatMoney(today), icon: 'cash', accent: '#214FC7', foot: 'en pedidos pagados' })}
             ${statCard({ eyebrow: 'Ventas del mes', value: formatMoney(month.revenue), icon: 'chart', delta: sales.text, deltaDir: sales.dir, foot: 'vs mes anterior' })}
-            ${statCard({ eyebrow: 'Pedidos del mes', value: month.count, icon: 'orders', delta: cnt.text, deltaDir: cnt.dir, foot: 'sin cancelados' })}
-            ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(month.ticket), icon: 'trendUp', delta: tick.text, deltaDir: tick.dir, foot: 'del mes' })}
+            ${statCard({ eyebrow: 'Pedidos del mes', value: month.count, icon: 'orders', delta: cnt.text, deltaDir: cnt.dir, foot: 'vs mes anterior' })}
+            ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(month.ticket), icon: 'trendUp', delta: tick.text, deltaDir: tick.dir, foot: 'vs mes anterior' })}
           </div>
 
           <div id="dash-range" class="space-y-6">${rangeHtml()}</div>

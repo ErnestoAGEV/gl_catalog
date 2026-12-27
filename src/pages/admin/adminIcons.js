@@ -65,17 +65,17 @@ export function statCard({ eyebrow, value, icon, delta, deltaDir, foot, accent }
   const dColor = deltaDir === 'down' ? 'text-bad' : deltaDir === 'flat' ? 'text-muted' : 'text-ok'
   const dIcon = deltaDir === 'down' ? ICON.trendDown('w-3.5 h-3.5') : deltaDir === 'flat' ? '' : ICON.trendUp('w-3.5 h-3.5')
   return `
-    <div class="bg-paper rounded-xl2 border border-line p-5 shadow-card">
+    <div class="bg-paper rounded-xl2 border border-line p-4 sm:p-5 shadow-card">
       <div class="flex items-start justify-between">
         <p class="eyebrow text-muted">${eyebrow}</p>
-        <span class="w-8 h-8 -mt-1 -mr-1 rounded-[9px] flex items-center justify-center" style="background:${accent || 'var(--color-brand-tint-2)'};color:${accent ? '#fff' : 'var(--color-brand)'}">
+        <span class="w-8 h-8 -mt-1 -mr-1 rounded-[9px] hidden sm:flex items-center justify-center" style="background:${accent || 'var(--color-brand-tint-2)'};color:${accent ? '#fff' : 'var(--color-brand)'}">
           ${ICON[icon]('w-[17px] h-[17px]')}
         </span>
       </div>
-      <p class="font-display font-extrabold text-ink text-[28px] leading-none tracking-tight mt-3 tnum">${value}</p>
-      <div class="flex items-center gap-2 mt-3">
+      <p class="font-display font-extrabold text-ink text-[22px] sm:text-[28px] leading-none tracking-tight mt-3 tnum">${value}</p>
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3">
         ${delta ? `<span class="inline-flex items-center gap-1 ${dColor} text-[12.5px] font-semibold tnum">${dIcon}${delta}</span>` : ''}
-        ${foot ? `<span class="text-[12.5px] text-faint">${foot}</span>` : ''}
+        ${foot ? `<span class="text-[12.5px] text-muted">${foot}</span>` : ''}
       </div>
     </div>`
 }
