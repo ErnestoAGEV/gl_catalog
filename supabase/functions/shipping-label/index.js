@@ -118,7 +118,7 @@ async function rates(ctx) {
 }
 
 // Cotizador por CP (solo admin): precio al cliente con las reglas del checkout + costo real de Envia. Sin escrituras en BD ni CP en logs.
-async function quickQuote({ zip, items }) {
+async function quickQuote({ zip, items, kind }) {
   const [settings, ws] = await Promise.all([
     db.from('shipping_settings').select('*').eq('id', 1).single().then(must),
     db.from('shipping_category_weights').select('category, grams, needs_box').then(must),
@@ -132,9 +132,17 @@ async function quickQuote({ zip, items }) {
   }
   const geo = await lookupZip(zip)
   if (!geo.ok) return { error: geo.notFound ? 'No encontramos ese código postal.' : 'No se pudo consultar el código postal. Intenta de nuevo.' }
-  const pkg = buildPackage(items.map((i) => ({ type: i.category ?? undefined, qty: i.qty })), weights, settings)
-  if (!pkg) return { error: 'Son demasiadas prendas para una caja. Cotiza en el panel de Envia.' }
-  if (!Number.isFinite(pkg.grams)) return { error: 'No se pudo calcular el peso. Revisa el peso por defecto en esta página.' }
+  const lines = items.map((i) => ({ type: i.category ?? undefined, qty: i.qty }))
+  let pkg
+  if (kind) { // empaque elegido: packageFor da los errores de "no cabe en sobre" / "demasiado pesado"
+    const p = packageFor(lines, weights, settings, kind)
+    if (p.error) return { error: p.error.replace('Genera esta guía en el panel de Envia.', 'Cotiza en el panel de Envia.') }
+    pkg = p.pkg
+  } else {
+    pkg = buildPackage(lines, weights, settings)
+    if (!pkg) return { error: 'Son demasiadas prendas para una caja. Cotiza en el panel de Envia.' }
+    if (!Number.isFinite(pkg.grams)) return { error: 'No se pudo calcular el peso. Revisa el peso por defecto en esta página.' }
+  }
   // Llaves de cotizar (producción), nunca las ENVIA_LABEL_* (sandbox: precios no reales).
   const baseUrl = Deno.env.get('ENVIA_BASE_URL'), apiKey = Deno.env.get('ENVIA_API_KEY')
   if (!baseUrl || !apiKey) return { error: 'El cotizador no está configurado.' }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { labelState, labelBlockHtml, ratesHtml, optionExtras, confirmLabel, addressFormHtml, SANDBOX_NOTE, money, pollDelay, mountMode } from '../src/pages/admin/orderLabelView.js'
+import { labelState, labelBlockHtml, ratesHtml, optionExtras, confirmLabel, addressFormHtml, SANDBOX_NOTE, money, pollDelay, mountMode, trackingWhatsappHref } from '../src/pages/admin/orderLabelView.js'
 
 const NOW = Date.parse('2026-11-24T12:00:00Z')
 const base = { id: 'abcdef12-0000-4000-8000-000000000000', delivery_method: 'Envío a domicilio', shipping_carrier: 'fedex', status: 'completado', label_status: null }
@@ -83,3 +83,22 @@ assert.equal(mountMode('a', new Set(), new Set(['a'])), 'dirty')
 assert.equal(mountMode('a', new Set(), new Set()), 'ready')
 
 console.log('test-order-label ok')
+
+// ── Rastreo por WhatsApp ──
+const tr = { ...base, id: 'abcdef12-0000-4000-8000-000000000000', customer_name: 'María José López', customer_whatsapp: '312 123 4567', label_status: 'generated', label_carrier: 'dhl', label_tracking: 'TRK 1&2', label_track_url: 'https://dhl.test/t?x=1&y=2', label_sandbox: false }
+const href = trackingWhatsappHref(tr)
+assert.ok(href.startsWith('https://wa.me/523121234567?text='))
+const txt = decodeURIComponent(href.split('?text=')[1])
+assert.equal(txt, 'Hola María, tu pedido GL-abcdef12 ya va en camino con DHL. Número de rastreo: TRK 1&2. Síguelo aquí: https://dhl.test/t?x=1&y=2')
+assert.ok(!href.includes(' ') && !href.includes('&y=2') && !href.includes('"'))                 // codificado
+assert.ok(!decodeURIComponent(trackingWhatsappHref({ ...tr, label_track_url: 'http://x.test' }).split('?text=')[1]).includes('Síguelo'))
+assert.ok(!decodeURIComponent(trackingWhatsappHref({ ...tr, label_track_url: 'javascript:alert(1)' }).split('?text=')[1]).includes('javascript'))
+assert.equal(trackingWhatsappHref({ ...tr, label_sandbox: true }), null)
+assert.equal(trackingWhatsappHref({ ...tr, label_tracking: null }), null)
+assert.equal(trackingWhatsappHref({ ...tr, customer_whatsapp: '123' }), null)
+assert.equal(trackingWhatsappHref({ ...tr, customer_whatsapp: '+1 619 555 1234' }).startsWith('https://wa.me/16195551234?'), true)
+assert.equal(trackingWhatsappHref({ ...tr, customer_name: '' }).includes(encodeURIComponent('Hola, tu pedido')), true)
+const genWa = labelBlockHtml({ ...tr, label_url: 'https://e.test/l.pdf' }, NOW)
+assert.match(genWa, /Mandar rastreo por WhatsApp/)
+assert.match(genWa, /href="https:\/\/wa\.me\/523121234567\?text=[^"]*" target="_blank" rel="noopener noreferrer"/)
+assert.doesNotMatch(labelBlockHtml({ ...tr, label_sandbox: true }, NOW), /Mandar rastreo/)

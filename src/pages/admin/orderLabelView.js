@@ -4,6 +4,7 @@ import { formatMoney } from '../../utils/format.js'
 import { escapeHtml } from '../../utils/sanitize.js'
 import { carrierName } from '../checkout/shippingBlock.js'
 import { ICON } from './adminIcons.js'
+import { phoneKey, isValidWhatsapp } from '../../utils/phone.js'
 import { MX_STATES } from '../../../supabase/functions/_shared/shipping.js'
 import { costNote, orderRef, REVIEW_MSG } from '../../../supabase/functions/_shared/label.js'
 
@@ -33,6 +34,18 @@ export function labelState(order, now = Date.now()) {
   return 'empty'
 }
 
+// wa.me con el rastreo para el cliente; null si es guía de prueba, no hay rastreo o el teléfono no sirve
+export function trackingWhatsappHref(order) {
+  if (order.label_sandbox === true || !order.label_tracking) return null
+  const key = phoneKey(order.customer_whatsapp)
+  const tel = /^\d{10}$/.test(key) ? '52' + key : isValidWhatsapp(order.customer_whatsapp) ? String(order.customer_whatsapp).replace(/\D/g, '') : null
+  if (!tel) return null
+  const first = String(order.customer_name ?? '').trim().split(/\s+/)[0]
+  const url = String(order.label_track_url ?? '')
+  const text = `Hola${first ? ' ' + first : ''}, tu pedido ${orderRef(order.id)} ya va en camino con ${carrierName(order.label_carrier)}. Número de rastreo: ${order.label_tracking}.${/^https:\/\//.test(url) ? ` Síguelo aquí: ${url}` : ''}`
+  return `https://wa.me/${tel}?text=${encodeURIComponent(text)}`
+}
+
 const trackingRow = (t) => `<div class="flex flex-wrap items-center gap-2">
   <span class="text-[13px] text-body">Rastreo: <span class="font-semibold text-ink tnum select-all">${esc(t)}</span></span>
   <button type="button" data-label="copy" aria-label="Copiar número de rastreo" class="adm-btn adm-btn-ghost h-8 px-2.5 text-[12px]">${ICON.copy('w-4 h-4')} Copiar</button>
@@ -48,11 +61,13 @@ function bodyHtml(order, s) {
   if (s === 'generated') {
     const url = /^https:\/\//.test(String(order.label_url ?? '')) ? order.label_url : ''
     const sb = order.label_sandbox === true
+    const wa = trackingWhatsappHref(order)
     return `<p class="text-[13.5px] font-semibold text-ink">${esc(carrierName(order.label_carrier))} · ${esc(order.label_service)}</p>
       ${order.label_tracking ? trackingRow(order.label_tracking) : ''}
       <p class="text-[13px] text-muted">Costo de la guía: <span class="tnum font-semibold text-ink">${money(order.label_cost)}</span></p>
       <div class="flex flex-wrap items-center gap-2">
         ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="adm-btn adm-btn-ink h-10 text-[13px]">${ICON.print('w-[17px] h-[17px]')} Imprimir guía</a>` : ''}
+        ${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-ghost h-10 text-[13px]">Mandar rastreo por WhatsApp</a>` : ''}
         ${sb ? `<span class="text-[12px] font-semibold text-warn">${SANDBOX_NOTE}</span>` : ''}
       </div>
       ${sb

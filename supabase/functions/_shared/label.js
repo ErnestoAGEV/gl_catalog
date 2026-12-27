@@ -88,9 +88,10 @@ export function packageFor(items, weights, settings, kind) {
   return { pkg: { kind, grams, length: dims.length, width: dims.width, height: dims.height } }
 }
 
-// Cuerpo de mode 'quote' (cotizador del admin): CP + items [{ category, qty }], 1–30 prendas en total.
+// Cuerpo de mode 'quote' (cotizador del admin): CP + items [{ category, qty }], 1–30 prendas en total; kind opcional.
 export function quoteBodyOk(b) {
   if (!b || typeof b !== 'object' || typeof b.zip !== 'string' || !/^\d{5}$/.test(b.zip)) return false
+  if (b.kind !== undefined && b.kind !== 'envelope' && b.kind !== 'box') return false
   if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 40) return false
   let total = 0
   for (const i of b.items) {

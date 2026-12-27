@@ -1,5 +1,6 @@
 import { labelAction } from '../../store/shipping.js'
-import { quickQuoteHtml } from './quickQuoteView.js'
+import { quickQuoteHtml, quoteWhatsappText } from './quickQuoteView.js'
+import { navigate } from '../../core/router.js'
 import { getShippingSettings, saveShippingSettings, saveCategoryWeight, deleteCategoryWeight, getState } from '../../store/index.js'
 import { showToast } from '../../utils/toast.js'
 import { escapeHtml, sanitizeText } from '../../utils/sanitize.js'
@@ -90,9 +91,18 @@ export function pageAdminShipping() {
                 </div>
                 <p id="qq-total" class="text-[12px] text-faint mt-2" aria-live="polite">0 prendas</p>
               </fieldset>
+              <fieldset>
+                <legend class="adm-lbl">Empaque</legend>
+                <div class="flex gap-4">
+                  ${[['', 'Automático'], ['envelope', 'Sobre'], ['box', 'Caja']].map(([v, l]) => `<label class="inline-flex items-center gap-1.5 text-[13px] text-body cursor-pointer"><input type="radio" name="kind" value="${v}" ${v ? '' : 'checked'}> ${l}</label>`).join('')}
+                </div>
+              </fieldset>
+              <div><label class="adm-lbl" for="qq-paid">Monto de la compra (MXN, opcional)</label>
+                <input id="qq-paid" name="paid" type="number" min="0" max="100000" step="0.01" inputmode="decimal" class="adm-fld tnum w-36" /></div>
               <button type="submit" class="adm-btn adm-btn-ink h-10 text-[13px]">Cotizar</button>
             </form>
             <div id="quick-quote-out" class="mt-4 empty:hidden" aria-live="polite"></div>
+            <div id="quick-quote-actions" class="mt-3 flex flex-wrap gap-2 empty:hidden"></div>
           </section>
 
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
@@ -180,19 +190,50 @@ export function pageAdminShipping() {
       const qqItems = () => [...qq.querySelectorAll('[data-qty]')].map(i => ({ category: i.dataset.cat || null, qty: Number(i.value) })).filter(i => i.qty !== 0)
       const qqTotal = (items) => items.reduce((n, i) => n + i.qty, 0)
       qq.addEventListener('input', () => { const n = qqTotal(qqItems()); qq.querySelector('#qq-total').textContent = `${n} prenda${n === 1 ? '' : 's'}` })
+      const qqActions = body.querySelector('#quick-quote-actions')
+      let last = null // { r, zip } de la última cotización sin error
+      // Monto de la compra: vacío = null; fuera de 0–100000 = NaN (se ignora)
+      const qqPaid = () => { const v = qq.elements.paid.value.trim(); const n = Number(v); return v && Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null }
+      const qqRender = () => {
+        const paid = qqPaid()
+        qqOut.innerHTML = quickQuoteHtml(last.r, { paid })
+        qqActions.innerHTML = `<button type="button" data-qq="copy" class="adm-btn adm-btn-ghost h-9 px-3 text-[13px]">Copiar para WhatsApp</button>
+          ${last.r.place?.state && last.r.place?.city ? '<button type="button" data-qq="order" class="adm-btn adm-btn-ghost h-9 px-3 text-[13px]">Crear pedido con esta dirección</button>' : ''}`
+      }
+      // Sin red: con una cotización a la vista, cambiar el monto recalcula
+      qq.elements.paid.addEventListener('input', () => { if (last) qqRender() })
+      qqActions.addEventListener('click', async (e) => {
+        const act = e.target.closest('[data-qq]')?.dataset.qq
+        if (!act || !last) return
+        if (act === 'copy') {
+          try { await navigator.clipboard.writeText(quoteWhatsappText(last.r, { zip: last.zip, paid: qqPaid() })); showToast('Cotización copiada', 'success') } catch (_e) { showToast('No se pudo copiar', 'error') }
+          return
+        }
+        const { state, stateName, city } = last.r.place
+        const DRAFT = 'gl:newOrderDraft'
+        let d = null
+        try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null') } catch (_e) { /* borrador ilegible: se reemplaza */ }
+        if ((d?.items?.length || d?.name) && !await confirmDelete({ title: 'Reemplazar borrador', message: 'Ya hay un pedido a medias. Se reemplaza con esta dirección.', confirmLabel: 'Reemplazar', icon: 'close' })) return
+        try { sessionStorage.setItem(DRAFT, JSON.stringify({ deliveryMethod: 'Envío a domicilio', items: [], address: { zip: last.zip, state, stateName, city } })) } catch (_e) { /* sin storage: abre el pedido vacío */ }
+        navigate('/admin/orders/new')
+      })
       qq.addEventListener('submit', async (e) => {
         e.preventDefault()
         const zip = qq.elements.zip.value.trim()
         const items = qqItems()
+        last = null; qqActions.innerHTML = ''
         if (!/^\d{5}$/.test(zip)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Escribe un código postal de 5 dígitos.' }); return }
         if (!items.every(i => inRange(i.qty, 1, 30)) || !inRange(qqTotal(items), 1, 30)) { qqOut.innerHTML = quickQuoteHtml({ error: 'Elige al menos una prenda (máximo 30).' }); return }
         const btn = qq.querySelector('button[type="submit"]')
         btn.disabled = true; btn.textContent = 'Cotizando…'
         qqOut.innerHTML = ''
         const CONN = 'No se pudo conectar con el cotizador. Intenta de nuevo.'
+        const kind = qq.elements.kind.value || undefined
         let r
-        try { r = await labelAction({ mode: 'quote', zip, items }, { timeout: 20000, connError: CONN }) } catch (_e) { r = { error: CONN } } finally { btn.disabled = false; btn.textContent = 'Cotizar' }
-        qqOut.innerHTML = quickQuoteHtml(r)
+        try { r = await labelAction({ mode: 'quote', zip, items, ...(kind && { kind }) }, { timeout: 20000, connError: CONN }) } catch (_e) { r = { error: CONN } } finally { btn.disabled = false; btn.textContent = 'Cotizar' }
+        if (r.error) { qqOut.innerHTML = quickQuoteHtml(r); return }
+        last = { r, zip }
+        qqRender()
       })
 
       // ── Pesos por categoria ──
