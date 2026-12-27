@@ -96,7 +96,7 @@ function printOrderHtml(d) {
     return `<tr><td class="q">${qty}</td><td><b>${esc(i.name) || 'Producto'}</b><span>${variant}</span></td><td class="n">${formatMoney(i.price || 0)}</td><td class="n">${formatMoney((Number(i.price) || 0) * qty)}</td></tr>`
   }).join('')
   const row = (label, value, cls = '') => `<div class="t ${cls}"><span>${label}</span><span>${value}</span></div>`
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden #${esc(d.shortId)}</title><style>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Orden ${esc(d.shortId)}</title><style>
     @page{size:letter;margin:14mm}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{margin:0;font-family:"Helvetica Neue",Arial,sans-serif;color:#15171C;font-size:13px;line-height:1.45}
@@ -130,7 +130,7 @@ function printOrderHtml(d) {
   </style></head><body><div class="sheet">
     <header>
       <div><img src="${location.origin}/email-logo.png" alt="G&amp;L"><div class="shop">glboutique.com.mx</div></div>
-      <div class="id"><small>Pedido</small><strong>#${esc(d.shortId)}</strong><em>${esc(d.when) || 'Sin fecha'}</em></div>
+      <div class="id"><small>Pedido</small><strong>${esc(d.shortId)}</strong><em>${esc(d.when) || 'Sin fecha'}</em></div>
     </header>
     <div class="cards">
       <div class="card"><h3>Cliente</h3>
@@ -217,7 +217,7 @@ const PAGE_SIZE = 25
 const SEG_ON = 'bg-paper text-ink border-line-strong shadow-sm'
 const SEG_OFF = 'bg-transparent text-muted border-transparent hover:text-ink'
 const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 inline-flex items-center px-3 h-8 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
-const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 -mb-px border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
+const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
 
 export function pageAdminOrders(state) {
   return {
@@ -228,7 +228,7 @@ export function pageAdminOrders(state) {
 
         <div class="bg-paper rounded-3xl border border-line shadow-card">
           <!-- Pestañas por estado -->
-          <div id="orders-filters" role="tablist" aria-label="Estado del pedido" class="flex items-end gap-5 overflow-x-auto adm-scroll-thin px-5 border-b border-line">
+          <div id="orders-filters" role="tablist" aria-label="Estado del pedido" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 border-b border-line">
             ${Object.entries(FILTER_LABELS).map(([v, l]) => tabHtml(v, l, v === 'all', '')).join('')}
           </div>
 
@@ -323,10 +323,10 @@ export function pageAdminOrders(state) {
         drawer.className = 'fixed inset-0 layer-modal hidden'
         drawer.innerHTML = `
           <div data-backdrop class="absolute inset-0 bg-ink/50 backdrop-blur-sm adm-anim-fade"></div>
-          <aside class="absolute top-0 right-0 h-full w-full max-w-lg bg-paper border-l border-line shadow-pop overflow-y-auto adm-scroll-thin adm-anim-drawer">
+          <aside role="dialog" aria-modal="true" aria-labelledby="order-drawer-title" class="absolute top-0 right-0 h-full w-full max-w-lg bg-paper border-l border-line shadow-pop overflow-y-auto adm-scroll-thin adm-anim-drawer">
             <div class="sticky top-0 bg-paper border-b border-line px-5 py-4 flex items-center justify-between z-10">
-              <h3 data-drawer-title class="font-display font-bold text-ink text-[17px] tnum">Detalle de orden</h3>
-              <button data-close class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
+              <h3 id="order-drawer-title" data-drawer-title class="font-display font-bold text-ink text-[17px] tnum">Detalle de orden</h3>
+              <button data-close aria-label="Cerrar" class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
             </div>
             <div id="order-detail-content" class="p-5"></div>
           </aside>`
@@ -335,6 +335,7 @@ export function pageAdminOrders(state) {
         const close = () => { drawer.classList.add('hidden'); unlockScroll() }
         drawer.querySelector('[data-close]').addEventListener('click', close)
         drawer.querySelector('[data-backdrop]').addEventListener('click', close)
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.classList.contains('hidden')) close() })
 
         const normalizePhone = (v) => (v || '').toString().replace(/\D+/g, '')
         const copyToClipboard = async (text) => {
@@ -384,9 +385,9 @@ export function pageAdminOrders(state) {
         const discount = Number(order.discount) || 0
         const shipping = order.shipping_cost == null ? null : Number(order.shipping_cost)
         const toPay = (Number(order.total) || 0) + (shipping || 0)
-        const printPayload = encodeURIComponent(JSON.stringify({ shortId: String(order.id).slice(0, 8), customerName: order.customer_name, customerWhatsapp: order.customer_whatsapp, customerEmail: order.customer_email, when, deliveryMethod: order.delivery_method, address: order.address, paymentLabel: payment.label, subtotal, discount, couponCode: order.coupon_code, shipping, shippingService: shippingService(order), total: Number(order.total) || 0, items }))
+        const printPayload = encodeURIComponent(JSON.stringify({ shortId: shortRef(order.id), customerName: order.customer_name, customerWhatsapp: order.customer_whatsapp, customerEmail: order.customer_email, when, deliveryMethod: order.delivery_method, address: order.address, paymentLabel: payment.label, subtotal, discount, couponCode: order.coupon_code, shipping, shippingService: shippingService(order), total: Number(order.total) || 0, items }))
         // not-html: se copia al portapapeles como texto plano
-        const summaryLines = [`Pedido #${String(order.id).slice(0,8)}`, `Cliente: ${order.customer_name||'Sin nombre'}`, `WhatsApp: ${order.customer_whatsapp||'Sin teléfono'}`, ...(order.customer_email ? [`Correo: ${order.customer_email}`] : []), `Fecha: ${when}`, `Entrega: ${order.delivery_method||'Sin método'}`, `Dirección: ${order.address||'Sin dirección'}`, `Pago: ${payment.label}`, 'Productos:', ...(items.length ? items.map(i => `- ${i?.qty||0}x ${i?.name||'Producto'} (${i?.size||'Única'}) · ${formatMoney(i?.price||0)}`) : ['- Sin productos']), ...(shipping != null ? [`Envío: ${formatMoney(shipping)}`] : []), ...(order.shipping_tier ? [`Servicio de envío: ${shippingService(order)}`] : []), `Total: ${formatMoney(toPay)}`]
+        const summaryLines = [`Pedido ${shortRef(order.id)}`, `Cliente: ${order.customer_name||'Sin nombre'}`, `WhatsApp: ${order.customer_whatsapp||'Sin teléfono'}`, ...(order.customer_email ? [`Correo: ${order.customer_email}`] : []), `Fecha: ${when}`, `Entrega: ${order.delivery_method||'Sin método'}`, `Dirección: ${order.address||'Sin dirección'}`, `Pago: ${payment.label}`, 'Productos:', ...(items.length ? items.map(i => `- ${i?.qty||0}x ${i?.name||'Producto'} (${i?.size||'Única'}) · ${formatMoney(i?.price||0)}`) : ['- Sin productos']), ...(shipping != null ? [`Envío: ${formatMoney(shipping)}`] : []), ...(order.shipping_tier ? [`Servicio de envío: ${shippingService(order)}`] : []), `Total: ${formatMoney(toPay)}`]
 
         const deliveryIcon = (order.delivery_method || '').includes('domicilio') ? 'truck' : 'store'
         const deliveryLabel = (order.delivery_method || '').includes('domicilio') ? 'Domicilio' : 'En tienda'
@@ -396,7 +397,7 @@ export function pageAdminOrders(state) {
           <div class="space-y-4">
             <!-- Encabezado -->
             <div>
-              <p class="text-[13px] text-muted tnum">${createdAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })} · ${createdAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p>
+              <p class="text-[13px] text-muted tnum">${Number.isNaN(createdAt.getTime()) ? when : `${createdAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })} · ${createdAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`}</p>
               <div class="flex flex-wrap items-center gap-2 mt-2.5">
                 ${statusPill(order.status)} ${channelPill(order)}
                 <span class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">${ICON[payment.icon]('w-4 h-4 text-muted')}${esc(payment.label)}</span>
@@ -408,7 +409,7 @@ export function pageAdminOrders(state) {
               <button data-order-action="open-whatsapp" data-phone="${encodeURIComponent(order.customer_whatsapp||'')}" class="adm-btn adm-btn-ink h-10 text-[13px]">${ICON.whatsapp('w-[17px] h-[17px]')} WhatsApp</button>
               <button data-order-action="print-order" data-print="${printPayload}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.print('w-[17px] h-[17px]')} Imprimir</button>
               ${order.address ? `<button data-order-action="copy-address" data-address="${encodeURIComponent(order.address)}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.copy('w-[16px] h-[16px]')} Copiar dirección</button>` : ''}
-              <button data-order-action="copy-summary" data-summary="${encodeURIComponent(summaryLines.join('\n'))}" class="adm-btn adm-btn-ghost h-10 text-[13px]">${ICON.list('w-[16px] h-[16px]')} Copiar resumen</button>
+              <button data-order-action="copy-summary" data-summary="${encodeURIComponent(summaryLines.join('\n'))}" class="adm-btn adm-btn-ghost h-10 text-[13px]${order.address ? '' : ' col-span-2'}">${ICON.list('w-[16px] h-[16px]')} Copiar resumen</button>
             </div>
 
             <!-- Customer -->
@@ -474,8 +475,8 @@ export function pageAdminOrders(state) {
                 </div>
                 <p class="text-[11.5px] text-muted mt-1.5">Vacío = sin envío. Se suma al total de la hoja impresa.</p>
                 ${order.shipping_tier ? `<p class="text-[13px] font-semibold text-ink mt-2">${esc(shippingService(order))}</p>` : ''}
-              </form>
-              ${labelBlockHtml(order)}`}
+              </form>`}
+              ${labelBlockHtml(order)}
             </div>
 
             <!-- Nota interna: solo admin; no va en la hoja impresa, correos ni resumen -->
@@ -559,7 +560,7 @@ export function pageAdminOrders(state) {
       const thumbBox = (item, size) => `<div class="${size} shrink-0 rounded-lg bg-canvas border border-line overflow-hidden">${(item && itemThumb(item)) || `<span class="w-full h-full flex items-center justify-center text-muted">${ICON.image('w-4 h-4')}</span>`}</div>`
       const productSummary = (order) => {
         const items = parseItems(order.cart_items)
-        const more = items.length > 1 ? ` <span class="text-muted">+${items.length - 1} más</span>` : ''
+        const more = items.length > 1 ? ` <span class="text-muted whitespace-nowrap shrink-0">+${items.length - 1} más</span>` : ''
         return { first: items[0], text: items.length ? `<span class="truncate">${esc(items[0]?.name) || 'Producto'}</span>${more}` : '<span class="text-muted">Sin productos</span>' }
       }
 

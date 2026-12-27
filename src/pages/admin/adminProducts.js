@@ -78,11 +78,11 @@ export function pageAdminProducts(state) {
             </button>
             <button type="button" data-seg="low" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
               <span class="block text-[12px] font-medium text-muted">Stock bajo</span>
-              <span id="kpi-low" class="block font-display font-bold text-warn text-[22px] tnum">${counts.low}</span>
+              <span id="kpi-low" class="block font-display font-bold ${counts.low > 0 ? 'text-warn' : 'text-ink'} text-[22px] tnum">${counts.low}</span>
             </button>
             <button type="button" data-seg="out" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
               <span class="block text-[12px] font-medium text-muted">Agotados</span>
-              <span id="kpi-out" class="block font-display font-bold text-bad text-[22px] tnum">${counts.out}</span>
+              <span id="kpi-out" class="block font-display font-bold ${counts.out > 0 ? 'text-bad' : 'text-ink'} text-[22px] tnum">${counts.out}</span>
             </button>
           </div>
           <button type="button" id="toggle-form-btn" class="adm-btn adm-btn-primary shrink-0">
@@ -94,9 +94,9 @@ export function pageAdminProducts(state) {
         <!-- Table card -->
         <section class="bg-paper rounded-3xl border border-line shadow-card">
           <!-- Pestañas de estado -->
-          <div id="status-tabs" role="tablist" aria-label="Estado del producto" class="flex items-end gap-5 overflow-x-auto adm-scroll-thin px-5 border-b border-line">
+          <div id="status-tabs" role="tablist" aria-label="Estado del producto" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 border-b border-line">
             ${[['all', 'Todos', counts.total], ['published', 'Publicados', counts.published], ['draft', 'Borradores', counts.draft]].map(([v, label, n]) => `
-            <button type="button" role="tab" data-status="${v}" aria-selected="false" class="shrink-0 inline-flex items-center gap-1.5 h-11 -mb-px border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span data-tab-count="${v}" class="tnum text-muted font-medium">${n}</span></button>`).join('')}
+            <button type="button" role="tab" data-status="${v}" aria-selected="false" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span data-tab-count="${v}" class="tnum text-muted font-medium">${n}</span></button>`).join('')}
           </div>
 
           <!-- Toolbar -->
@@ -233,7 +233,7 @@ export function pageAdminProducts(state) {
               </div>
               ${item.kind === 'file' ? '<div class="absolute top-1 left-1 bg-brand text-white text-[9px] font-semibold px-1.5 py-0.5 rounded" title="Se sube al guardar">Nueva</div>' : ''}
               <div class="absolute bottom-0 left-0 right-0 bg-ink/60 text-white text-[10px] px-1.5 py-1 text-center backdrop-blur-sm">
-                ${i === 0 ? '<span class="font-bold">Portada</span>' : `<button type="button" class="underline hover:text-brand-tint w-full" data-cover-kind="${item.kind}" data-cover-idx="${item.idx}">Marcar portada</button>`}
+                ${i === 0 ? '<span class="font-bold">Portada</span>' : `<button type="button" class="underline hover:text-brand-tint w-full whitespace-nowrap" aria-label="Marcar como portada" data-cover-kind="${item.kind}" data-cover-idx="${item.idx}">Elegir</button>`}
               </div>
             </div>
           `).join('')
@@ -257,6 +257,7 @@ export function pageAdminProducts(state) {
             selectedFiles = selectedFiles.filter((_f, i) => i !== idx)
             fileInput.value = ''
           }
+          isDirty = true
           renderPreviews()
         })
 
@@ -273,6 +274,7 @@ export function pageAdminProducts(state) {
               selectedFiles = [item, ...selectedFiles.filter((_f, i) => i !== idx)]
             }
           }
+          isDirty = true
           renderPreviews()
         })
       }
@@ -296,6 +298,7 @@ export function pageAdminProducts(state) {
           e.preventDefault()
           const color = btn.dataset.colorBadge
           selectedColorBadges.has(color) ? selectedColorBadges.delete(color) : selectedColorBadges.add(color)
+          isDirty = true
           updateColorBadges()
         })
       }
@@ -464,6 +467,8 @@ export function pageAdminProducts(state) {
         setText('#kpi-total', c.total)
         setText('#kpi-low', c.low)
         setText('#kpi-out', c.out)
+        qs(root, '#kpi-low')?.classList.toggle('text-warn', c.low > 0); qs(root, '#kpi-low')?.classList.toggle('text-ink', c.low === 0)
+        qs(root, '#kpi-out')?.classList.toggle('text-bad', c.out > 0); qs(root, '#kpi-out')?.classList.toggle('text-ink', c.out === 0)
         setText('[data-tab-count="all"]', c.total)
         setText('[data-tab-count="published"]', c.published)
         setText('[data-tab-count="draft"]', c.draft)

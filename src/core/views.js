@@ -153,11 +153,10 @@ export async function renderRoute(path, state) {
         overlay?.addEventListener('click', closeSidebar)
 
         // Logout Global
-        const logoutBtn = root.querySelector('#admin-logout')
-        logoutBtn?.addEventListener('click', async () => {
+        root.querySelectorAll('[data-admin-logout]').forEach(btn => btn.addEventListener('click', async () => {
           await adminLogout()
           navigate('/admin/login')
-        })
+        }))
 
         // Devolver el cleanup de la vista: sin esto quedaban vivos los
         // suscriptores al store, los timers de pedidos y los modales que

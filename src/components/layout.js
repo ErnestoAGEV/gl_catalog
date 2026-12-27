@@ -400,12 +400,12 @@ export function layoutAdmin({ title, contentHtml, state }) {
           </div>
         </a>
       </div>
-      <nav class="flex-1 overflow-y-auto adm-scroll-thin pb-2" aria-label="Administración">${navHtml}</nav>
+      <nav class="flex-1 overflow-y-auto adm-scroll-thin py-3" aria-label="Administración">${navHtml}</nav>
       <div class="px-3 py-3 mt-auto border-t border-line flex items-center gap-2">
         <p class="min-w-0 flex-1 text-[13px] font-semibold text-ink truncate">Gerencia</p>
         ${footIcon({ tag: 'a', extra: 'href="/"' }, 'Ver tienda', 'store')}
         ${footIcon({ tag: 'a', extra: 'href="/admin/login"' }, 'Seguridad', 'shield')}
-        ${footIcon({ tag: 'button', extra: 'id="admin-logout" type="button"' }, 'Cerrar sesión', 'logout')}
+        ${footIcon({ tag: 'button', extra: 'data-admin-logout type="button"' }, 'Cerrar sesión', 'logout')}
       </div>
     </div>`
 
@@ -427,7 +427,7 @@ export function layoutAdmin({ title, contentHtml, state }) {
           <div class="h-[56px] px-4 md:px-8 flex items-center gap-4">
             <button id="admin-mobile-menu" type="button" aria-label="Abrir menú" class="lg:hidden -ml-1 p-2 rounded-lg text-body hover:bg-line">${I('menu', 'w-5 h-5')}</button>
             <div class="min-w-0">
-              <p class="font-display font-bold text-ink text-[17px] md:text-[19px] tracking-tight leading-none truncate">${pageTitle}</p>
+              <p class="font-display font-bold text-ink text-[17px] md:text-[19px] tracking-tight leading-tight truncate">${pageTitle}</p>
             </div>
             <div class="flex-1"></div>
             <div class="relative">

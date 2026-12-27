@@ -72,7 +72,7 @@ export function productFormHTML(allColors, dynamicCategories, allBrands = []) {
             <!-- ── Description ── -->
             <div>
               <label class="adm-lbl">Descripción</label>
-              <textarea name="description" rows="3" class="adm-fld resize-y" placeholder="Cómo cae, de qué tela es, para quién es. Ej: corte recto slim, tiro largo, cintura media. Mezclilla con stretch."></textarea>
+              <textarea name="description" rows="5" class="adm-fld resize-y" placeholder="Cómo cae, de qué tela es, para quién es. Ej: corte recto slim, tiro largo, cintura media. Mezclilla con stretch."></textarea>
               <p class="text-[11.5px] text-muted mt-1.5">Opcional. Si lo dejas vacío la tienda usa el texto de la familia (Vaxter, Wrangler Slim, etc.). Lo que escribas aquí manda sobre ese texto.</p>
             </div>
 

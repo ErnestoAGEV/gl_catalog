@@ -10,7 +10,7 @@ const baseOriginal = (p) => (p.baseOriginalPrice !== undefined ? p.baseOriginalP
 function stockBadge(p) {
   const pill = (cls, txt) => `<span class="inline-flex items-center px-2 h-[22px] rounded-md text-[11.5px] font-semibold whitespace-nowrap tnum ${cls}">${txt}</span>`
   const state = stockState(p.stock)
-  if (state === 'infinite') return pill('bg-brand-tint text-brand', '∞ Ilimitado')
+  if (state === 'infinite') return '<span class="text-[13px] text-muted whitespace-nowrap">∞ Ilimitado</span>'
   if (state === 'out') return pill('bg-bad-tint text-bad', 'Agotado')
   const n = Number(p.stock)
   return state === 'low' ? pill('bg-warn-tint text-warn', `${n} · bajo`) : pill('bg-canvas text-ink', `${n} en stock`)
