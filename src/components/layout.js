@@ -287,16 +287,15 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
 
 // Pedidos por atender en el menú: se cachea para que el re-render de cada navegación no parpadee
 let navBadgeCount = 0
-const badgeAttrs = (n) => `${n > 0 ? '' : ' hidden'} aria-label="${n} pedidos por atender"`
-const navBadgeHtml = () => `<span data-nav-badge${badgeAttrs(navBadgeCount)} class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-white text-[11px] font-bold tnum items-center justify-center ${navBadgeCount > 0 ? 'inline-flex' : ''}">${navBadgeCount}</span>`
+const badgeInner = (n) => `<span aria-hidden="true">${n}</span><span class="sr-only">${n} pedidos por atender</span>`
+const navBadgeHtml = () => `<span data-nav-badge${navBadgeCount > 0 ? '' : ' hidden'} class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-white text-[11px] font-bold tnum items-center justify-center ${navBadgeCount > 0 ? 'inline-flex' : ''}">${badgeInner(navBadgeCount)}</span>`
 
 export function setNavBadge(orders) {
   navBadgeCount = attentionTotal(attentionGroups(orders))
   document.querySelectorAll('[data-nav-badge]').forEach((el) => {
-    el.textContent = navBadgeCount
+    el.innerHTML = badgeInner(navBadgeCount)
     el.hidden = navBadgeCount === 0
     el.classList.toggle('inline-flex', navBadgeCount > 0)
-    el.setAttribute('aria-label', `${navBadgeCount} pedidos por atender`)
   })
 }
 
@@ -374,12 +373,12 @@ export function layoutAdmin({ title, contentHtml, state }) {
   })
 
   const navHtml = groups.map(g => `
-    <div class="px-3 mt-5 first:mt-0">
-      <p class="eyebrow text-muted px-3 mb-2">${g.name}</p>
-      <div class="space-y-0.5">
+    <div class="px-3 mt-[12px] first:mt-0">
+      <p class="eyebrow text-muted px-3 mb-[4px]">${g.name}</p>
+      <div class="space-y-px">
         ${g.items.map(n => {
           const on = currentPath === n.path || currentPath.startsWith(n.path + '/') || (currentPath === '/admin' && n.path === '/admin/dashboard')
-          return `<a href="${n.path}"${on ? ' aria-current="page"' : ''} class="group flex items-center gap-3 px-3 h-10 rounded-[11px] text-[14px] transition-colors ${on ? 'bg-brand-tint text-brand font-semibold' : 'text-body font-medium hover:bg-canvas'}">
+          return `<a href="${n.path}"${on ? ' aria-current="page"' : ''} class="group flex items-center gap-2.5 px-3 h-10 lg:h-[34px] rounded-[11px] text-[14px] transition-colors ${on ? 'bg-brand-tint text-brand font-semibold' : 'text-body font-medium hover:bg-line/60'}">
             <span class="${on ? 'text-brand' : 'text-muted'}">${I(n.icon)}</span>
             <span class="flex-1 min-w-0 truncate">${n.label}</span>
             ${n.badge ? navBadgeHtml() : ''}
@@ -388,10 +387,11 @@ export function layoutAdmin({ title, contentHtml, state }) {
       </div>
     </div>`).join('')
 
-  const footLink = 'flex items-center gap-1.5 px-2 h-8 rounded-lg text-[12px] font-medium text-muted hover:text-ink hover:bg-canvas transition-colors'
+  const footBtn = 'flex items-center justify-center w-8 h-8 rounded-lg text-muted hover:text-ink hover:bg-line/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand'
+  const footIcon = (attrs, label, icon) => `<${attrs.tag} ${attrs.extra} title="${label}" aria-label="${label}" class="${footBtn}">${I(icon, 'w-4 h-4')}<span class="sr-only">${label}</span></${attrs.tag}>`
   const sidebarContent = `
     <div class="flex flex-col h-full">
-      <div class="px-6 pt-5 pb-4">
+      <div class="px-6 pt-5 pb-4 border-b border-line">
         <a href="/admin/dashboard" class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-[10px] bg-ink flex items-center justify-center">
             <span class="font-display font-extrabold text-white text-[15px] tracking-tight">G&L</span>
@@ -402,17 +402,13 @@ export function layoutAdmin({ title, contentHtml, state }) {
           </div>
         </a>
       </div>
-      <nav class="flex-1 overflow-y-auto adm-scroll-thin pb-4" aria-label="Administración">${navHtml}</nav>
-      <div class="px-4 py-4 mt-auto border-t border-line">
-        <div class="flex items-center gap-2 px-2 mb-2">
-          <div class="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white text-[12px] font-bold shrink-0">GL</div>
-          <p class="min-w-0 flex-1 text-[13px] font-semibold text-ink truncate">Gerencia</p>
-        </div>
-        <div class="flex flex-wrap gap-x-0.5">
-          <a href="/" title="Ver tienda" aria-label="Ver tienda" class="${footLink}">${I('store', 'w-4 h-4')}Ver tienda</a>
-          <a href="/admin/login" title="Seguridad" aria-label="Seguridad" class="${footLink}">${I('shield', 'w-4 h-4')}Seguridad</a>
-          <button id="admin-logout" type="button" title="Cerrar sesión" aria-label="Cerrar sesión" class="${footLink}">${I('logout', 'w-4 h-4')}Salir</button>
-        </div>
+      <nav class="flex-1 overflow-y-auto adm-scroll-thin pb-2" aria-label="Administración">${navHtml}</nav>
+      <div class="px-3 py-3 mt-auto border-t border-line flex items-center gap-2">
+        <div class="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white text-[12px] font-bold shrink-0">GL</div>
+        <p class="min-w-0 flex-1 text-[13px] font-semibold text-ink truncate">Gerencia</p>
+        ${footIcon({ tag: 'a', extra: 'href="/"' }, 'Ver tienda', 'store')}
+        ${footIcon({ tag: 'a', extra: 'href="/admin/login"' }, 'Seguridad', 'shield')}
+        ${footIcon({ tag: 'button', extra: 'id="admin-logout" type="button"' }, 'Cerrar sesión', 'logout')}
       </div>
     </div>`
 
@@ -431,10 +427,10 @@ export function layoutAdmin({ title, contentHtml, state }) {
       <div class="flex-1 lg:ml-[264px] min-w-0 flex flex-col">
         <!-- Topbar -->
         <header class="sticky top-0 z-20 backdrop-blur-md border-b border-line" style="background:rgba(245,246,248,0.85)">
-          <div class="h-16 px-4 md:px-8 flex items-center gap-4">
+          <div class="h-[56px] px-4 md:px-8 flex items-center gap-4">
             <button id="admin-mobile-menu" type="button" aria-label="Abrir menú" class="lg:hidden -ml-1 p-2 rounded-lg text-body hover:bg-line">${I('menu', 'w-5 h-5')}</button>
             <div class="min-w-0">
-              <h1 class="font-display font-bold text-ink text-[17px] md:text-[19px] tracking-tight leading-none truncate">${pageTitle}</h1>
+              <p class="font-display font-bold text-ink text-[17px] md:text-[19px] tracking-tight leading-none truncate">${pageTitle}</p>
             </div>
             <div class="flex-1"></div>
             <div class="relative">

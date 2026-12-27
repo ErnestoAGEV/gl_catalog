@@ -141,6 +141,7 @@ export async function startApp(mountEl) {
 
     const bootstrap = async () => {
       const orders = await getAdminOrders()
+      // El badge conserva su último valor a propósito: getAdminOrders devuelve [] también en errores.
       if (stopped || !orders.length) return
       setNavBadge(orders)
       orders.forEach(order => {
@@ -154,6 +155,7 @@ export async function startApp(mountEl) {
       checking = true
       try {
         const orders = await getAdminOrders()
+        // Igual que arriba: [] puede ser un error, no "cero pedidos"; no se toca el badge.
         if (stopped || !orders.length) return
         setNavBadge(orders)
 
