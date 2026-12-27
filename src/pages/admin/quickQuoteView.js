@@ -27,19 +27,19 @@ export function quickQuoteHtml(r, { paid } = {}) {
     const t = r[key]
     if (!t) return ''
     const name = t.carrier === 'local' ? 'Entrega local' : `${TIER_NAMES[key]} · ${carrierName(t.carrier)}`
-    return `<li class="flex items-baseline justify-between gap-3"><span>${esc(name)}<span class="text-faint">${days(t.days)}</span></span><span class="font-semibold text-ink tnum">${formatMoney(t.price)}</span></li>`
+    return `<li class="flex items-baseline justify-between gap-3"><span>${esc(name)}<span class="text-muted">${days(t.days)}</span></span><span class="font-semibold text-ink tnum">${formatMoney(t.price)}</span></li>`
   }
   const c = r.error ? null : charges(r, paid)
   const row = (name, amount) => `<li class="flex items-baseline justify-between gap-3"><span>${name}</span><span class="font-semibold text-ink tnum">${amount === 0 ? 'Gratis' : formatMoney(amount)}</span></li>`
-  const missing = c && !c.free && Number(r.freeShippingMin) > paid ? `<p class="text-[12px] text-faint">Le faltan ${formatMoney(r.freeShippingMin - paid)} para envío gratis.</p>` : ''
+  const missing = c && !c.free && Number(r.freeShippingMin) > paid ? `<p class="text-[12px] text-muted">Le faltan ${formatMoney(r.freeShippingMin - paid)} para envío gratis.</p>` : ''
   const pays = c ? `<div><p class="adm-lbl">El cliente paga (compra de ${formatMoney(paid)})</p><ul class="text-[13.5px] text-body space-y-1">${row(r.standard.carrier === 'local' ? 'Entrega local' : TIER_NAMES.standard, c.standard)}${c.express == null ? '' : row(TIER_NAMES.express, c.express)}</ul>${missing}</div>` : ''
-  const options = (r.options ?? []).map((o) => `<li class="flex items-baseline justify-between gap-3"><span>${esc(carrierName(o.carrier))} · ${esc(o.service)}<span class="text-faint">${days(o.days)}</span></span><span class="tnum">${cents(o.cost)}</span></li>`).join('')
+  const options = (r.options ?? []).map((o) => `<li class="flex items-baseline justify-between gap-3"><span>${esc(carrierName(o.carrier))} · ${esc(o.service)}<span class="text-muted">${days(o.days)}</span></span><span class="tnum">${cents(o.cost)}</span></li>`).join('')
   return `<div class="space-y-3">
     ${head ? `<p class="text-[13px] text-muted">${esc(head)}</p>` : ''}
     <div><p class="adm-lbl">Precio al cliente</p><ul class="text-[13.5px] text-body space-y-1">${tier('standard')}${tier('express')}</ul></div>
     ${pays}
-    ${r.package ? '<p class="text-[12px] text-faint">Peso estimado con el peso por categoría de esta página.</p>' : ''}
-    ${Number(r.freeShippingMin) > 0 ? `<p class="text-[12px] text-faint">Compras desde ${formatMoney(r.freeShippingMin)} tienen Estándar gratis.</p>` : ''}
+    ${r.package ? '<p class="text-[12px] text-muted">Peso estimado con el peso por categoría de esta página.</p>' : ''}
+    ${Number(r.freeShippingMin) > 0 ? `<p class="text-[12px] text-muted">Compras desde ${formatMoney(r.freeShippingMin)} tienen Estándar gratis.</p>` : ''}
     ${options ? `<details class="text-[13px]"><summary class="cursor-pointer text-brand">Costo real en Envia</summary><ul class="text-body space-y-1 mt-2">${options}</ul></details>` : ''}
   </div>`
 }

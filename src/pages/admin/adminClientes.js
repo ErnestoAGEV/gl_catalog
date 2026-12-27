@@ -3,7 +3,8 @@ import { formatMoney } from '../../utils/format.js'
 import { csvRow } from '../../utils/csv.js'
 import { lockScroll, unlockScroll } from '../../utils/dom.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
-import { ICON, statCard, statusPill } from './adminIcons.js'
+import { ICON, statusPill } from './adminIcons.js'
+import { shortRef } from './dashboardData.js'
 
 function initials(name) {
   return (name || '?').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
@@ -144,59 +145,60 @@ export function pageAdminClientes(state) {
 
         clientsRoot.innerHTML = `
           <div class="admin-view-in space-y-6">
-            <!-- KPIs -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 admin-stagger">
-              ${statCard({ eyebrow: 'Total clientes', value: customers.length.toLocaleString(), icon: 'users', foot: 'clientes unicos' })}
-              ${statCard({ eyebrow: 'Nuevos (7 dias)', value: newCustomers.toString(), icon: 'trendUp', accent: '#1E9E6A', delta: newCustomers > 0 ? `+${newCustomers}` : '0', deltaDir: newCustomers > 0 ? 'up' : 'flat', foot: 'esta semana' })}
-              ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(globalTicket), icon: 'cash', foot: 'pedidos pagados' })}
-              ${statCard({ eyebrow: 'Tasa recompra', value: `${repeatRate}%`, icon: 'sparkle', accent: '#7C3AED', foot: 'con 2+ pedidos' })}
+            <!-- Resumen -->
+            <div role="group" aria-label="Resumen de clientes" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-2 min-[1280px]:grid-cols-4 overflow-hidden">
+              ${[
+                ['Clientes', customers.length.toLocaleString(), 'text-ink'],
+                ['Nuevos (7 días)', newCustomers.toString(), newCustomers > 0 ? 'text-ok' : 'text-ink'],
+                ['Ticket promedio', formatMoney(globalTicket), 'text-ink'],
+                ['Recompra', `${repeatRate}%`, 'text-ink'],
+              ].map(([label, value, tone], i) => `
+              <div class="px-5 py-3 border-line ${i % 2 ? 'border-l' : ''} ${i ? 'min-[1280px]:border-l' : ''} ${i > 1 ? 'max-[1279px]:border-t min-[1280px]:border-t-0' : ''}">
+                <span class="block text-[12px] font-medium text-muted">${label}</span>
+                <span class="block font-display font-bold ${tone} text-[22px] tnum">${value}</span>
+              </div>`).join('')}
             </div>
 
             <!-- Toolbar + table -->
             <div class="bg-paper rounded-3xl border border-line shadow-card">
               <div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-b border-line">
                 <div class="relative flex-1 min-w-0">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint">${ICON.search('w-[18px] h-[18px]')}</span>
-                  <input id="clients-search" placeholder="Buscar por nombre o WhatsApp..." class="adm-fld pl-10" value="${esc(searchTerm)}" />
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${ICON.search('w-[18px] h-[18px]')}</span>
+                  <input id="clients-search" placeholder="Buscar por nombre o WhatsApp..." aria-label="Buscar clientes" class="adm-fld pl-10" value="${esc(searchTerm)}" />
                 </div>
                 <button id="clients-export" class="adm-btn adm-btn-ghost">${ICON.arrowUpR('w-4 h-4')} Exportar CSV</button>
               </div>
 
               <!-- Desktop table -->
-              <div class="hidden md:block overflow-x-auto adm-scroll-thin">
-                <table class="w-full min-w-[700px]">
+              <div class="hidden md:block">
+                <table class="w-full">
                   <thead>
                     <tr class="text-left">
-                      <th class="eyebrow text-faint font-medium px-5 py-3">Cliente</th>
-                      <th class="eyebrow text-faint font-medium px-5 py-3">WhatsApp</th>
-                      <th class="eyebrow text-faint font-medium px-5 py-3 cursor-pointer select-none" data-sort="orderCount">
-                        <span class="inline-flex items-center gap-1">Órdenes ${sortKey === 'orderCount' ? (sortDir === 'asc' ? ICON.chevUp('w-3.5 h-3.5') : ICON.chevDown('w-3.5 h-3.5')) : ''}</span>
-                      </th>
-                      <th class="eyebrow text-faint font-medium px-5 py-3 text-right cursor-pointer select-none" data-sort="totalSpent">
-                        <span class="inline-flex items-center gap-1">Total gastado ${sortKey === 'totalSpent' ? (sortDir === 'asc' ? ICON.chevUp('w-3.5 h-3.5') : ICON.chevDown('w-3.5 h-3.5')) : ''}</span>
-                      </th>
-                      <th class="eyebrow text-faint font-medium px-5 py-3 cursor-pointer select-none" data-sort="lastOrder">
-                        <span class="inline-flex items-center gap-1">Ultima compra ${sortKey === 'lastOrder' ? (sortDir === 'asc' ? ICON.chevUp('w-3.5 h-3.5') : ICON.chevDown('w-3.5 h-3.5')) : ''}</span>
-                      </th>
-                      <th class="eyebrow text-faint font-medium px-5 py-3 text-right cursor-pointer select-none" data-sort="ticketAvg">
-                        <span class="inline-flex items-center gap-1">Ticket promedio ${sortKey === 'ticketAvg' ? (sortDir === 'asc' ? ICON.chevUp('w-3.5 h-3.5') : ICON.chevDown('w-3.5 h-3.5')) : ''}</span>
-                      </th>
+                      <th scope="col" class="eyebrow text-muted font-medium px-4 py-3">Cliente</th>
+                      ${[['orderCount', 'Pedidos', ''], ['totalSpent', 'Total gastado', 'text-right'], ['lastOrder', 'Última compra', ''], ['ticketAvg', 'Ticket promedio', 'text-right']].map(([k, l, al]) => `
+                      <th scope="col" class="eyebrow text-muted font-medium px-4 py-3 whitespace-nowrap ${al}" ${sortKey === k ? `aria-sort="${sortDir === 'asc' ? 'ascending' : 'descending'}"` : ''}>
+                        <button type="button" data-sort="${k}" class="inline-flex items-center gap-1 uppercase hover:text-ink transition-colors rounded">${l}${sortKey === k ? (sortDir === 'asc' ? ICON.chevUp('w-3.5 h-3.5') : ICON.chevDown('w-3.5 h-3.5')) : ''}</button>
+                      </th>`).join('')}
+                      <th scope="col" class="w-10"><span class="sr-only">Abrir ficha</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     ${filtered.length ? filtered.map(c => `
-                      <tr class="border-t border-line hover:bg-canvas transition-colors cursor-pointer" data-client-row data-wa="${esc(c.whatsapp)}">
-                        <td class="px-5 py-3.5">
+                      <tr class="border-t border-line hover:bg-canvas transition-colors cursor-pointer" tabindex="0" data-client-row data-wa="${esc(c.whatsapp)}">
+                        <td class="px-4 py-3.5">
                           <div class="flex items-center gap-2.5">
                             <div class="w-9 h-9 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[12px] font-bold shrink-0">${esc(initials(c.name))}</div>
-                            <span class="text-[13.5px] font-semibold text-ink truncate">${esc(c.name)}</span>
+                            <div class="min-w-0">
+                              <p class="text-[13.5px] font-semibold text-ink truncate max-w-[240px]">${esc(c.name)}</p>
+                              <p class="text-[12px] text-muted tnum">${esc(c.whatsapp)}</p>
+                            </div>
                           </div>
                         </td>
-                        <td class="px-5 py-3.5"><span class="text-[13px] text-body tnum">${esc(c.whatsapp)}</span></td>
-                        <td class="px-5 py-3.5"><span class="text-[13.5px] font-semibold text-ink tnum">${c.orderCount}</span></td>
-                        <td class="px-5 py-3.5 text-right"><span class="font-bold text-ink text-[14px] tnum">${formatMoney(c.totalSpent)}</span></td>
-                        <td class="px-5 py-3.5"><span class="text-[13px] text-body">${relTime(c.lastOrder)}</span></td>
-                        <td class="px-5 py-3.5 text-right"><span class="text-[13px] font-semibold text-ink tnum">${formatMoney(c.ticketAvg)}</span></td>
+                        <td class="px-4 py-3.5 whitespace-nowrap"><span class="text-[13.5px] font-semibold text-ink tnum">${c.orderCount}</span></td>
+                        <td class="px-4 py-3.5 text-right whitespace-nowrap"><span class="font-bold text-ink text-[14px] tnum">${formatMoney(c.totalSpent)}</span></td>
+                        <td class="px-4 py-3.5 whitespace-nowrap"><span class="text-[13px] text-body">${relTime(c.lastOrder)}</span></td>
+                        <td class="px-4 py-3.5 text-right whitespace-nowrap"><span class="text-[13px] font-semibold text-ink tnum">${formatMoney(c.ticketAvg)}</span></td>
+                        <td class="pr-4 py-3.5 text-muted">${ICON.chevRight('w-4 h-4')}</td>
                       </tr>
                     `).join('') : `
                       <tr><td colspan="6" class="px-5 py-16 text-center">
@@ -212,13 +214,13 @@ export function pageAdminClientes(state) {
               <!-- Mobile cards -->
               <div class="md:hidden divide-y divide-line">
                 ${filtered.length ? filtered.map(c => `
-                  <div class="p-4 active:bg-canvas transition-colors cursor-pointer" data-client-row data-wa="${esc(c.whatsapp)}">
+                  <div class="p-4 active:bg-canvas transition-colors cursor-pointer" tabindex="0" data-client-row data-wa="${esc(c.whatsapp)}">
                     <div class="flex items-start justify-between gap-3">
                       <div class="flex items-center gap-2.5 min-w-0">
                         <div class="w-9 h-9 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[12px] font-bold shrink-0">${esc(initials(c.name))}</div>
                         <div class="min-w-0">
                           <p class="text-[14px] font-semibold text-ink truncate">${esc(c.name)}</p>
-                          <p class="text-[11.5px] text-faint tnum">${esc(c.whatsapp)}</p>
+                          <p class="text-[11.5px] text-muted tnum">${esc(c.whatsapp)}</p>
                         </div>
                       </div>
                       <p class="font-bold text-ink text-[15px] tnum shrink-0">${formatMoney(c.totalSpent)}</p>
@@ -263,6 +265,7 @@ export function pageAdminClientes(state) {
               sortDir = 'desc'
             }
             render()
+            clientsRoot.querySelector(`[data-sort="${key}"]`)?.focus()
           })
         })
 
@@ -286,10 +289,15 @@ export function pageAdminClientes(state) {
 
         // ── Wire row clicks → detail drawer ──
         clientsRoot.querySelectorAll('[data-client-row]').forEach(row => {
-          row.addEventListener('click', () => {
-            const wa = row.dataset.wa
-            const customer = customers.find(c => c.whatsapp === wa)
+          const open = () => {
+            const customer = customers.find(c => c.whatsapp === row.dataset.wa)
             if (customer) openDrawer(customer)
+          }
+          row.addEventListener('click', open)
+          row.addEventListener('keydown', (e) => {
+            if (e.target !== row || (e.key !== 'Enter' && e.key !== ' ')) return
+            e.preventDefault()
+            open()
           })
         })
       }
@@ -304,46 +312,39 @@ export function pageAdminClientes(state) {
         drawer.className = 'fixed inset-0 layer-modal'
         drawer.innerHTML = `
           <div data-backdrop class="absolute inset-0 bg-ink/50 backdrop-blur-sm adm-anim-fade"></div>
-          <aside class="absolute top-0 right-0 h-full w-full max-w-lg bg-paper border-l border-line shadow-pop overflow-y-auto adm-scroll-thin adm-anim-drawer">
-            <div class="sticky top-0 bg-paper border-b border-line px-5 py-4 flex items-center justify-between z-10">
-              <h3 class="font-display font-bold text-ink text-[17px]">Detalle de cliente</h3>
-              <button data-close class="w-9 h-9 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
+          <aside role="dialog" aria-modal="true" aria-labelledby="client-drawer-title" class="absolute top-0 right-0 h-full w-full max-w-lg bg-paper border-l border-line shadow-pop overflow-y-auto adm-scroll-thin adm-anim-drawer">
+            <div class="sticky top-0 bg-paper border-b border-line px-5 py-4 flex items-center justify-between gap-3 z-10">
+              <h3 id="client-drawer-title" class="font-display font-bold text-ink text-[17px] truncate">${esc(customer.name)}</h3>
+              <button data-close aria-label="Cerrar" class="w-9 h-9 shrink-0 rounded-[10px] border border-line bg-paper flex items-center justify-center text-muted hover:text-ink transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
             </div>
             <div class="p-5 space-y-4">
-              <!-- Customer header -->
-              <div class="bg-paper rounded-xl2 border border-line p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-12 h-12 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[16px] font-bold">${esc(initials(customer.name))}</div>
-                  <div class="min-w-0 flex-1">
-                    <p class="font-semibold text-ink text-[16px] truncate">${esc(customer.name)}</p>
-                    <a href="https://wa.me/${customer.whatsapp.replace(/\D+/g, '')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[13px] text-brand hover:text-brand-ink transition-colors tnum">
-                      ${ICON.whatsapp('w-4 h-4')}${esc(customer.whatsapp)}
-                    </a>
-                  </div>
+              <!-- Cabecera -->
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center text-[22px] font-bold shrink-0 text-white" style="background:${avatarColor(customer.name)}">${esc(initials(customer.name))}</div>
+                <div class="min-w-0 flex-1">
+                  <p class="font-display font-bold text-ink text-[18px] truncate">${esc(customer.name)}</p>
+                  <a href="https://wa.me/${esc(customer.whatsapp.replace(/\D+/g, ''))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-[13px] text-brand hover:text-brand-ink transition-colors tnum">
+                    ${ICON.whatsapp('w-4 h-4')}${esc(customer.whatsapp)}
+                  </a>
+                  <p class="text-[12px] text-muted mt-0.5">Cliente desde ${formatDate(customer.firstOrder)}</p>
                 </div>
               </div>
 
-              <!-- Summary stats -->
-              <div class="grid grid-cols-2 gap-2">
-                <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                  <p class="eyebrow text-faint mb-1.5">Pedidos</p>
-                  <p class="font-display font-bold text-ink text-[18px] tnum">${customer.orderCount}</p>
-                </div>
-                <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                  <p class="eyebrow text-faint mb-1.5">Total gastado</p>
-                  <p class="font-display font-bold text-ink text-[18px] tnum">${formatMoney(customer.totalSpent)}</p>
-                </div>
-                <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                  <p class="eyebrow text-faint mb-1.5">Ticket promedio</p>
-                  <p class="font-display font-bold text-ink text-[18px] tnum">${formatMoney(customer.ticketAvg)}</p>
-                </div>
-                <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                  <p class="eyebrow text-faint mb-1.5">Primera compra</p>
-                  <p class="text-[13px] font-semibold text-ink">${formatDate(customer.firstOrder)}</p>
-                </div>
+              <!-- Totales -->
+              <div class="bg-paper rounded-xl2 border border-line grid grid-cols-2 overflow-hidden">
+                ${[
+                  ['Pedidos', String(customer.orderCount)],
+                  ['Total gastado', formatMoney(customer.totalSpent)],
+                  ['Ticket promedio', formatMoney(customer.ticketAvg)],
+                  ['Última compra', formatDate(customer.lastOrder)],
+                ].map(([l, v], i) => `
+                <div class="px-4 py-3 border-line ${i % 2 ? 'border-l' : ''} ${i > 1 ? 'border-t' : ''}">
+                  <p class="text-[12px] font-medium text-muted">${l}</p>
+                  <p class="font-display font-bold text-ink text-[17px] tnum">${esc(v)}</p>
+                </div>`).join('')}
               </div>
 
-              <!-- Orders list -->
+              <!-- Pedidos -->
               <div class="bg-paper rounded-xl2 border border-line overflow-hidden">
                 <div class="px-4 py-3 border-b border-line flex items-center justify-between">
                   <p class="font-semibold text-ink text-[14px]">Historial de pedidos</p>
@@ -359,17 +360,17 @@ export function pageAdminClientes(state) {
                         ? items.slice(0, 3).map(i => `${i.qty || 1}x ${i.name || 'Producto'}`).join(', ') + (items.length > 3 ? ` +${items.length - 3} mas` : '')
                         : 'Sin productos'
                       return `
-                        <div class="px-4 py-3">
-                          <div class="flex items-center justify-between mb-1.5">
-                            <span class="text-[13px] font-semibold text-ink tnum">#${String(o.id).slice(0, 8)}</span>
+                        <a href="/admin/orders?pedido=${esc(o.id)}" class="block px-4 py-3 hover:bg-canvas transition-colors">
+                          <div class="flex items-center justify-between gap-3 mb-1.5">
+                            <span class="text-[13px] font-semibold text-ink tnum">${esc(shortRef(o.id))}</span>
                             ${statusPill(o.status)}
                           </div>
-                          <div class="flex items-center justify-between">
+                          <div class="flex items-center justify-between gap-3">
                             <span class="text-[12px] text-muted">${formatDate(o.created_at)}</span>
                             <span class="text-[13px] font-bold text-ink tnum">${formatMoney(o.total || 0)}</span>
                           </div>
-                          <p class="text-[11.5px] text-faint mt-1 truncate">${esc(summary)}</p>
-                        </div>`
+                          <p class="text-[12px] text-muted mt-1 truncate">${esc(summary)}</p>
+                        </a>`
                     }).join('')}
                 </div>
               </div>
@@ -379,12 +380,24 @@ export function pageAdminClientes(state) {
         document.body.appendChild(drawer)
         lockScroll()
 
-        const close = () => {
+        const opener = document.activeElement
+        const onKey = (e) => { if (e.key === 'Escape') close() }
+        const close = (restore = true) => {
+          document.removeEventListener('keydown', onKey)
           drawer.remove()
           unlockScroll()
+          if (!restore) return
+          // render() puede haber reemplazado la fila: se busca la visible con el mismo WhatsApp
+          const row = opener?.isConnected ? opener : [...clientsRoot.querySelectorAll('[data-client-row]')].find(r => r.dataset.wa === customer.whatsapp && r.offsetParent)
+          row?.focus()
         }
-        drawer.querySelector('[data-close]').addEventListener('click', close)
-        drawer.querySelector('[data-backdrop]').addEventListener('click', close)
+        document.addEventListener('keydown', onKey)
+        const closeBtn = drawer.querySelector('[data-close]')
+        closeBtn.addEventListener('click', () => close())
+        drawer.querySelector('[data-backdrop]').addEventListener('click', () => close())
+        // El enlace a Pedidos navega (router SPA): se cierra sin devolver el foco
+        drawer.querySelectorAll('a[href^="/admin/orders"]').forEach(a => a.addEventListener('click', () => close(false)))
+        closeBtn.focus()
       }
 
       render()

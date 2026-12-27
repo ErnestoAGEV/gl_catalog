@@ -27,7 +27,7 @@ const boxFields = (key, label, v = {}) => `
     <legend class="adm-lbl">${label}</legend>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
       ${[['length', 'Largo (cm)'], ['width', 'Ancho (cm)'], ['height', 'Alto (cm)'], ['max_grams', 'Peso máx. (g)']].map(([f, l]) => `
-        <div><label class="text-[11px] text-faint" for="sh-${key}-${f}">${l}</label>
+        <div><label class="text-[11px] text-muted" for="sh-${key}-${f}">${l}</label>
         <input id="sh-${key}-${f}" name="${key}.${f}" type="number" min="1" max="${f === 'max_grams' ? 30000 : 200}" step="1" required value="${esc(v[f])}" class="adm-fld tnum" /></div>`).join('')}
     </div>
   </fieldset>`
@@ -40,13 +40,8 @@ export function pageAdminShipping() {
   return {
     title: 'Envíos | G&L Admin',
     html: `
-      <div class="admin-view-in space-y-6 max-w-3xl">
-        <div>
-          <p class="eyebrow text-faint">Tienda</p>
-          <h1 class="font-display font-extrabold text-ink text-[24px] tracking-tight mt-0.5">Envíos</h1>
-          <p class="text-[13px] text-muted mt-1">Los cambios se aplican en la siguiente cotización del checkout.</p>
-        </div>
-        <div id="shipping-body"><div class="py-12 text-center text-faint animate-pulse text-[13px]">Cargando ajustes...</div></div>
+      <div class="admin-view-in space-y-6">
+        <div id="shipping-body"><div class="py-12 text-center text-muted animate-pulse text-[13px]">Cargando ajustes...</div></div>
       </div>`,
 
     async onMount(root) {
@@ -66,21 +61,22 @@ export function pageAdminShipping() {
           <div class="flex flex-wrap items-center gap-2.5 py-2.5 border-t border-line first:border-t-0" data-row="${esc(cat)}">
             <div class="flex-1 min-w-[140px]">
               <p class="text-[13.5px] font-semibold text-ink">${esc(cat)}</p>
-              ${w ? '' : `<p class="text-[11px] text-faint">Usa el valor por defecto (${esc(s.default_grams)} g)</p>`}
+              ${w ? '' : `<p class="text-[11px] text-muted">Usa el valor por defecto (${esc(s.default_grams)} g)</p>`}
             </div>
             <input data-grams type="number" min="1" max="30000" step="1" value="${esc(w?.grams)}" placeholder="gramos" aria-label="Gramos de ${esc(cat)}" class="adm-fld tnum w-28" />
             <label class="flex items-center gap-1.5 text-[13px] text-body"><input data-box type="checkbox" class="w-4 h-4 accent-brand" ${w?.needs_box ? 'checked' : ''}> Va en caja</label>
-            <button type="button" data-save class="adm-btn adm-btn-ink h-9 px-3 text-[13px]">Guardar</button>
+            <button type="button" data-save class="adm-btn adm-btn-ghost h-9 px-3 text-[13px]">Guardar</button>
             ${w ? `<button type="button" data-del class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Quitar (usará el valor por defecto)" aria-label="Quitar ${esc(cat)}">${ICON.trash('w-4 h-4')}</button>` : ''}
           </div>`
       }
 
       body.innerHTML = `
         <div class="space-y-6">
-          <p id="envia-balance" class="text-[13px] text-body empty:hidden" aria-live="polite"></p>
+         <div class="grid min-[1280px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
+            <p id="envia-balance" class="text-[13px] text-body bg-canvas rounded-xl2 px-3 py-2 mb-4 empty:hidden" aria-live="polite"></p>
             <h2 class="font-display font-bold text-ink text-[16px] mb-1">Cotizar envío</h2>
-            <p class="text-[12px] text-faint mb-3">Escribe el código postal del cliente. Elige qué se envía para usar el peso de cada categoría; es aproximado.</p>
+            <p class="text-[12px] text-muted mb-3">Escribe el código postal del cliente. Elige qué se envía para usar el peso de cada categoría; es aproximado.</p>
             <form id="quick-quote" class="space-y-3" novalidate>
               <div><label class="adm-lbl" for="qq-zip">Código postal</label>
                 <input id="qq-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="adm-fld tnum w-32" /></div>
@@ -88,10 +84,10 @@ export function pageAdminShipping() {
                 <legend class="adm-lbl">Qué se envía</legend>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   ${(categories.length ? categories : [null]).map((cat, i) => `
-                    <div><label class="text-[11px] text-faint" for="qq-q${i}">${cat ? esc(cat) : 'Prendas'}</label>
+                    <div><label class="text-[11px] text-muted" for="qq-q${i}">${cat ? esc(cat) : 'Prendas'}</label>
                     <input id="qq-q${i}" data-qty data-cat="${esc(cat)}" type="number" min="0" max="30" step="1" value="0" aria-label="${cat ? 'Cantidad de ' + esc(cat) : 'Cantidad de prendas'}" class="adm-fld tnum" /></div>`).join('')}
                 </div>
-                <p id="qq-total" class="text-[12px] text-faint mt-2" aria-live="polite">0 prendas</p>
+                <p id="qq-total" class="text-[12px] text-muted mt-2" aria-live="polite">0 prendas</p>
               </fieldset>
               <fieldset>
                 <legend class="adm-lbl">Empaque</legend>
@@ -109,12 +105,13 @@ export function pageAdminShipping() {
 
           <section class="bg-paper rounded-3xl border border-line shadow-card p-5">
             <h2 class="font-display font-bold text-ink text-[16px] mb-1">Peso por categoría</h2>
-            <p class="text-[12px] text-faint mb-3">Gramos por pieza. Las categorías sin fila usan el valor por defecto.</p>
+            <p class="text-[12px] text-muted mb-3">Gramos por pieza. Las categorías sin fila usan el valor por defecto.</p>
             <div id="weights">${categories.map(weightRow).join('') || '<p class="text-[13px] text-muted">Sin categorías.</p>'}</div>
           </section>
+         </div>
 
-          <form id="settings-form" class="bg-paper rounded-3xl border border-line shadow-card p-5 space-y-5" novalidate>
-            <fieldset>
+          <form id="settings-form" class="bg-paper rounded-3xl border border-line shadow-card p-5 grid min-[1280px]:grid-cols-2 gap-x-10 gap-y-6 items-start" novalidate>
+            <fieldset class="min-[1280px]:col-span-2">
               <legend class="font-display font-bold text-ink text-[16px] mb-2">Paqueterías</legend>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 ${CARRIERS.map(c => `<label class="flex items-center gap-2 text-[13.5px] text-body bg-canvas rounded-xl2 px-3 py-2 cursor-pointer"><input type="checkbox" name="carriers" value="${c}" class="w-4 h-4 accent-brand" ${(s.carriers || []).includes(c) ? 'checked' : ''}> ${esc(carrierName(c))}</label>`).join('')}
@@ -132,7 +129,7 @@ export function pageAdminShipping() {
               <div class="grid sm:grid-cols-2 gap-3">
                 ${textField('o-name', 'Nombre *', o.name, 'required')}
                 <div>${textField('o-phone', 'Teléfono *', o.phone, 'required inputmode="tel" aria-describedby="sh-o-phone-hint"')}
-                  <p id="sh-o-phone-hint" class="text-[11px] text-faint mt-1">10 dígitos. Lo pide la paquetería para generar guías.</p></div>
+                  <p id="sh-o-phone-hint" class="text-[11px] text-muted mt-1">10 dígitos. Lo pide la paquetería para generar guías.</p></div>
                 ${textField('o-street', 'Calle *', o.street, 'required')}
                 ${textField('o-number', 'Número', o.number)}
                 ${textField('o-district', 'Colonia', o.district)}
@@ -147,18 +144,18 @@ export function pageAdminShipping() {
 
             <div class="space-y-1">
               <h2 class="font-display font-bold text-ink text-[16px]">Guías</h2>
-              <label class="text-[11px] text-faint" for="sh-print-size">Formato de impresión</label>
+              <label class="text-[11px] text-muted" for="sh-print-size">Formato de impresión</label>
               <select id="sh-print-size" name="label_print_size" class="adm-fld w-56">
                 ${PRINT_SIZES.map(([v, l]) => `<option value="${v}" ${(s.label_print_size || 'PAPER_LETTER') === v ? 'selected' : ''}>${l}</option>`).join('')}
               </select>
-              <p class="text-[12px] text-faint">Las dos se imprimen en impresora normal.</p>
+              <p class="text-[12px] text-muted">Las dos se imprimen en impresora normal.</p>
             </div>
 
             <div class="space-y-3">
               <h2 class="font-display font-bold text-ink text-[16px]">Valor por defecto</h2>
-              <p class="text-[12px] text-faint">Para productos de una categoría sin peso configurado.</p>
+              <p class="text-[12px] text-muted">Para productos de una categoría sin peso configurado.</p>
               <div class="flex flex-wrap items-center gap-4">
-                <div><label class="text-[11px] text-faint" for="sh-default-grams">Gramos por pieza</label>
+                <div><label class="text-[11px] text-muted" for="sh-default-grams">Gramos por pieza</label>
                   <input id="sh-default-grams" name="default_grams" type="number" min="1" max="30000" step="1" required value="${esc(s.default_grams)}" class="adm-fld tnum w-32" /></div>
                 <label class="flex items-center gap-1.5 text-[13px] text-body pt-4"><input type="checkbox" name="default_needs_box" class="w-4 h-4 accent-brand" ${s.default_needs_box ? 'checked' : ''}> Va en caja</label>
               </div>
@@ -166,22 +163,27 @@ export function pageAdminShipping() {
 
             <div class="space-y-1">
               <h2 class="font-display font-bold text-ink text-[16px]">Envío gratis</h2>
-              <label class="text-[11px] text-faint" for="sh-free-min">Monto mínimo de compra (MXN)</label>
+              <label class="text-[11px] text-muted" for="sh-free-min">Monto mínimo de compra (MXN)</label>
               <input id="sh-free-min" name="free_shipping_min" type="number" min="1" max="100000" step="1" required value="${esc(s.free_shipping_min)}" class="adm-fld tnum w-36" />
-              <p class="text-[12px] text-faint">Al guardarlo, la tienda se vuelve a publicar con el nuevo monto en unos minutos.</p>
+              <p class="text-[12px] text-muted">Al guardarlo, la tienda se vuelve a publicar con el nuevo monto en unos minutos.</p>
             </div>
 
             <div class="space-y-2">
               <h2 class="font-display font-bold text-ink text-[16px]">Entrega local (Colima y Villa de Álvarez)</h2>
-              <p class="text-[12px] text-faint">Los códigos postales de la lista no se cotizan con paquetería: se cobra este precio fijo.</p>
-              <div><label class="text-[11px] text-faint" for="sh-local-price">Precio (MXN)</label>
+              <p class="text-[12px] text-muted">Los códigos postales de la lista no se cotizan con paquetería: se cobra este precio fijo.</p>
+              <div><label class="text-[11px] text-muted" for="sh-local-price">Precio (MXN)</label>
                 <input id="sh-local-price" name="local_delivery_price" type="number" min="0" max="10000" step="1" required value="${esc(s.local_delivery_price)}" class="adm-fld tnum w-32" /></div>
-              <div><label class="text-[11px] text-faint" for="sh-local-zips">Códigos postales (separados por coma, espacio o salto de línea)</label>
+              <div><label class="text-[11px] text-muted" for="sh-local-zips">Códigos postales (separados por coma, espacio o salto de línea)</label>
                 <textarea id="sh-local-zips" name="local_delivery_zips" rows="4" class="adm-fld tnum">${esc((s.local_delivery_zips || []).join(', '))}</textarea></div>
             </div>
 
-            <p data-error class="hidden text-[13px] text-bad bg-bad-tint rounded-xl2 px-4 py-2" role="alert"></p>
-            <button type="submit" data-submit class="adm-btn adm-btn-primary">Guardar ajustes</button>
+            <div class="min-[1280px]:col-span-2 space-y-3">
+              <p data-error class="hidden text-[13px] text-bad bg-bad-tint rounded-xl2 px-4 py-2" role="alert"></p>
+              <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+                <button type="submit" data-submit class="adm-btn adm-btn-primary">Guardar ajustes</button>
+                <p class="text-[12px] text-muted">Los cambios se aplican en la siguiente cotización del checkout.</p>
+              </div>
+            </div>
           </form>
         </div>`
 
