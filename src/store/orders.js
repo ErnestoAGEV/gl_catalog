@@ -69,6 +69,11 @@ export function updateAdminOrderShipping(orderId, shippingCost) {
   return updateAdminOrder(orderId, { shipping_cost: shippingCost })
 }
 
+/** Nota interna (solo admin); null la borra */
+export function updateAdminOrderNote(orderId, note) {
+  return updateAdminOrder(orderId, { admin_note: note })
+}
+
 /** Una fila fresca del pedido (el bloque de guía repinta desde aquí, no desde memoria); null si falla */
 export async function getAdminOrder(id) {
   const access = await ensureAdminAccess()

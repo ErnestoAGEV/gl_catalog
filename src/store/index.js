@@ -7,7 +7,7 @@ export { applyCoupon, checkCoupon, removeCoupon, getCoupon, getDiscountAmount, g
 export { setSearchQuery, getSearchQuery, searchProducts } from './search.js'
 export { getTheme, toggleTheme } from './theme.js'
 export { subscribeNewsletter, isSubscribedNewsletter, getAdminSubscribers, getEmailTemplate, saveEmailTemplate, sendNewsletter, getLastCampaign, unsubscribeNewsletter, confirmNewsletter } from './newsletter.js'
-export { saveOrder, createManualOrder, getAdminOrders, updateAdminOrderStatus, updateAdminOrderShipping, sendOrderConfirmation, getOrderNotifyEmails, addOrderNotifyEmail, removeOrderNotifyEmail, sendOrderStaffTest } from './orders.js'
+export { saveOrder, createManualOrder, getAdminOrders, updateAdminOrderStatus, updateAdminOrderShipping, updateAdminOrderNote, sendOrderConfirmation, getOrderNotifyEmails, addOrderNotifyEmail, removeOrderNotifyEmail, sendOrderStaffTest } from './orders.js'
 export { quoteShipping, getShippingSettings, saveShippingSettings, saveCategoryWeight, deleteCategoryWeight } from './shipping.js'
 export { loadSizeGuides, getSizeGuides, addSizeGuide, updateSizeGuide, deleteSizeGuide } from './sizeGuides.js'
 export { loadCategories, getCategories, getActiveCategories, getCategoryNames, addCategory, updateCategory, deleteCategory, reorderCategories, uploadCategoryImage } from './categories.js'

@@ -134,7 +134,7 @@ export function pageAdminDashboard(state) {
         })
 
         // Status counts
-        const st = { completado: 0, pendientedepago: 0, cancelado: 0 }
+        const st = { pagado: 0, enviado: 0, completado: 0, pendientedepago: 0, cancelado: 0 }
         inRange.forEach(o => {
           const k = normalizeStatus(o.status)
           if (st[k] != null) st[k]++
@@ -197,6 +197,8 @@ export function pageAdminDashboard(state) {
 
       function renderDonut(st, total) {
         const rows = [
+          { k: 'pagado', label: 'Pagado', color: '#214FC7' },
+          { k: 'enviado', label: 'Enviado', color: '#15171C' },
           { k: 'completado', label: 'Completado', color: '#1E9E6A' },
           { k: 'pendientedepago', label: 'Pendiente de pago', color: '#C9821A' },
           { k: 'cancelado', label: 'Cancelado', color: '#D6453E' },
@@ -210,7 +212,7 @@ export function pageAdminDashboard(state) {
           acc += frac
           return seg
         }).join('')
-        const pct = Math.round((st.completado / t) * 100)
+        const pct = Math.round(((st.pagado + st.enviado + st.completado) / t) * 100)
         return `
           <div class="flex items-center gap-5">
             <div class="relative shrink-0">
@@ -272,7 +274,7 @@ export function pageAdminDashboard(state) {
                 <div class="flex items-start justify-between mb-5">
                   <div>
                     <h3 class="font-display font-bold text-ink text-[16px]">Ingresos por día</h3>
-                    <p class="text-[12.5px] text-muted mt-0.5">Pedidos completados · últimos ${currentDays} días</p>
+                    <p class="text-[12.5px] text-muted mt-0.5">Pedidos pagados · últimos ${currentDays} días</p>
                   </div>
                   <div class="text-right">
                     <p class="eyebrow text-faint">Ventas hoy</p>

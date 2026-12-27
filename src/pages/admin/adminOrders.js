@@ -1,4 +1,4 @@
-import { getAdminOrders, updateAdminOrderStatus, updateAdminOrderShipping, sendOrderConfirmation, getOrderNotifyEmails, addOrderNotifyEmail, removeOrderNotifyEmail, sendOrderStaffTest, getProductById, getState } from '../../store/index.js'
+import { getAdminOrders, updateAdminOrderStatus, updateAdminOrderShipping, updateAdminOrderNote, sendOrderConfirmation, getOrderNotifyEmails, addOrderNotifyEmail, removeOrderNotifyEmail, sendOrderStaffTest, getProductById, getState } from '../../store/index.js'
 import { orderConfirmationEmail } from './orderEmail.js'
 import { BRAND } from '../../utils/config.js'
 import { splitGalleryImages } from '../../utils/productImages.js'
@@ -10,7 +10,7 @@ import { showToast } from '../../utils/toast.js'
 import { escapeHtml as esc, sanitizeEmail } from '../../utils/sanitize.js'
 import { ICON, statusPill, statCard } from './adminIcons.js'
 import { carrierName, TIER_NAMES } from '../checkout/shippingBlock.js'
-import { shouldSendConfirmation } from '../../utils/manualOrder.js'
+import { shouldSendConfirmation, isSuccessful } from '../../utils/manualOrder.js'
 import { labelBlockHtml, mountLabelBlock } from './orderLabel.js'
 import { trackPill } from './orderLabelView.js'
 
@@ -25,19 +25,27 @@ function getPaymentMeta(paymentMethod) {
 }
 
 const STATUS_META = {
+  pagado: { label: 'Pagado', cls: 'text-brand bg-brand-tint', dot: '#214FC7' },
+  enviado: { label: 'Enviado', cls: 'text-ink bg-canvas', dot: '#15171C' },
   completado: { label: 'Completado', cls: 'text-ok bg-ok-tint', dot: '#1E9E6A' },
   pendientedepago: { label: 'Pendiente', cls: 'text-warn bg-warn-tint', dot: '#C9821A' },
   cancelado: { label: 'Cancelado', cls: 'text-bad bg-bad-tint', dot: '#D6453E' },
 }
 const STATUS_OPTS = [
-  { v: 'completado', label: 'Completado' },
   { v: 'pendientedepago', label: 'Pendiente de pago' },
+  { v: 'pagado', label: 'Pagado' },
+  { v: 'enviado', label: 'Enviado' },
+  { v: 'completado', label: 'Completado' },
   { v: 'cancelado', label: 'Cancelado' },
 ]
 
 // Pedidos capturados por el admin desde WhatsApp
 const channelPill = (order) => order.channel === 'whatsapp'
   ? '<span class="inline-flex items-center h-[18px] px-1.5 rounded-md bg-ok-tint text-ok text-[10.5px] font-semibold align-middle">WhatsApp</span>'
+  : ''
+
+const noteMark = (order) => order.admin_note
+  ? `<span class="inline-flex align-middle text-muted ml-1" role="img" aria-label="Tiene nota interna" title="Tiene nota interna">${ICON.edit('w-3.5 h-3.5')}</span>`
   : ''
 
 function statusDropdownHtml(order) {
@@ -220,11 +228,13 @@ export function pageAdminOrders(state) {
           <div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-b border-line">
             <div class="relative flex-1 min-w-0">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint">${ICON.search('w-[18px] h-[18px]')}</span>
-              <input id="orders-search" placeholder="Buscar por cliente o pedido..." class="adm-fld pl-10" />
+              <input id="orders-search" placeholder="Buscar por cliente, pedido o nota..." class="adm-fld pl-10" />
             </div>
             <div id="orders-filters" class="flex items-center gap-2 overflow-x-auto adm-scroll-thin -mx-1 px-1 pb-0.5 lg:pb-0">
               <button data-filter="all" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-ink text-white border-ink">Todos</button>
               <button data-filter="pendientedepago" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Pendientes</button>
+              <button data-filter="pagado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Pagados</button>
+              <button data-filter="enviado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Enviados</button>
               <button data-filter="completado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Completados</button>
               <button data-filter="cancelado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Cancelados</button>
             </div>
@@ -297,7 +307,7 @@ export function pageAdminOrders(state) {
 
       const FILTER_CLS_ACTIVE = 'shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-ink text-white border-ink'
       const FILTER_CLS_IDLE = 'shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong'
-      const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', completado: 'Completados', cancelado: 'Cancelados' }
+      const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', pagado: 'Pagados', enviado: 'Enviados', completado: 'Completados', cancelado: 'Cancelados' }
 
       // ── Detail Drawer ──
       const ensureDetailDrawer = () => {
@@ -356,6 +366,9 @@ export function pageAdminOrders(state) {
         const content = drawer.querySelector('#order-detail-content')
         const order = ordersById.get(String(orderId))
         if (!content || !order) return
+        // Si se repinta el mismo pedido (guardar envío, guía), no se pierde una nota sin guardar
+        const prevNote = content.dataset.orderId === String(order.id) ? content.querySelector('#order-note') : null
+        const noteDraft = prevNote && prevNote.value !== (order.admin_note ?? '') ? prevNote.value : null
         let items = []
         try { items = typeof order.cart_items === 'string' ? JSON.parse(order.cart_items) : (order.cart_items || []) } catch { items = [] }
         const payment = getPaymentMeta(order.payment_method)
@@ -456,6 +469,13 @@ export function pageAdminOrders(state) {
               ${order.shipping_tier ? `<p class="text-[13px] font-semibold text-ink mt-2">${esc(shippingService(order))}</p>` : ''}
             </form>
 
+            <!-- Nota interna: solo admin; no va en la hoja impresa, correos ni resumen -->
+            <form data-note-form class="bg-paper rounded-xl2 border border-line p-4">
+              <label for="order-note" class="eyebrow text-faint mb-1.5 block">Notas internas (solo tú las ves)</label>
+              <textarea id="order-note" name="note" rows="3" maxlength="2000" class="adm-fld">${esc(noteDraft ?? order.admin_note ?? '')}</textarea>
+              <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px] mt-2">Guardar nota</button>
+            </form>
+
             ${labelBlockHtml(order)}
 
             <!-- Total -->
@@ -493,6 +513,22 @@ export function pageAdminOrders(state) {
           openOrderDetails(order.id)   // repinta totales y la hoja de impresión
         })
 
+        content.querySelector('[data-note-form]')?.addEventListener('submit', async (e) => {
+          e.preventDefault()
+          const form = e.currentTarget
+          const note = form.note.value.trim()
+          if (note.length > 2000) { showToast('La nota es muy larga (máximo 2000 caracteres)', 'error'); return }
+          const btn = form.querySelector('button[type="submit"]')
+          btn.disabled = true
+          const { error } = await updateAdminOrderNote(order.id, note || null)
+          btn.disabled = false
+          if (error) { showToast('No se pudo guardar la nota', 'error'); return }
+          order.admin_note = note || null
+          form.note.value = note
+          showToast('Nota guardada', 'success')
+          renderFiltered()   // actualiza el ícono de nota en la lista
+        })
+
         // Al repintar (guardar envío) el drawer ya está abierto: no se bloquea dos veces
         if (drawer.classList.contains('hidden')) {
           drawer.classList.remove('hidden')
@@ -503,13 +539,13 @@ export function pageAdminOrders(state) {
       // ── KPI Update ──
       const updateKPIs = (orders) => {
         const total = orders.length
-        const completedOrders = orders.filter(o => o.status === 'completado')
+        const completedOrders = orders.filter(o => isSuccessful(o.status))
         const revenue = completedOrders.reduce((s, o) => s + (Number(o.total) || 0), 0)
         const pending = orders.filter(o => o.status === 'pendientedepago').length
         const ticket = completedOrders.length ? revenue / completedOrders.length : 0
         kpis.innerHTML = `
           ${statCard({ eyebrow: 'Total pedidos', value: total.toLocaleString(), icon: 'orders', accent: '#214FC7', foot: 'histórico' })}
-          ${statCard({ eyebrow: 'Ingresos confirmados', value: formatMoney(revenue), icon: 'cash', foot: 'pedidos completados' })}
+          ${statCard({ eyebrow: 'Ingresos confirmados', value: formatMoney(revenue), icon: 'cash', foot: 'pedidos pagados' })}
           ${statCard({ eyebrow: 'Pendientes de pago', value: pending.toString(), icon: 'clock', accent: '#C9821A', foot: 'requieren seguimiento' })}
           ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(ticket), icon: 'trendUp' })}
         `
@@ -520,7 +556,7 @@ export function pageAdminOrders(state) {
         const term = searchTerm.toLowerCase()
         return allOrders.filter(o => {
           const matchStatus = statusFilter === 'all' || o.status === statusFilter
-          const matchSearch = !term || (o.customer_name || '').toLowerCase().includes(term) || String(o.id).toLowerCase().includes(term)
+          const matchSearch = !term || (o.customer_name || '').toLowerCase().includes(term) || String(o.id).toLowerCase().includes(term) || (o.admin_note || '').toLowerCase().includes(term)
           const matchChannel = channelFilter === 'all' || (channelFilter === 'whatsapp') === (o.channel === 'whatsapp')
           return matchStatus && matchSearch && matchChannel
         })
@@ -550,7 +586,7 @@ export function pageAdminOrders(state) {
           <tr class="border-t border-line hover:bg-canvas transition-colors cursor-pointer group" data-row data-id="${order.id}">
             <td class="px-5 py-3.5">
               <p class="text-[13.5px] font-semibold text-ink tnum">#${String(order.id).slice(0,8)} ${channelPill(order)}</p>
-              <span class="inline-flex items-center gap-1 text-[11.5px] text-muted mt-0.5">${ICON[payment.icon]('w-3.5 h-3.5')}${esc(payment.label)}</span> ${trackPill(order)}
+              <span class="inline-flex items-center gap-1 text-[11.5px] text-muted mt-0.5">${ICON[payment.icon]('w-3.5 h-3.5')}${esc(payment.label)}</span> ${trackPill(order)}${noteMark(order)}
             </td>
             <td class="px-5 py-3.5">
               <div class="flex items-center gap-2.5">
@@ -578,7 +614,7 @@ export function pageAdminOrders(state) {
               <p class="font-bold text-ink text-[15px] tnum shrink-0">${formatMoney(order.total||0)}</p>
             </div>
             <div class="flex items-center justify-between mt-3">
-              <span class="inline-flex items-center gap-1.5 text-[12px] text-muted">${ICON[payment.icon]('w-4 h-4')}${esc(payment.label)} · ${deliveryLabel}</span>
+              <span class="inline-flex items-center gap-1.5 text-[12px] text-muted">${ICON[payment.icon]('w-4 h-4')}${esc(payment.label)} · ${deliveryLabel}${noteMark(order)}</span>
               ${trackPill(order)}
               ${statusPill(order.status)}
             </div>
@@ -591,7 +627,7 @@ export function pageAdminOrders(state) {
 
         // Update filter button counts + active state
         const inChannel = allOrders.filter(o => channelFilter === 'all' || (channelFilter === 'whatsapp') === (o.channel === 'whatsapp'))
-        const counts = { all: inChannel.length, completado: 0, pendientedepago: 0, cancelado: 0 }
+        const counts = { all: inChannel.length, pagado: 0, enviado: 0, completado: 0, pendientedepago: 0, cancelado: 0 }
         inChannel.forEach(o => { const k = (o.status || '').toLowerCase(); if (counts[k] != null) counts[k]++ })
         filtersContainer.querySelectorAll('[data-filter]').forEach(btn => {
           const f = btn.dataset.filter

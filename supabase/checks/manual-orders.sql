@@ -103,6 +103,13 @@ begin
     assert v_msg = 'Estado inválido.', format('mensaje estado: %s', v_msg);
   end;
 
+  -- Estado inicial pagado (estados-y-notas.sql)
+  execute 'set local role authenticated';
+  select * into v_o from public.admin_place_order('ZZ Prueba check', '3120000068', 'Transferencia', 'Recoger en tienda', null, v_items,
+    null, null, null, null, null, null, false, 'pagado');
+  execute 'reset role';
+  assert v_o.status = 'pagado', 'no quedo pagado';
+
   -- Estado inicial completado
   execute 'set local role authenticated';
   select * into v_o from public.admin_place_order('ZZ Prueba check', '3120000066', 'Transferencia', 'Recoger en tienda', null, v_items,

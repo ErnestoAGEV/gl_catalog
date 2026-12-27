@@ -14,7 +14,7 @@ import { resultsHtml, itemsHtml, summaryLinesHtml, MAX_QTY } from './newOrderPar
 const esc = (v) => escapeHtml(String(v ?? ''))
 const ENVIO = 'Envío a domicilio'
 const PAYMENTS = ['Transferencia', 'Efectivo', 'Tarjeta', 'Pago al recoger']
-const STATUSES = [['pendientedepago', 'Pendiente de pago'], ['completado', 'Completado'], ['cancelado', 'Cancelado']]
+const STATUSES = [['pendientedepago', 'Pendiente de pago'], ['pagado', 'Pagado'], ['enviado', 'Enviado'], ['completado', 'Completado'], ['cancelado', 'Cancelado']]
 const MAX_RESULTS = 8
 const DRAFT = 'gl:newOrderDraft'
 

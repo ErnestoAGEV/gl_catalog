@@ -50,6 +50,8 @@ export const ICON = {
 
 export function statusPill(status) {
   const map = {
+    pagado: { label: 'Pagado', cls: 'text-brand bg-brand-tint', dot: '#214FC7' },
+    enviado: { label: 'Enviado', cls: 'text-ink bg-canvas', dot: '#15171C' },
     completado: { label: 'Completado', cls: 'text-ok bg-ok-tint', dot: '#1E9E6A' },
     pendientedepago: { label: 'Pendiente', cls: 'text-warn bg-warn-tint', dot: '#C9821A' },
     cancelado: { label: 'Cancelado', cls: 'text-bad bg-bad-tint', dot: '#D6453E' },

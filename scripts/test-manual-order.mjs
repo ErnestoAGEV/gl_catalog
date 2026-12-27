@@ -78,6 +78,12 @@ assert.equal(shouldSendConfirmation({ customer_email: 'a@b.mx' }, 'completado'),
 assert.equal(shouldSendConfirmation({ channel: 'web', customer_email: '' }, 'completado'), false)
 assert.equal(shouldSendConfirmation({ channel: 'web', customer_email: 'a@b.mx', confirmation_sent_at: '2026-01-01' }, 'completado'), false)
 assert.equal(shouldSendConfirmation({ channel: 'web', customer_email: 'a@b.mx' }, 'cancelado'), false)
+assert.equal(shouldSendConfirmation({ channel: 'web', customer_email: 'a@b.mx' }, 'pendientedepago'), false)
+for (const st of ['pagado', 'enviado']) {
+  assert.equal(shouldSendConfirmation({ channel: 'web', customer_email: 'a@b.mx' }, st), true, `${st} manda el correo`)
+  assert.equal(shouldSendConfirmation({ channel: 'web', customer_email: 'a@b.mx', confirmation_sent_at: '2026-01-01' }, st), false, `${st} no repite el correo`)
+  assert.equal(shouldSendConfirmation({ channel: 'whatsapp', customer_email: 'a@b.mx' }, st), false)
+}
 
 // isSuccessful + channelBreakdown
 assert.ok(isSuccessful('Completado') && isSuccessful('pagado') && isSuccessful('enviado'))

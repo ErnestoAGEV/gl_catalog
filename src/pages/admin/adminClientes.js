@@ -148,7 +148,7 @@ export function pageAdminClientes(state) {
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 admin-stagger">
               ${statCard({ eyebrow: 'Total clientes', value: customers.length.toLocaleString(), icon: 'users', foot: 'clientes unicos' })}
               ${statCard({ eyebrow: 'Nuevos (7 dias)', value: newCustomers.toString(), icon: 'trendUp', accent: '#1E9E6A', delta: newCustomers > 0 ? `+${newCustomers}` : '0', deltaDir: newCustomers > 0 ? 'up' : 'flat', foot: 'esta semana' })}
-              ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(globalTicket), icon: 'cash', foot: 'pedidos completados' })}
+              ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(globalTicket), icon: 'cash', foot: 'pedidos pagados' })}
               ${statCard({ eyebrow: 'Tasa recompra', value: `${repeatRate}%`, icon: 'sparkle', accent: '#7C3AED', foot: 'con 2+ pedidos' })}
             </div>
 

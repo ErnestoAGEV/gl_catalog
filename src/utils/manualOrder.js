@@ -74,7 +74,7 @@ export function isSuccessful(status) {
 }
 
 export function shouldSendConfirmation(order, newStatus) {
-  return newStatus === 'completado' && order.channel !== 'whatsapp' && !!order.customer_email && !order.confirmation_sent_at
+  return isSuccessful(newStatus) && order.channel !== 'whatsapp' && !!order.customer_email && !order.confirmation_sent_at
 }
 
 export function channelBreakdown(orders) {

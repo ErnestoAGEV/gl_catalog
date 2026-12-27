@@ -1,5 +1,5 @@
 // Correo de confirmación que recibe el cliente cuando el admin marca su pedido
-// como Completado. Aquí se arma el HTML; Supabase solo lo envía por Resend
+// como Pagado, Enviado o Completado. Aquí se arma el HTML; Supabase solo lo envía por Resend
 // (supabase/order-confirmation.sql), una vez por pedido.
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { formatMoney } from '../../utils/format.js'

@@ -1,13 +1,14 @@
 -- Correo de confirmación de pedido: cuando el admin marca un pedido como
--- Completado, el cliente recibe el resumen en su correo (solo pedidos con
+-- Pagado, Enviado o Completado (el primero que ocurra), el cliente recibe el resumen en su correo (solo pedidos con
 -- correo, que se pide en envío a domicilio).
 --
 -- El admin arma el HTML (src/pages/admin/orderEmail.js) y llama a
 -- send_order_confirmation(); aquí se revisa que sea admin, que el pedido esté
--- completado, tenga correo y no se haya mandado ya, y se envía por Resend con
+-- pagado, enviado o completado, tenga correo y no se haya mandado ya, y se envía por Resend con
 -- resend_post() de newsletter-correos.sql (correr ese antes).
 --
--- Idempotente: se puede volver a correr entero.
+-- Idempotente: se puede volver a correr entero. Requiere orders.channel
+-- (manual-orders.sql); estados-y-notas.sql tiene la misma funcion.
 
 begin;
 
@@ -36,8 +37,11 @@ begin
   select * into v_order from public.orders where id::text = p_order_id for update;
   if not found then raise exception 'Pedido no encontrado'; end if;
   if coalesce(v_order.customer_email, '') = '' then return 'no_email'; end if;
-  if coalesce(v_order.status, '') <> 'completado' then return 'not_completed'; end if;
+  if coalesce(v_order.status, '') not in ('pagado', 'enviado', 'completado') then return 'not_completed'; end if;
   if v_order.confirmation_sent_at is not null then return 'already_sent'; end if;
+  -- Pedido de WhatsApp: el cliente ya habla con el equipo, no se le manda correo.
+  -- (La columna channel la crea manual-orders.sql; en plpgsql el acceso falla solo si se llega aqui sin ella.)
+  if v_order.channel = 'whatsapp' then return 'manual'; end if;
 
   v_rid := public.resend_post('emails', jsonb_build_object(
     'from', 'G&L Boutique <hola@glboutique.com.mx>',
