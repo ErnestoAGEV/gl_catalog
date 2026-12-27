@@ -8,7 +8,8 @@ export function buildPackage(items, weights, settings) {
   let grams = 0
   let needsBox = false
   for (const { type, qty } of items) {
-    const w = weights[type] ?? { grams: settings.default_grams, needs_box: settings.default_needs_box }
+    // hasOwn: una categoría llamada "__proto__"/"constructor" no debe heredar valores
+    const w = Object.hasOwn(weights, type) ? weights[type] : { grams: settings.default_grams, needs_box: settings.default_needs_box }
     grams += w.grams * qty
     needsBox ||= w.needs_box
   }

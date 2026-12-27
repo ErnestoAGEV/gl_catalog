@@ -7,6 +7,7 @@ const S = { envelope: { length: 35, width: 25, height: 5, max_grams: 2000 }, box
 const W = { Playeras: { grams: 250, needs_box: false }, Pantalones: { grams: 650, needs_box: false }, Zapatos: { grams: 1500, needs_box: true } }
 assert.deepEqual(buildPackage([{ type: 'Playeras', qty: 2 }], W, S), { kind: 'envelope', grams: 500, length: 35, width: 25, height: 5 })
 assert.equal(buildPackage([{ type: 'Playeras', qty: 1 }, { type: 'Zapatos', qty: 1 }], W, S).kind, 'box')
+assert.equal(buildPackage([{ type: '__proto__', qty: 1 }, { type: 'constructor', qty: 1 }], W, S).grams, S.default_grams * 2)
 assert.equal(buildPackage([{ type: 'Pantalones', qty: 4 }], W, S).kind, 'box')          // 2600 g > sobre
 assert.equal(buildPackage([{ type: 'Desconocida', qty: 1 }], W, S).kind, 'box')         // default caja 500 g
 assert.equal(buildPackage([{ type: 'Zapatos', qty: 7 }], W, S), null)                  // 10.5 kg > caja
