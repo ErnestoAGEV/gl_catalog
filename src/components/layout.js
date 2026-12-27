@@ -392,12 +392,10 @@ export function layoutAdmin({ title, contentHtml, state }) {
   const sidebarContent = `
     <div class="flex flex-col h-full">
       <div class="px-6 pt-5 pb-4 border-b border-line">
-        <a href="/admin/dashboard" class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-[10px] bg-ink flex items-center justify-center">
-            <span class="font-display font-extrabold text-white text-[15px] tracking-tight">G&L</span>
-          </div>
+        <a href="/admin/dashboard" class="flex items-center gap-3" aria-label="G&L Boutique, ir al dashboard">
+          <img src="/logo-176.webp" alt="" width="176" height="176" class="h-[44px] w-[44px] object-contain shrink-0" />
           <div class="leading-tight">
-            <p class="font-display font-bold text-ink text-[14.5px] tracking-tight whitespace-nowrap">G&L Boutique</p>
+            <p class="font-display font-bold text-ink text-[14.5px] tracking-tight whitespace-nowrap">Boutique</p>
             <p class="eyebrow mt-1 whitespace-nowrap text-muted">Panel admin</p>
           </div>
         </a>
