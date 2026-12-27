@@ -10,7 +10,7 @@ const cents = (n) => Number(n).toLocaleString('es-MX', { style: 'currency', curr
 const days = (d) => (Number(d) > 0 ? ` · ${Number(d)} día${Number(d) === 1 ? '' : 's'}` : '')
 
 export function quickQuoteHtml(r) {
-  if (r.error) return `<p class="text-[13px] text-bad bg-bad-tint rounded-xl2 px-4 py-2" role="alert">${esc(r.error)}</p>`
+  if (r.error) return `<p class="text-[13px] text-bad bg-bad-tint rounded-xl2 px-4 py-2">${esc(r.error)}</p>`
   const where = [r.place?.city, r.place?.stateName].filter(Boolean).join(', ')
   const pkg = r.package ? `${KINDS[r.package.kind] ?? ''} ${Number(r.package.grams)} g`.trim() : ''
   const head = [where, pkg].filter(Boolean).join(' · ')

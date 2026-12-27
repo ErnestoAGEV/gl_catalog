@@ -178,8 +178,9 @@ export function pageAdminShipping() {
         const btn = qq.querySelector('button[type="submit"]')
         btn.disabled = true; btn.textContent = 'Cotizando…'
         qqOut.innerHTML = ''
-        const r = await labelAction({ mode: 'quote', zip, pieces }, { timeout: 20000, connError: 'No se pudo conectar con el cotizador. Intenta de nuevo.' })
-        btn.disabled = false; btn.textContent = 'Cotizar'
+        const CONN = 'No se pudo conectar con el cotizador. Intenta de nuevo.'
+        let r
+        try { r = await labelAction({ mode: 'quote', zip, pieces }, { timeout: 20000, connError: CONN }) } catch (_e) { r = { error: CONN } } finally { btn.disabled = false; btn.textContent = 'Cotizar' }
         qqOut.innerHTML = quickQuoteHtml(r)
       })
 
