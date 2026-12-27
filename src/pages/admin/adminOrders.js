@@ -8,12 +8,13 @@ import { lockScroll, unlockScroll } from '../../utils/dom.js'
 import { supabase } from '../../core/supabase.js'
 import { showToast } from '../../utils/toast.js'
 import { escapeHtml as esc, sanitizeEmail } from '../../utils/sanitize.js'
-import { ICON, statusPill, statCard } from './adminIcons.js'
+import { ICON, statusPill } from './adminIcons.js'
 import { carrierName, TIER_NAMES } from '../checkout/shippingBlock.js'
-import { shouldSendConfirmation, isSuccessful } from '../../utils/manualOrder.js'
+import { shouldSendConfirmation } from '../../utils/manualOrder.js'
 import { labelBlockHtml, mountLabelBlock } from './orderLabel.js'
 import { trackPill } from './orderLabelView.js'
-import { ATTENTION, parseDashQuery } from './dashboardData.js'
+import { ATTENTION, parseDashQuery, shortRef, parseItems } from './dashboardData.js'
+import { paginate, statusCounts, inDateRange } from './ordersView.js'
 
 function getPaymentMeta(paymentMethod) {
   const raw = (paymentMethod || '').toString().trim()
@@ -211,38 +212,37 @@ function avatarColor(name) {
   return colors[Math.abs(hash) % colors.length]
 }
 
+const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', pagado: 'Pagados', enviado: 'Enviados', completado: 'Completados', cancelado: 'Cancelados' }
+const PAGE_SIZE = 25
+const SEG_ON = 'bg-ink text-white border-ink'
+const SEG_OFF = 'bg-paper text-body border-line hover:border-line-strong'
+const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 inline-flex items-center px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
+const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 -mb-px border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
+
 export function pageAdminOrders(state) {
   return {
     title: 'Órdenes | G&L Admin',
     html: `
       <div class="admin-view-in space-y-6">
-        <!-- KPIs -->
-        <div id="orders-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4 admin-stagger">
-          ${statCard({ eyebrow: 'Total pedidos', value: '—', icon: 'orders', foot: 'Cargando...' })}
-          ${statCard({ eyebrow: 'Ingresos', value: '—', icon: 'cash', accent: '#1E9E6A' })}
-          ${statCard({ eyebrow: 'Pendientes', value: '—', icon: 'clock', accent: '#C9821A' })}
-          ${statCard({ eyebrow: 'Completados', value: '—', icon: 'check', accent: '#1E9E6A' })}
-        </div>
-
         <div id="orders-preset" class="empty:hidden"></div>
 
-        <!-- Toolbar + table -->
         <div class="bg-paper rounded-3xl border border-line shadow-card">
-          <div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-b border-line">
+          <!-- Pestañas por estado -->
+          <div id="orders-filters" role="tablist" aria-label="Estado del pedido" class="flex items-end gap-5 overflow-x-auto adm-scroll-thin px-5 border-b border-line">
+            ${Object.entries(FILTER_LABELS).map(([v, l]) => tabHtml(v, l, v === 'all', '')).join('')}
+          </div>
+
+          <!-- Herramientas -->
+          <div class="p-4 flex flex-col lg:flex-row lg:items-center gap-3 border-b border-line">
             <div class="relative flex-1 min-w-0">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint">${ICON.search('w-[18px] h-[18px]')}</span>
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${ICON.search('w-[18px] h-[18px]')}</span>
               <input id="orders-search" placeholder="Buscar por cliente, pedido o nota..." class="adm-fld pl-10" />
             </div>
-            <div id="orders-filters" class="flex items-center gap-2 overflow-x-auto adm-scroll-thin -mx-1 px-1 pb-0.5 lg:pb-0">
-              <button data-filter="all" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-ink text-white border-ink">Todos</button>
-              <button data-filter="pendientedepago" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Pendientes</button>
-              <button data-filter="pagado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Pagados</button>
-              <button data-filter="enviado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Enviados</button>
-              <button data-filter="completado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Completados</button>
-              <button data-filter="cancelado" class="shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong">Cancelados</button>
+            <div id="orders-range" role="group" aria-label="Fecha" class="flex items-center gap-2 overflow-x-auto adm-scroll-thin">
+              ${[['all', 'Todo'], ['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días']].map(([v, l]) => segBtn('range', v, l, v === 'all')).join('')}
             </div>
-            <div id="orders-channels" role="group" aria-label="Canal" class="flex items-center gap-2 shrink-0">
-              ${[['all', 'Todos los canales'], ['web', 'Web'], ['whatsapp', 'WhatsApp']].map(([v, l]) => `<button type="button" data-channel="${v}" aria-pressed="${v === 'all'}" class="shrink-0 inline-flex items-center px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors ${v === 'all' ? 'bg-ink text-white border-ink' : 'bg-paper text-body border-line hover:border-line-strong'}">${l}</button>`).join('')}
+            <div id="orders-channels" role="group" aria-label="Canal" class="flex items-center gap-2 overflow-x-auto adm-scroll-thin">
+              ${[['all', 'Todos los canales'], ['web', 'Web'], ['whatsapp', 'WhatsApp']].map(([v, l]) => segBtn('channel', v, l, v === 'all')).join('')}
             </div>
             <a href="/admin/orders/new" class="adm-btn adm-btn-primary shrink-0">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
           </div>
@@ -252,12 +252,13 @@ export function pageAdminOrders(state) {
             <table class="w-full">
               <thead>
                 <tr class="text-left">
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Pedido</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Cliente</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Fecha</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3 text-right">Total</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Estado</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3 text-right">Acciones</th>
+                  <th class="eyebrow text-muted font-medium px-5 py-3">Pedido</th>
+                  <th class="eyebrow text-muted font-medium px-5 py-3">Cliente</th>
+                  <th class="eyebrow text-muted font-medium px-5 py-3">Productos</th>
+                  <th class="eyebrow text-muted font-medium px-5 py-3">Fecha</th>
+                  <th class="eyebrow text-muted font-medium px-5 py-3 text-right">Total</th>
+                  <th class="eyebrow text-muted font-medium px-5 py-3">Estado</th>
+                  <th class="px-5 py-3"><span class="sr-only">Ver detalle</span></th>
                 </tr>
               </thead>
               <tbody id="orders-tbody"></tbody>
@@ -267,28 +268,27 @@ export function pageAdminOrders(state) {
           <!-- Mobile cards -->
           <div id="orders-mobile" class="md:hidden divide-y divide-line"></div>
 
-          <!-- Footer -->
-          <div id="orders-footer" class="px-5 py-3 border-t border-line text-[12.5px] text-muted tnum"></div>
+          <!-- Footer + paginación -->
+          <div id="orders-footer" class="px-5 py-3 border-t border-line flex items-center justify-between gap-3 text-[12.5px] text-muted tnum"></div>
         </div>
 
         <!-- Avisos al equipo -->
-        <section id="staff-notify" class="bg-paper rounded-3xl border border-line shadow-card p-5">
-          <h2 class="font-display font-bold text-ink text-[16px]">Avisos de pedidos por correo</h2>
-          <p class="text-[13px] text-muted mt-1">Estos correos reciben la hoja para despachar cada pedido nuevo, y un aviso si se cancela.</p>
+        <details id="staff-notify" class="bg-paper rounded-3xl border border-line shadow-card p-5">
+          <summary class="cursor-pointer font-display font-bold text-ink text-[16px] rounded-lg">Avisos por correo al equipo <span data-notify-count class="text-muted font-semibold tnum"></span></summary>
+          <p class="text-[13px] text-muted mt-3">Estos correos reciben la hoja para despachar cada pedido nuevo, y un aviso si se cancela.</p>
           <ul data-list class="mt-4 flex flex-wrap gap-2"></ul>
           <form data-add class="mt-4 flex flex-col sm:flex-row gap-2">
             <input name="email" type="email" required placeholder="correo@ejemplo.com" aria-label="Correo que recibe los avisos" class="adm-fld sm:w-72" />
             <button type="submit" class="adm-btn adm-btn-primary">${ICON.plus('w-4 h-4')} Agregar</button>
             <button type="button" data-test class="adm-btn adm-btn-ghost">Mandar prueba</button>
           </form>
-        </section>
+        </details>
       </div>
     `,
 
     onMount(root) {
       const tbody = root.querySelector('#orders-tbody')
       const mobileContainer = root.querySelector('#orders-mobile')
-      const kpis = root.querySelector('#orders-kpis')
       const footerEl = root.querySelector('#orders-footer')
       const searchInput = root.querySelector('#orders-search')
       const filtersContainer = root.querySelector('#orders-filters')
@@ -307,15 +307,13 @@ export function pageAdminOrders(state) {
       let searchTerm = ''
       let statusFilter = 'all'
       let channelFilter = 'all'
+      let rangeFilter = 'all'
+      let page = 1
       // ?f= desde el dashboard: mismas reglas que sus tarjetas; ?pedido= abre ese pedido
       const query = parseDashQuery(window.location.search)
       let presetFilter = query.f
       let pendingOpen = query.pedido
       const presetEl = root.querySelector('#orders-preset')
-
-      const FILTER_CLS_ACTIVE = 'shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-ink text-white border-ink'
-      const FILTER_CLS_IDLE = 'shrink-0 inline-flex items-center gap-1.5 px-3 h-9 rounded-[10px] text-[13px] font-semibold border transition-colors bg-paper text-body border-line hover:border-line-strong'
-      const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', pagado: 'Pagados', enviado: 'Enviados', completado: 'Completados', cancelado: 'Cancelados' }
 
       // ── Detail Drawer ──
       const ensureDetailDrawer = () => {
@@ -394,8 +392,19 @@ export function pageAdminOrders(state) {
         const deliveryIcon = (order.delivery_method || '').includes('domicilio') ? 'truck' : 'store'
         const deliveryLabel = (order.delivery_method || '').includes('domicilio') ? 'Domicilio' : 'En tienda'
 
+        const card = 'bg-paper rounded-xl2 border border-line'
         content.innerHTML = `
           <div class="space-y-4">
+            <!-- Encabezado -->
+            <div>
+              <p class="font-display font-bold text-ink text-[20px] tnum">${shortRef(order.id)}</p>
+              <p class="text-[13px] text-muted tnum">${createdAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })} · ${createdAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                ${statusPill(order.status)} ${channelPill(order)}
+                <span class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">${ICON[payment.icon]('w-4 h-4 text-muted')}${esc(payment.label)}</span>
+              </div>
+            </div>
+
             <!-- Actions -->
             <div class="grid grid-cols-2 gap-2">
               <button data-order-action="open-whatsapp" data-phone="${encodeURIComponent(order.customer_whatsapp||'')}" class="adm-btn adm-btn-ink h-10 text-[13px]">${ICON.whatsapp('w-[17px] h-[17px]')} WhatsApp</button>
@@ -405,7 +414,7 @@ export function pageAdminOrders(state) {
             </div>
 
             <!-- Customer -->
-            <div class="bg-paper rounded-xl2 border border-line p-4">
+            <div class="${card} p-4">
               <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[14px] font-bold">${esc(initials(order.customer_name))}</div>
                 <div class="min-w-0">
@@ -417,34 +426,8 @@ export function pageAdminOrders(state) {
               </div>
             </div>
 
-            <!-- Meta grid -->
-            <div class="grid grid-cols-2 gap-2">
-              <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                <p class="eyebrow text-faint mb-1.5">Estado</p>
-                ${statusPill(order.status)} ${channelPill(order)}
-              </div>
-              <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                <p class="eyebrow text-faint mb-1.5">Pago</p>
-                <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">${ICON[payment.icon]('w-4 h-4 text-muted')}${esc(payment.label)}</span>
-              </div>
-              <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                <p class="eyebrow text-faint mb-1.5">Fecha</p>
-                <p class="text-[13px] font-semibold text-ink">${createdAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-                <p class="text-[11.5px] text-faint tnum">${createdAt.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p>
-              </div>
-              <div class="bg-paper rounded-xl2 border border-line p-3.5">
-                <p class="eyebrow text-faint mb-1.5">Entrega</p>
-                <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">${ICON[deliveryIcon]('w-4 h-4 text-muted')}${deliveryLabel}</span> ${trackPill(order)}
-              </div>
-            </div>
-
-            ${order.address ? `<div class="bg-paper rounded-xl2 border border-line p-4 flex items-start gap-3">
-              <span class="text-muted mt-0.5">${ICON.map('w-[18px] h-[18px]')}</span>
-              <div><p class="eyebrow text-faint mb-1">Dirección de envío</p><p class="text-[13.5px] text-body leading-relaxed">${esc(order.address)}</p></div>
-            </div>` : ''}
-
             <!-- Products -->
-            <div class="bg-paper rounded-xl2 border border-line overflow-hidden">
+            <div class="${card} overflow-hidden">
               <div class="px-4 py-3 border-b border-line flex items-center justify-between">
                 <p class="font-semibold text-ink text-[14px]">Productos</p>
                 <span class="text-[12px] text-muted tnum">${items.length} artículo${items.length !== 1 ? 's' : ''}</span>
@@ -457,42 +440,52 @@ export function pageAdminOrders(state) {
                     </div>
                     <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-ink text-white text-[10px] font-bold flex items-center justify-center tnum">${Number(item?.qty)||0}</span>
                   </div>
-                  <div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium text-ink truncate">${esc(item?.name)||'Producto'}</p><p class="text-[11.5px] text-faint">Talla ${esc(item?.size)||'Única'}</p></div>
+                  <div class="min-w-0 flex-1"><p class="text-[13.5px] font-medium text-ink truncate">${esc(item?.name)||'Producto'}</p><p class="text-[11.5px] text-muted">Talla ${esc(item?.size)||'Única'}</p></div>
                   <p class="text-[13px] font-semibold text-ink tnum shrink-0">${formatMoney((item?.price||0) * (item?.qty||0))}</p>
                 </div>`).join('') : '<div class="px-4 py-6 text-center text-[13px] text-muted">Sin productos registrados.</div>'}
               </div>
             </div>
 
-            <!-- Envío: lo captura el admin cuando ya sabe cuánto costó -->
-            <form data-shipping-form class="bg-paper rounded-xl2 border border-line p-4">
-              <label for="order-shipping" class="eyebrow text-faint mb-1.5 block">Costo de envío</label>
-              <div class="flex gap-2">
-                <div class="relative flex-1">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint text-[14px]">$</span>
-                  <input id="order-shipping" name="shipping" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${shipping != null ? shipping : ''}" class="adm-fld pl-7 tnum" />
-                </div>
-                <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px]">Guardar</button>
-              </div>
-              <p class="text-[11.5px] text-faint mt-1.5">Vacío = sin envío. Se suma al total de la hoja impresa.</p>
-              ${order.shipping_tier ? `<p class="text-[13px] font-semibold text-ink mt-2">${esc(shippingService(order))}</p>` : ''}
-            </form>
-
-            <!-- Nota interna: solo admin; no va en la hoja impresa, correos ni resumen -->
-            <form data-note-form class="bg-paper rounded-xl2 border border-line p-4">
-              <label for="order-note" class="eyebrow text-faint mb-1.5 block">Notas internas (solo tú las ves)</label>
-              <textarea id="order-note" name="note" rows="3" maxlength="2000" class="adm-fld">${esc(noteDraft ?? order.admin_note ?? '')}</textarea>
-              <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px] mt-2">Guardar nota</button>
-            </form>
-
-            ${labelBlockHtml(order)}
-
             <!-- Total -->
-            <div class="bg-paper rounded-xl2 border border-line px-4 py-3">
+            <div class="${card} px-4 py-3">
               <div class="flex items-center justify-between text-[13px] text-muted mb-1"><span>Subtotal</span><span class="tnum">${formatMoney(subtotal)}</span></div>
               ${discount > 0 ? `<div class="flex items-center justify-between text-[13px] text-ok mb-1"><span>Descuento${order.coupon_code ? ` (${esc(order.coupon_code)})` : ''}</span><span class="tnum">−${formatMoney(discount)}</span></div>` : ''}
               ${shipping != null ? `<div class="flex items-center justify-between text-[13px] text-muted mb-1"><span>Envío</span><span class="tnum">${shipping > 0 ? formatMoney(shipping) : 'Gratis'}</span></div>` : ''}
               <div class="flex items-center justify-between"><span class="font-display font-bold text-ink text-[16px]">Total</span><span class="font-display font-extrabold text-ink text-[20px] tnum">${formatMoney(toPay)}</span></div>
             </div>
+
+            <!-- Entrega: método, dirección, costo de envío y guía -->
+            <div class="${card} divide-y divide-line">
+              <div class="p-4 flex items-start gap-3">
+                <span class="text-muted mt-0.5">${ICON[deliveryIcon]('w-[18px] h-[18px]')}</span>
+                <div class="min-w-0">
+                  <p class="eyebrow text-muted mb-1">Entrega</p>
+                  <p class="text-[13.5px] font-semibold text-ink">${deliveryLabel} ${trackPill(order)}</p>
+                  ${order.address ? `<p class="text-[13.5px] text-body leading-relaxed mt-1">${esc(order.address)}</p>` : ''}
+                </div>
+              </div>
+              <!-- Envío: lo captura el admin cuando ya sabe cuánto costó -->
+              <form data-shipping-form class="p-4">
+                <label for="order-shipping" class="eyebrow text-muted mb-1.5 block">Costo de envío</label>
+                <div class="flex gap-2">
+                  <div class="relative flex-1">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-[14px]">$</span>
+                    <input id="order-shipping" name="shipping" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${shipping != null ? shipping : ''}" class="adm-fld pl-7 tnum" />
+                  </div>
+                  <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px]">Guardar</button>
+                </div>
+                <p class="text-[11.5px] text-muted mt-1.5">Vacío = sin envío. Se suma al total de la hoja impresa.</p>
+                ${order.shipping_tier ? `<p class="text-[13px] font-semibold text-ink mt-2">${esc(shippingService(order))}</p>` : ''}
+              </form>
+              ${labelBlockHtml(order)}
+            </div>
+
+            <!-- Nota interna: solo admin; no va en la hoja impresa, correos ni resumen -->
+            <form data-note-form class="${card} p-4">
+              <label for="order-note" class="eyebrow text-muted mb-1.5 block">Notas internas (solo tú las ves)</label>
+              <textarea id="order-note" name="note" rows="3" maxlength="2000" class="adm-fld">${esc(noteDraft ?? order.admin_note ?? '')}</textarea>
+              <button type="submit" class="adm-btn adm-btn-ink h-10 px-4 text-[13px] mt-2">Guardar nota</button>
+            </form>
           </div>`
 
         content.dataset.orderId = String(order.id)
@@ -544,42 +537,37 @@ export function pageAdminOrders(state) {
         }
       }
 
-      // ── KPI Update ──
-      const updateKPIs = (orders) => {
-        const total = orders.length
-        const completedOrders = orders.filter(o => isSuccessful(o.status))
-        const revenue = completedOrders.reduce((s, o) => s + (Number(o.total) || 0), 0)
-        const pending = orders.filter(o => o.status === 'pendientedepago').length
-        const ticket = completedOrders.length ? revenue / completedOrders.length : 0
-        kpis.innerHTML = `
-          ${statCard({ eyebrow: 'Total pedidos', value: total.toLocaleString(), icon: 'orders', accent: '#214FC7', foot: 'histórico' })}
-          ${statCard({ eyebrow: 'Ingresos confirmados', value: formatMoney(revenue), icon: 'cash', foot: 'pedidos pagados' })}
-          ${statCard({ eyebrow: 'Pendientes de pago', value: pending.toString(), icon: 'clock', accent: '#C9821A', foot: 'requieren seguimiento' })}
-          ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(ticket), icon: 'trendUp' })}
-        `
-      }
-
       // ── Render ──
-      const getFiltered = () => {
+      // Los conteos de las pestañas ignoran el estado; la lista lo aplica encima
+      const getFiltered = (withStatus = true) => {
         const term = searchTerm.toLowerCase()
+        const now = new Date()
         return allOrders.filter(o => {
-          const matchStatus = statusFilter === 'all' || o.status === statusFilter
-          const matchSearch = !term || (o.customer_name || '').toLowerCase().includes(term) || String(o.id).toLowerCase().includes(term) || (o.admin_note || '').toLowerCase().includes(term)
+          const matchStatus = !withStatus || statusFilter === 'all' || (o.status || '').toLowerCase() === statusFilter
+          const matchSearch = !term || (o.customer_name || '').toLowerCase().includes(term) || String(o.id).toLowerCase().includes(term) || shortRef(o.id).toLowerCase().includes(term) || (o.admin_note || '').toLowerCase().includes(term)
           const matchChannel = channelFilter === 'all' || (channelFilter === 'whatsapp') === (o.channel === 'whatsapp')
           const matchPreset = !presetFilter || ATTENTION[presetFilter].test(o)
-          return matchStatus && matchSearch && matchChannel && matchPreset
+          return matchStatus && matchSearch && matchChannel && matchPreset && inDateRange(o, rangeFilter, now)
         })
       }
 
       const renderOrders = (orders) => {
         allOrders = orders
         ordersById = new Map(orders.map(o => [String(o.id), o]))
-        updateKPIs(orders)
         renderFiltered()
+      }
+
+      const thumbBox = (item, size) => `<div class="${size} shrink-0 rounded-lg bg-canvas border border-line overflow-hidden">${(item && itemThumb(item)) || `<span class="w-full h-full flex items-center justify-center text-muted">${ICON.image('w-4 h-4')}</span>`}</div>`
+      const productSummary = (order) => {
+        const items = parseItems(order.cart_items)
+        const more = items.length > 1 ? ` <span class="text-muted">+${items.length - 1} más</span>` : ''
+        return { first: items[0], text: items.length ? `<span class="truncate">${esc(items[0]?.name) || 'Producto'}</span>${more}` : '<span class="text-muted">Sin productos</span>' }
       }
 
       const renderFiltered = () => {
         const filtered = getFiltered()
+        const view = paginate(filtered, page, PAGE_SIZE)
+        page = view.page
 
         presetEl.innerHTML = presetFilter
           ? `<button type="button" data-clear-preset class="inline-flex items-center gap-1.5 pl-3 pr-2 h-9 rounded-full bg-brand-tint text-brand text-[13px] font-semibold" aria-label="Quitar filtro ${esc(ATTENTION[presetFilter].label)}">Filtro: ${esc(ATTENTION[presetFilter].label)} ${ICON.close('w-3.5 h-3.5')}</button>`
@@ -587,73 +575,80 @@ export function pageAdminOrders(state) {
 
         if (!filtered.length) {
           const msg = allOrders.length ? 'Sin resultados' : 'No hay pedidos'
-          tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-16 text-center"><div>${ICON.orders('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div></td></tr>`
+          tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-16 text-center"><div>${ICON.orders('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div></td></tr>`
           mobileContainer.innerHTML = `<div class="px-5 py-16 text-center">${ICON.orders('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div>`
-          footerEl.textContent = `0 pedidos`
-          return
-        }
-
-        tbody.innerHTML = filtered.map(order => {
-          const payment = getPaymentMeta(order.payment_method)
-          return `
+        } else {
+          tbody.innerHTML = view.items.map(order => {
+            const payment = getPaymentMeta(order.payment_method)
+            const prod = productSummary(order)
+            return `
           <tr class="border-t border-line hover:bg-canvas transition-colors cursor-pointer group" data-row data-id="${order.id}">
             <td class="px-5 py-3.5">
-              <p class="text-[13.5px] font-semibold text-ink tnum">#${String(order.id).slice(0,8)} ${channelPill(order)}</p>
+              <p class="text-[13.5px] font-semibold text-ink tnum">${shortRef(order.id)} ${channelPill(order)}</p>
               <span class="inline-flex items-center gap-1 text-[11.5px] text-muted mt-0.5">${ICON[payment.icon]('w-3.5 h-3.5')}${esc(payment.label)}</span> ${trackPill(order)}${noteMark(order)}
             </td>
             <td class="px-5 py-3.5">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[11px] font-bold shrink-0">${esc(initials(order.customer_name))}</div>
-                <div class="min-w-0"><p class="text-[13.5px] font-semibold text-ink truncate">${esc(order.customer_name)}</p><p class="text-[11.5px] text-faint tnum">${esc(order.customer_whatsapp)}</p></div>
+                <div class="min-w-0"><p class="text-[13.5px] font-semibold text-ink truncate">${esc(order.customer_name)}</p><p class="text-[11.5px] text-muted tnum">${esc(order.customer_whatsapp)}</p></div>
               </div>
             </td>
-            <td class="px-5 py-3.5"><p class="text-[13px] text-body">${new Date(order.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}</p><p class="text-[11.5px] text-faint tnum">${new Date(order.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p></td>
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-2.5 max-w-[240px]">
+                ${thumbBox(prod.first, 'w-9 h-9')}
+                <p class="min-w-0 flex items-baseline gap-1 text-[13px] text-body">${prod.text}</p>
+              </div>
+            </td>
+            <td class="px-5 py-3.5"><p class="text-[13px] text-body">${new Date(order.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}</p><p class="text-[11.5px] text-muted tnum">${new Date(order.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</p></td>
             <td class="px-5 py-3.5 text-right"><span class="font-bold text-ink text-[14px] tnum">${formatMoney(order.total||0)}</span></td>
             <td class="px-5 py-3.5" data-stop>${statusDropdownHtml(order)}</td>
             <td class="px-5 py-3.5 text-right"><span class="inline-flex items-center gap-1 text-[13px] font-semibold text-muted group-hover:text-brand transition-colors">Ver ${ICON.chevRight('w-4 h-4')}</span></td>
           </tr>`
-        }).join('')
+          }).join('')
 
-        mobileContainer.innerHTML = filtered.map(order => {
-          const payment = getPaymentMeta(order.payment_method)
-          const deliveryLabel = (order.delivery_method || '').includes('domicilio') ? 'Envío' : 'Tienda'
-          return `
+          mobileContainer.innerHTML = view.items.map(order => {
+            const payment = getPaymentMeta(order.payment_method)
+            const deliveryLabel = (order.delivery_method || '').includes('domicilio') ? 'Envío' : 'Tienda'
+            const prod = productSummary(order)
+            return `
           <div class="p-4 active:bg-canvas transition-colors cursor-pointer" data-row data-id="${order.id}">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[12px] font-bold shrink-0">${esc(initials(order.customer_name))}</div>
-                <div class="min-w-0"><p class="text-[14px] font-semibold text-ink truncate">${esc(order.customer_name)}</p><p class="text-[11.5px] text-faint tnum">#${String(order.id).slice(0,8)} · ${relTime(order.created_at)} ${channelPill(order)}</p></div>
+                ${thumbBox(prod.first, 'w-10 h-10')}
+                <div class="min-w-0"><p class="text-[14px] font-semibold text-ink truncate">${esc(order.customer_name)}</p><p class="text-[11.5px] text-muted tnum">${shortRef(order.id)} · ${relTime(order.created_at)} ${channelPill(order)}</p></div>
               </div>
               <p class="font-bold text-ink text-[15px] tnum shrink-0">${formatMoney(order.total||0)}</p>
             </div>
-            <div class="flex items-center justify-between mt-3">
+            <p class="mt-2 flex items-baseline gap-1 text-[12.5px] text-body">${prod.text}</p>
+            <div class="flex items-center justify-between gap-2 mt-3">
               <span class="inline-flex items-center gap-1.5 text-[12px] text-muted">${ICON[payment.icon]('w-4 h-4')}${esc(payment.label)} · ${deliveryLabel}${noteMark(order)}</span>
               ${trackPill(order)}
               ${statusPill(order.status)}
             </div>
           </div>`
-        }).join('')
+          }).join('')
+        }
 
-        footerEl.textContent = searchTerm || presetFilter || statusFilter !== 'all' || channelFilter !== 'all'
-          ? `${filtered.length} de ${allOrders.length} pedidos`
-          : `${allOrders.length} pedidos`
+        const pageBtn = (dir, label, icon, off) => `<button type="button" data-page="${dir}" aria-label="${label}" ${off ? 'disabled' : ''} class="adm-btn adm-btn-ghost h-9 px-3 text-[13px] disabled:opacity-40 disabled:pointer-events-none">${icon}</button>`
+        footerEl.innerHTML = filtered.length
+          ? `<span>Mostrando ${view.from}–${view.to} de ${view.total}${view.total !== allOrders.length ? ` (${allOrders.length} en total)` : ''}</span>
+             ${view.pages > 1 ? `<nav aria-label="Paginación" class="flex items-center gap-2">${pageBtn(-1, 'Página anterior', `${ICON.chevRight('w-4 h-4 rotate-180')} Anterior`, view.page <= 1)}<span aria-live="polite">${view.page} / ${view.pages}</span>${pageBtn(1, 'Página siguiente', `Siguiente ${ICON.chevRight('w-4 h-4')}`, view.page >= view.pages)}</nav>` : ''}`
+          : '<span>0 pedidos</span>'
 
-        // Update filter button counts + active state
-        const inChannel = allOrders.filter(o => channelFilter === 'all' || (channelFilter === 'whatsapp') === (o.channel === 'whatsapp'))
-        const counts = { all: inChannel.length, pagado: 0, enviado: 0, completado: 0, pendientedepago: 0, cancelado: 0 }
-        inChannel.forEach(o => { const k = (o.status || '').toLowerCase(); if (counts[k] != null) counts[k]++ })
-        filtersContainer.querySelectorAll('[data-filter]').forEach(btn => {
-          const f = btn.dataset.filter
-          const isActive = f === statusFilter
-          btn.className = isActive ? FILTER_CLS_ACTIVE : FILTER_CLS_IDLE
-          btn.innerHTML = `${FILTER_LABELS[f] || f}<span class="tnum ${isActive ? 'text-white/55' : 'text-faint'}">${counts[f] ?? 0}</span>`
-        })
+        // Pestañas: el conteo ignora el estado elegido pero respeta búsqueda, canal, fecha y preset
+        const counts = statusCounts(getFiltered(false))
+        const refocus = filtersContainer.contains(document.activeElement) ? document.activeElement.dataset.filter : null
+        filtersContainer.innerHTML = Object.entries(FILTER_LABELS).map(([v, l]) => tabHtml(v, l, v === statusFilter, counts[v] ?? 0)).join('')
 
-        root.querySelectorAll('[data-channel]').forEach(btn => {
-          const on = btn.dataset.channel === channelFilter
-          btn.setAttribute('aria-pressed', String(on))
-          btn.className = btn.className.replace(/bg-ink text-white border-ink|bg-paper text-body border-line hover:border-line-strong/, on ? 'bg-ink text-white border-ink' : 'bg-paper text-body border-line hover:border-line-strong')
-        })
+        if (refocus) filtersContainer.querySelector(`[data-filter="${refocus}"]`)?.focus()
+
+        for (const [attr, cur] of [['channel', channelFilter], ['range', rangeFilter]]) {
+          root.querySelectorAll(`[data-${attr}]`).forEach(btn => {
+            const on = btn.dataset[attr] === cur
+            btn.setAttribute('aria-pressed', String(on))
+            btn.className = btn.className.replace(on ? SEG_OFF : SEG_ON, on ? SEG_ON : SEG_OFF)
+          })
+        }
 
         attachRowHandlers()
         attachDropdownHandlers()
@@ -691,13 +686,11 @@ export function pageAdminOrders(state) {
               if (!order || order.status === newStatus) return
               const oldStatus = order.status
               order.status = newStatus
-              updateKPIs(allOrders)
               renderFiltered()
               const { error } = await updateAdminOrderStatus(orderId, newStatus)
               if (error) {
                 order.status = oldStatus
-                updateKPIs(allOrders)
-                renderFiltered()
+                  renderFiltered()
                 showToast('Error al actualizar estado', 'error')
                 return
               }
@@ -730,16 +723,32 @@ export function pageAdminOrders(state) {
       document.addEventListener('click', closeStatusMenus)
 
       // ── Search + Filters ──
-      searchInput?.addEventListener('input', (e) => { searchTerm = e.target.value.trim(); renderFiltered() })
+      searchInput?.addEventListener('input', (e) => { searchTerm = e.target.value.trim(); page = 1; renderFiltered() })
       root.querySelector('#orders-channels')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-channel]')
         if (!btn) return
         channelFilter = btn.dataset.channel
+        page = 1
         renderFiltered()
+      })
+      root.querySelector('#orders-range')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-range]')
+        if (!btn) return
+        rangeFilter = btn.dataset.range
+        page = 1
+        renderFiltered()
+      })
+      footerEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-page]')
+        if (!btn || btn.disabled) return
+        page += Number(btn.dataset.page)
+        renderFiltered()
+        root.querySelector('#orders-filters')?.scrollIntoView({ block: 'nearest' })
       })
       presetEl.addEventListener('click', (e) => {
         if (!e.target.closest('[data-clear-preset]')) return
         presetFilter = null
+        page = 1
         window.history.replaceState(null, '', '/admin/orders')
         renderFiltered()
       })
@@ -747,6 +756,7 @@ export function pageAdminOrders(state) {
         const btn = e.target.closest('[data-filter]')
         if (!btn) return
         statusFilter = btn.dataset.filter
+        page = 1
         renderFiltered()
       })
 
@@ -785,6 +795,7 @@ export function pageAdminOrders(state) {
         const { emails, error } = await getOrderNotifyEmails()
         if (isUnmounted) return
         if (error) { notifyList.innerHTML = '<li class="text-[13px] text-bad">No se pudo cargar la lista.</li>'; return }
+        notifyBox.querySelector('[data-notify-count]').textContent = `(${emails.length} ${emails.length === 1 ? 'correo' : 'correos'})`
         notifyList.innerHTML = emails.length
           ? emails.map(e => `<li class="inline-flex items-center gap-1 pl-3 pr-1 h-8 rounded-full bg-line/60 text-[13px] text-ink">${esc(e)}<button type="button" data-remove="${esc(e)}" aria-label="Quitar ${esc(e)}" class="w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-bad">${ICON.close('w-3.5 h-3.5')}</button></li>`).join('')
           : '<li class="text-[13px] text-muted">Todavía no hay correos: nadie recibe los avisos.</li>'

@@ -89,7 +89,7 @@ function bodyHtml(order, s) {
     return `<p class="text-[13.5px] font-semibold text-ink">${esc(carrierName(order.label_carrier))} · ${esc(order.label_service)}</p>
       ${order.label_tracking ? trackingRow(order.label_tracking) : ''}
       <p class="text-[13px] text-muted">Costo de la guía: <span class="tnum font-semibold text-ink">${money(order.label_cost)}</span></p>
-      ${order.label_track_status ? `<p class="text-[13px] text-body">Estado: <span class="font-semibold text-ink">${esc(trackStatusEs(order.label_track_status))}</span>${at ? ` <span class="text-faint">· Actualizado ${esc(at)}</span>` : ''}</p>` : ''}
+      ${order.label_track_status ? `<p class="text-[13px] text-body">Estado: <span class="font-semibold text-ink">${esc(trackStatusEs(order.label_track_status))}</span>${at ? ` <span class="text-muted">· Actualizado ${esc(at)}</span>` : ''}</p>` : ''}
       <div class="flex flex-wrap items-center gap-2">
         ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="adm-btn adm-btn-ink h-10 text-[13px]">${ICON.print('w-[17px] h-[17px]')} Imprimir guía</a>` : ''}
         ${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-ghost h-10 text-[13px]">Mandar rastreo por WhatsApp</a>` : ''}
@@ -117,8 +117,8 @@ export const labelBodyHtml = (order, now) => bodyHtml(order, labelState(order, n
 export function labelBlockHtml(order, now = Date.now()) {
   const s = labelState(order, now)
   if (s === 'none') return ''
-  return `<section data-label-block aria-live="polite" aria-labelledby="label-block-title" class="bg-paper rounded-xl2 border border-line p-4">
-    <h4 id="label-block-title" class="eyebrow text-faint mb-2">Guía</h4>
+  return `<section data-label-block aria-live="polite" aria-labelledby="label-block-title" class="p-4">
+    <h4 id="label-block-title" class="eyebrow text-muted mb-2">Guía</h4>
     ${s === 'generated' && order.label_sandbox === true ? sandboxNote : ''}
     <div data-label-body class="space-y-2.5">${bodyHtml(order, s)}</div>
     <p data-label-status class="text-[12.5px] text-muted mt-2 empty:hidden"></p>
@@ -146,7 +146,7 @@ export function ratesHtml(r, sel, order, balance) {
     <div role="radiogroup" aria-label="Opciones de envío" class="space-y-1.5">
       ${r.options.map((o, i) => `<label class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-line text-[13px] text-body cursor-pointer">
         <input type="radio" name="label-option" value="${i}" ${i === sel ? 'checked' : ''}>
-        <span class="flex-1">${esc(carrierName(o.carrier))} · ${esc(o.service)}<span class="text-faint">${days(o.days)}</span></span>
+        <span class="flex-1">${esc(carrierName(o.carrier))} · ${esc(o.service)}<span class="text-muted">${days(o.days)}</span></span>
         <span class="font-semibold text-ink tnum">${money(o.cost)}</span>
       </label>`).join('')}
     </div>
