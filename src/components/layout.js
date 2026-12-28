@@ -256,7 +256,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
 
     <!-- Mobile Bottom Navigation -->
     ${hideMnav ? '' : `<div data-mnav>
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-paper/90 backdrop-blur-xl border-t border-ink/10 pb-safe">
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-paper border-t border-line pb-safe">
       <div class="flex items-center justify-around h-16">
         <!-- La venta se cierra por WhatsApp: va en el lugar de Inicio (el logo ya lleva al inicio) -->
         <a href="https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent('Hola, los contacto desde la página de G&L')}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center w-full h-full text-[11px] font-medium text-ink/70 hover:text-ink transition-colors">
