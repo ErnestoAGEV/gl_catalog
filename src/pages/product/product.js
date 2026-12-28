@@ -15,6 +15,7 @@ import { flyToCart, lockScroll, unlockScroll } from '../../utils/dom.js'
 import { pageNotFound } from '../notFound/notFound.js'
 import { findSizeGuide, measuresFor, guideLabel, rowsForProduct } from '../../utils/sizeGuides.js'
 import { colorHex } from '../../utils/colors.js'
+import { magnetic, glidePill } from '../../utils/motion.js'
 import { promoStyle } from '../../utils/promotions.js'
 
 /* ── Name formatting: last word → brand color ── */
@@ -376,7 +377,7 @@ export function pageProduct(initialState) {
                        y el lector de pantalla se enteran de por que no agrega, y
                        el foco no se pierde al marcar "Agregado" -->
                   <button type="button" id="qv-add-to-cart" data-product-id="${escapeHtml(String(product.id))}" ${!inStock || (hasSizes && !initialSize) ? 'aria-disabled="true" aria-describedby="pdp-cta-hint"' : 'aria-disabled="false"'} class="press group relative flex items-center justify-center w-full bg-ink text-paper h-14 rounded-full text-[15px] font-semibold hover:bg-brand transition-colors aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-ink">
-                    <span id="pdp-add-label" class="inline-flex items-center gap-2.5">
+                    <span id="pdp-add-label" data-mag-label class="inline-flex items-center gap-2.5">
                       ${bagIcon}
                       ${ctaText(initialSize)}
                     </span>
@@ -797,6 +798,9 @@ export function pageProduct(initialState) {
       }
 
       addBtn?.addEventListener('click', handleAdd)
+      magnetic(addBtn)
+      glidePill(sizesEl, '.size-pill.active')
+      glidePill(colorsEl, '.swatch-btn.active')
 
       // Barra fija (solo movil, el CSS la oculta en escritorio): aparece solo cuando
       // el boton principal sale de pantalla, para no ver dos "Agregar" a la vez.

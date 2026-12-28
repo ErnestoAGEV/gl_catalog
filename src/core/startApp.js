@@ -13,6 +13,7 @@ import { addNotification, getNotifications, getUnreadCount, markAllRead, subscri
 import { withTimeout, toCleanup } from '../utils/async.js'
 import { unlockScroll } from '../utils/dom.js'
 import { escapeHtml } from '../utils/sanitize.js'
+import { rollNumber } from '../utils/motion.js'
 
 function playOrderAlertSound() {
   if (typeof window === 'undefined') return
@@ -736,7 +737,9 @@ export async function startApp(mountEl) {
           }
           container.appendChild(badge)
         }
-        badge.textContent = count
+        // Si el badge viene pintado por layout.js (texto plano), se arma el odómetro con el valor viejo para que ruede
+        if (!badge.querySelector('.gl-odo-vis')) { rollNumber(badge, Number(badge.textContent) || count); void badge.offsetWidth }
+        rollNumber(badge, count)
         badge.classList.remove('animate-pop')
         void badge.offsetWidth
         badge.classList.add('animate-pop')

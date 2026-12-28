@@ -1239,7 +1239,7 @@ label:active > input.peer[type="checkbox"]:checked ~ div[class*="after:w-5"]::af
 }
 
 /* ── Cambio de categoría en la tienda: cascada de tarjetas ── */
-@keyframes gl-cat-in { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+@keyframes gl-cat-in { from { opacity:0; transform:translateY(14px); } }  /* sin 'to': el fill no pisa la inclinación de la tarjeta */
 
 /* El titular y la bajada entran enteros; la rejilla no, para que no se sumen
    su opacidad y la de cada tarjeta */
@@ -1326,10 +1326,15 @@ header.hs-open .hs-panel {
 }
 header.hs-open .hs-form { animation: hs-in .26s cubic-bezier(.16,1,.3,1); }
 @keyframes hs-in { from { opacity: 0; transform: scaleX(.96); } }
+/* Celular: el campo crece desde la lupa (recorte, no escala: el texto no se deforma) */
+@keyframes hs-grow { from { opacity: 0; clip-path: inset(0 0 0 82% round 22px); } }
+@media (max-width: 767px) {
+  header.hs-open .hs-form { animation: hs-grow .38s var(--ease-out-strong); }
+}
 .hs-form input[type="search"]::-webkit-search-cancel-button { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .hs-panel { transform: none; }
-  header.hs-open .hs-form { animation: none; }
+  header.hs-open .hs-form { animation: none !important; }
 }
 /* El borde del campo ya marca el foco; sin el anillo global encima */
 .hs-form input:focus-visible { outline: none; }
@@ -1425,3 +1430,8 @@ input[type="checkbox"].accent-brand:disabled { opacity: .5; cursor: not-allowed;
   .gl-pb-fill { animation: none !important; transform: scaleX(1); opacity: .35; }
   .gl-pb-ck path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ── Tienda: pastilla que se desliza en tallas y colores de la ficha ──
+   El botón activo no pinta fondo (lo pone la pastilla); texto claro sobre --pill-bg. */
+#pdp-sizes, #pdp-colors { --pill-bg: var(--color-ink); }
+.gl-glide .size-pill.active, .gl-glide .swatch-btn.active { background: transparent; }

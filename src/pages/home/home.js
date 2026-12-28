@@ -6,6 +6,7 @@ import { bestSellerRow, homeSkeletonCard } from './homeCards.js'
 import { sanitizeEmail } from '../../utils/sanitize.js'
 import { stores, reviews } from './homeData.js'
 import { resolveHomeContent } from './homeContent.js'
+import { magnetic } from '../../utils/motion.js'
 import { region, heroLeftHtml, heroRightHtml, categoriesHtml, categoryCirclesHtml, statsHtml, manifestoHtml, slideCountHtml, reviewsHtml } from './homeSections.js'
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -357,6 +358,7 @@ export function pageHome() {
 
       // ── Hero CTA links ──
       root.querySelectorAll('.hero-cta').forEach(link => {
+        magnetic(link)
         link.addEventListener('click', (e) => {
           e.preventDefault()
           window.__glForceCatalogRebuild = true

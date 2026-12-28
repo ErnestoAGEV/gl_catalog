@@ -11,6 +11,7 @@ import { handleQuickAdd } from './catalogQuickAdd.js'
 import { escapeHtml, safeDecode } from '../../utils/sanitize.js'
 import { BRAND } from '../../utils/config.js'
 import { applySeo } from '../../core/seo.js'
+import { initTilt } from '../../utils/motion.js'
 import { getSeoForRoute } from '../../core/routeSeo.js'
 
 // Solo datos que salen del catalogo real (marcas, cortes, tallas). Nada de
@@ -1249,8 +1250,11 @@ export function pageCatalog(initialState) {
         handleQuickAdd(ev, btn, quickAddContainer)
       })
 
+      const offTilt = initTilt(grid, '.pcard')
+
       // ── Cleanup ──
       return () => {
+        offTilt()
         window.removeEventListener('scroll', onToolbarScroll)
         lgMq.removeEventListener('change', syncPanelMode)
         headerObserver.disconnect()
