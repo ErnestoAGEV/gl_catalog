@@ -8,6 +8,7 @@ import { lockScroll, unlockScroll } from '../utils/dom.js'
 import { brandIndex } from '../utils/brands.js'
 import { escapeHtml } from '../utils/sanitize.js'
 import { formatMoney } from '../utils/format.js'
+import { rollNumber } from '../utils/motion.js'
 import { attentionGroups, attentionTotal } from '../pages/admin/dashboardData.js'
 
 const CATEGORY_LINKS = [
@@ -287,13 +288,19 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
 
 // Pedidos por atender en el menú: se cachea para que el re-render de cada navegación no parpadee
 let navBadgeCount = 0
-const badgeInner = (n) => `<span aria-hidden="true">${n}</span><span class="sr-only">${n} pedidos por atender</span>`
+const badgeInner = (n) => `<span aria-hidden="true" data-nav-n>${n}</span><span class="sr-only" data-nav-sr>${n} pedidos por atender</span>`
 const navBadgeHtml = (size = 'min-w-[20px] h-5 px-1.5 text-[11px]') => `<span data-nav-badge${navBadgeCount > 0 ? '' : ' hidden'} class="${size} rounded-full bg-brand text-white font-bold tnum items-center justify-center ${navBadgeCount > 0 ? 'inline-flex' : ''}">${badgeInner(navBadgeCount)}</span>`
 
 export function setNavBadge(orders) {
   navBadgeCount = attentionTotal(attentionGroups(orders))
   document.querySelectorAll('[data-nav-badge]').forEach((el) => {
-    el.innerHTML = badgeInner(navBadgeCount)
+    const num = el.querySelector('[data-nav-n]'), sr = el.querySelector('[data-nav-sr]')
+    if (num && sr) {
+      // El número rueda; si viene como texto plano se arma el odómetro con el valor viejo para que ruede
+      if (!num.querySelector('.gl-odo-vis')) { rollNumber(num, Number(num.textContent) || 0); void num.offsetWidth }
+      rollNumber(num, navBadgeCount)
+      sr.textContent = `${navBadgeCount} pedidos por atender`
+    } else el.innerHTML = badgeInner(navBadgeCount)
     el.hidden = navBadgeCount === 0
     el.classList.toggle('inline-flex', navBadgeCount > 0)
   })

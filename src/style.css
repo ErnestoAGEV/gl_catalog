@@ -1409,13 +1409,6 @@ input[type="checkbox"].accent-brand:disabled { opacity: .5; cursor: not-allowed;
   transition: transform .45s var(--spring-soft), width .45s var(--spring-soft), height .45s var(--spring-soft), opacity .2s ease;
 }
 
-/* initTilt: brillo suave que sigue al cursor (la clase la pone el JS solo mientras hay inclinación) */
-.gl-tilt::after {
-  content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; z-index: 2;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.35), rgba(255,255,255,0) 55%);
-  opacity: var(--ga, 0);
-}
-
 /* progressButton: el relleno crece sin prometer un porcentaje y se frena cerca del final */
 @keyframes gl-pb-run { from { transform: scaleX(.04); } to { transform: scaleX(.92); } }
 .gl-pb { position: relative; overflow: hidden; transition: background-color .3s, border-color .3s, color .3s, transform .4s var(--spring); }

@@ -605,11 +605,16 @@ export function pageCheckout(state) {
           btn.disabled = loading
           btn.dataset.original = btn.dataset.original || btn.innerHTML
           if (loading) {
-            btn.innerHTML = `<svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z"/></svg> Enviando...`
-            btn.classList.add('opacity-70', 'cursor-not-allowed')
+            // Barra de progreso (.gl-pb en style.css) mientras se envia; sin porcentaje inventado
+            btn.innerHTML = `<span class="gl-pb-fill" aria-hidden="true"></span><span class="gl-pb-lbl"><svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z"/></svg> Enviando...</span>`
+            btn.classList.add('gl-pb', 'cursor-not-allowed')
+            btn.dataset.glPb = 'run'
+            btn.setAttribute('aria-busy', 'true')
           } else {
             btn.innerHTML = btn.dataset.original
-            btn.classList.remove('opacity-70', 'cursor-not-allowed')
+            btn.classList.remove('gl-pb', 'cursor-not-allowed')
+            delete btn.dataset.glPb
+            btn.removeAttribute('aria-busy')
           }
         })
       }
