@@ -149,6 +149,7 @@ export async function renderRoute(path, state) {
         }
 
         openBtn?.addEventListener('click', openSidebar)
+        root.querySelector('[data-admin-bar-more]')?.addEventListener('click', openSidebar)
         closeBtn?.addEventListener('click', closeSidebar)
         overlay?.addEventListener('click', closeSidebar)
 

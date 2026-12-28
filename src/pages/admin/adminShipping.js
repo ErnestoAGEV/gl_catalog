@@ -82,10 +82,10 @@ export function pageAdminShipping() {
                 <input id="qq-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="adm-fld tnum w-32" /></div>
               <fieldset>
                 <legend class="adm-lbl">Qué se envía</legend>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div class="grid grid-cols-3 gap-2.5">
                   ${(categories.length ? categories : [null]).map((cat, i) => `
                     <div><label class="text-[11px] text-muted" for="qq-q${i}">${cat ? esc(cat) : 'Prendas'}</label>
-                    <input id="qq-q${i}" data-qty data-cat="${esc(cat)}" type="number" min="0" max="30" step="1" value="0" aria-label="${cat ? 'Cantidad de ' + esc(cat) : 'Cantidad de prendas'}" class="adm-fld tnum" /></div>`).join('')}
+                    <input id="qq-q${i}" data-qty data-cat="${esc(cat)}" type="number" min="0" max="30" step="1" value="0" aria-label="${cat ? 'Cantidad de ' + esc(cat) : 'Cantidad de prendas'}" class="adm-fld tnum max-sm:h-10" /></div>`).join('')}
                 </div>
                 <p id="qq-total" class="text-[12px] text-muted mt-2" aria-live="polite">0 prendas</p>
               </fieldset>

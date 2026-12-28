@@ -94,7 +94,7 @@ export function pageAdminProducts(state) {
         <!-- Table card -->
         <section class="bg-paper rounded-3xl border border-line shadow-card">
           <!-- Pestañas de estado -->
-          <div id="status-tabs" role="tablist" aria-label="Estado del producto" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 border-b border-line">
+          <div id="status-tabs" role="tablist" aria-label="Estado del producto" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 no-scrollbar border-b border-line">
             ${[['all', 'Todos', counts.total], ['published', 'Publicados', counts.published], ['draft', 'Borradores', counts.draft]].map(([v, label, n]) => `
             <button type="button" role="tab" data-status="${v}" aria-selected="false" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span data-tab-count="${v}" class="tnum text-muted font-medium">${n}</span></button>`).join('')}
           </div>
@@ -124,7 +124,7 @@ export function pageAdminProducts(state) {
           </div>
 
           <!-- Desktop Table -->
-          <div class="hidden md:block">
+          <div class="hidden lg:block">
             <table class="w-full">
               <thead>
                 <tr class="text-left">
@@ -141,7 +141,7 @@ export function pageAdminProducts(state) {
           </div>
 
           <!-- Mobile Cards -->
-          <div id="products-mobile" class="md:hidden divide-y divide-line"></div>
+          <div id="products-mobile" class="lg:hidden divide-y divide-line"></div>
 
           <!-- Pagination -->
           <div class="px-5 py-3 border-t border-line flex items-center justify-between text-[12.5px] text-muted min-h-[48px]">

@@ -119,13 +119,13 @@ export function pageAdminPromotions() {
       <div class="admin-view-in space-y-6">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 class="font-display font-extrabold text-ink text-[24px] tracking-tight">Promociones</h1>
+            <h1 class="max-lg:hidden font-display font-extrabold text-ink text-[24px] tracking-tight">Promociones</h1>
             <p class="text-[13px] text-muted mt-1">Descuentos automáticos por fecha, sin cupón. Los cupones no se suman a un producto en promoción.</p>
           </div>
           <button id="open-create-modal" class="adm-btn adm-btn-primary">${ICON.plus('w-[18px] h-[18px]')} Crear promoción</button>
         </div>
         <section class="bg-paper rounded-3xl border border-line shadow-card">
-          <div id="promo-tabs" role="tablist" aria-label="Estado de la promoción" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 border-b border-line"></div>
+          <div id="promo-tabs" role="tablist" aria-label="Estado de la promoción" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 no-scrollbar border-b border-line"></div>
           <div id="promos-list">
             <p class="py-12 text-center text-[13px] text-muted animate-pulse">Cargando promociones...</p>
           </div>

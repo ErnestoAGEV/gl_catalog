@@ -288,7 +288,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
 // Pedidos por atender en el menú: se cachea para que el re-render de cada navegación no parpadee
 let navBadgeCount = 0
 const badgeInner = (n) => `<span aria-hidden="true">${n}</span><span class="sr-only">${n} pedidos por atender</span>`
-const navBadgeHtml = () => `<span data-nav-badge${navBadgeCount > 0 ? '' : ' hidden'} class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-white text-[11px] font-bold tnum items-center justify-center ${navBadgeCount > 0 ? 'inline-flex' : ''}">${badgeInner(navBadgeCount)}</span>`
+const navBadgeHtml = (size = 'min-w-[20px] h-5 px-1.5 text-[11px]') => `<span data-nav-badge${navBadgeCount > 0 ? '' : ' hidden'} class="${size} rounded-full bg-brand text-white font-bold tnum items-center justify-center ${navBadgeCount > 0 ? 'inline-flex' : ''}">${badgeInner(navBadgeCount)}</span>`
 
 export function setNavBadge(orders) {
   navBadgeCount = attentionTotal(attentionGroups(orders))
@@ -409,6 +409,14 @@ export function layoutAdmin({ title, contentHtml, state }) {
       </div>
     </div>`
 
+  const isOn = (p) => currentPath === p || currentPath.startsWith(p + '/') || (currentPath === '/admin' && p === '/admin/dashboard')
+  const BAR = [
+    { path: '/admin/dashboard', icon: 'dashboard', label: 'Inicio' },
+    { path: '/admin/orders', icon: 'orders', label: 'Órdenes', badge: true },
+    { path: '/admin/products', icon: 'products', label: 'Productos' },
+    { path: '/admin/clientes', icon: 'users', label: 'Clientes' },
+  ]
+
   const pageTitle = TITLES[currentPath] || TITLES['/admin/dashboard'] || title || 'Dashboard'
 
   return `
@@ -445,10 +453,27 @@ export function layoutAdmin({ title, contentHtml, state }) {
             </div>
           </div>
         </header>
-        <main class="flex-1 px-4 md:px-8 py-6 md:py-8 max-w-[1320px] w-full mx-auto">
+        <main class="flex-1 px-4 md:px-8 py-6 md:py-8 max-lg:pb-[calc(6rem+env(safe-area-inset-bottom,0px))] max-w-[1320px] w-full mx-auto">
           ${contentHtml}
         </main>
       </div>
+
+      <!-- Barra inferior (celular y tablet): los 4 destinos de uso diario + Más abre el menú -->
+      <nav data-admin-bar aria-label="Navegación principal" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-paper border-t border-line pb-safe">
+        <div class="grid grid-cols-5 max-w-[560px] mx-auto">
+          ${BAR.map(b => {
+            const on = isOn(b.path)
+            return `<a href="${b.path}"${on ? ' aria-current="page"' : ''} class="relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${on ? 'text-brand font-semibold' : 'text-muted'}">
+              <span class="relative">${I(b.icon, 'w-[22px] h-[22px]')}${b.badge ? navBadgeHtml('absolute -top-1.5 left-3 min-w-[16px] h-4 px-1 text-[10px]') : ''}</span>
+              ${b.label}
+            </a>`
+          }).join('')}
+          <button type="button" data-admin-bar-more aria-label="Más opciones, abrir menú" class="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11.5px] font-medium text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+            ${I('menu', 'w-[22px] h-[22px]')}
+            Más
+          </button>
+        </div>
+      </nav>
     </div>
   `
 }

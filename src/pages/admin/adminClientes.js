@@ -170,7 +170,7 @@ export function pageAdminClientes(state) {
               </div>
 
               <!-- Desktop table -->
-              <div class="hidden md:block">
+              <div class="hidden lg:block">
                 <table class="w-full">
                   <thead>
                     <tr class="text-left">
@@ -212,7 +212,7 @@ export function pageAdminClientes(state) {
               </div>
 
               <!-- Mobile cards -->
-              <div class="md:hidden divide-y divide-line">
+              <div class="lg:hidden divide-y divide-line">
                 ${filtered.length ? filtered.map(c => `
                   <div class="p-4 active:bg-canvas transition-colors cursor-pointer" tabindex="0" data-client-row data-wa="${esc(c.whatsapp)}">
                     <div class="flex items-start justify-between gap-3">

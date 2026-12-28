@@ -228,7 +228,7 @@ export function pageAdminOrders(state) {
 
         <div class="bg-paper rounded-3xl border border-line shadow-card">
           <!-- Pestañas por estado -->
-          <div id="orders-filters" role="tablist" aria-label="Estado del pedido" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 border-b border-line">
+          <div id="orders-filters" role="tablist" aria-label="Estado del pedido" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 no-scrollbar border-b border-line">
             ${Object.entries(FILTER_LABELS).map(([v, l]) => tabHtml(v, l, v === 'all', '')).join('')}
           </div>
 
@@ -238,17 +238,19 @@ export function pageAdminOrders(state) {
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${ICON.search('w-[18px] h-[18px]')}</span>
               <input id="orders-search" placeholder="Buscar por cliente, pedido o nota..." class="adm-fld pl-10" />
             </div>
-            <div id="orders-range" role="group" aria-label="Fecha" class="inline-flex gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
+            <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 lg:contents">
+            <div id="orders-range" role="group" aria-label="Fecha" class="inline-flex max-lg:shrink-0 gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
               ${[['all', 'Todo'], ['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días']].map(([v, l]) => segBtn('range', v, l, v === 'all')).join('')}
             </div>
-            <div id="orders-channels" role="group" aria-label="Canal" class="inline-flex gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
+            <div id="orders-channels" role="group" aria-label="Canal" class="inline-flex max-lg:shrink-0 gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
               ${[['all', 'Todos los canales'], ['web', 'Web'], ['whatsapp', 'WhatsApp']].map(([v, l]) => segBtn('channel', v, l, v === 'all')).join('')}
+            </div>
             </div>
             <a href="/admin/orders/new" class="adm-btn adm-btn-primary shrink-0">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
           </div>
 
           <!-- Desktop table -->
-          <div class="hidden md:block">
+          <div class="hidden lg:block">
             <table class="w-full">
               <thead>
                 <tr class="text-left">
@@ -265,7 +267,7 @@ export function pageAdminOrders(state) {
           </div>
 
           <!-- Mobile cards -->
-          <div id="orders-mobile" class="md:hidden divide-y divide-line"></div>
+          <div id="orders-mobile" class="lg:hidden divide-y divide-line"></div>
 
           <!-- Footer + paginación -->
           <div id="orders-footer" class="px-5 py-3 border-t border-line flex items-center justify-between gap-3 text-[12.5px] text-muted tnum"></div>
