@@ -8,7 +8,7 @@ import { factorName, cleanTotpCode } from '../../utils/mfa.js'
 // Las mismas piezas sirven sin sesion (pantalla completa) y con sesion (dentro
 // del panel, como "Seguridad"). onMount decide que paso se ve.
 const steps = `
-            <p id="step-eyebrow" class="eyebrow text-brand mb-2.5">Acceso restringido</p>
+            <p id="step-eyebrow" class="sr-only">Acceso restringido</p>
             <h1 id="step-title" tabindex="-1" class="focus:outline-none font-display font-extrabold text-ink text-[28px] tracking-tight leading-tight">Panel de administración</h1>
             <p id="step-lead" class="text-muted text-[14px] mt-2 mb-8">Inicia sesión para gestionar tu tienda.</p>
 
@@ -26,7 +26,7 @@ const steps = `
                 <label for="admin-pass" class="adm-lbl">Contraseña</label>
                 <div class="relative">
                   <input id="admin-pass" name="pass" type="password" class="adm-fld pr-11" autocomplete="current-password" placeholder="••••••••" />
-                  <button type="button" id="toggle-pass" aria-label="Mostrar contraseña" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-faint hover:text-body transition-colors">${ICON.eye('w-[18px] h-[18px]')}</button>
+                  <button type="button" id="toggle-pass" aria-label="Mostrar contraseña" class="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg flex items-center justify-center text-muted hover:text-body transition-colors">${ICON.eye('w-[18px] h-[18px]')}</button>
                 </div>
               </div>
 
@@ -53,20 +53,20 @@ const steps = `
                 <input id="mfa-code" name="code" type="text" class="adm-fld tnum text-center tracking-[0.3em] text-[18px]" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="admin-error" />
               </div>
               <button type="submit" id="mfa-submit" class="w-full adm-btn adm-btn-primary h-12 text-[15px] disabled:opacity-50 disabled:cursor-not-allowed">Verificar</button>
-              <button type="button" id="mfa-cancel" class="w-full h-10 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">Usar otra cuenta</button>
+              <button type="button" id="mfa-cancel" class="w-full min-h-11 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">Usar otra cuenta</button>
             </form>
 
             <div id="mfa-retry" class="hidden space-y-3">
               <button type="button" id="mfa-retry-btn" class="w-full adm-btn adm-btn-primary h-12 text-[15px]">Reintentar</button>
               <!-- Mientras la base no exija el segundo paso (Fase D), un fallo al preparar el alta no debe dejar fuera al dueño. -->
-              <button type="button" id="mfa-skip" class="w-full h-10 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">Entrar sin segundo paso por ahora</button>
+              <button type="button" id="mfa-skip" class="w-full min-h-11 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">Entrar sin segundo paso por ahora</button>
             </div>
 
             <section id="mfa-security" class="hidden space-y-4" aria-labelledby="step-title">
               <h2 class="adm-lbl">Dispositivos dados de alta</h2>
               <ul id="mfa-devices" class="rounded-xl2 border border-line divide-y divide-line"></ul>
               <button type="button" id="mfa-add" class="w-full adm-btn adm-btn-primary h-12 text-[15px] disabled:opacity-50 disabled:cursor-not-allowed">Agregar otro dispositivo</button>
-              <a href="/admin/dashboard" class="flex items-center justify-center h-10 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">Ir al panel</a>
+              <a href="/admin/dashboard" class="flex items-center justify-center min-h-11 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">Ir al panel</a>
             </section>
 `
 
@@ -79,45 +79,18 @@ export function pageAdminLogin(state) {
   return {
     title: 'Login vendedores | G&L',
     html: `
-      <div class="min-h-dvh flex">
-        <!-- Left: form -->
-        <div class="flex-1 flex items-center justify-center px-6 py-12 bg-canvas">
-          <div class="w-full max-w-sm">
-            <div class="flex items-center gap-3 mb-8">
-              <div class="w-11 h-11 rounded-xl2 bg-ink flex items-center justify-center">
-                <span class="font-display font-extrabold text-white text-[16px] tracking-tight">G&L</span>
-              </div>
-              <div>
-                <p class="font-display font-bold text-ink text-[18px] tracking-tight">G&L Boutique</p>
-                <p class="eyebrow text-faint mt-0.5">Panel de administración</p>
-              </div>
-            </div>
-
+      <div class="min-h-dvh flex items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
+        <div class="w-full max-w-[420px]">
+          <div class="flex flex-col items-center text-center mb-6">
+            <img src="/logo-176.webp" alt="G&L Boutique" width="64" height="64" class="w-16 h-16 rounded-2xl object-contain bg-paper border border-line shadow-card" />
+            <p class="font-display font-bold text-ink text-[18px] tracking-tight mt-3">G&L Boutique</p>
+          </div>
+          <div class="bg-paper rounded-3xl border border-line shadow-card p-6 sm:p-8">
 ${steps}
-            <div class="flex items-center gap-3 mt-7">
-              <div class="flex-1 h-px bg-line"></div><span class="eyebrow text-faint">o</span><div class="flex-1 h-px bg-line"></div>
-            </div>
-            <a href="/" class="mt-5 flex items-center justify-center gap-2 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">
-              ${ICON.store('w-[17px] h-[17px]')} Volver a la tienda
-            </a>
           </div>
-        </div>
-
-        <!-- Right: decorative panel (hidden on mobile) -->
-        <div class="hidden lg:flex w-[46%] xl:w-[44%] bg-ink relative overflow-hidden flex-col justify-between p-14">
-          <div class="absolute -right-20 -top-20 w-[420px] h-[420px] rounded-full blur-[100px]" style="background:rgba(33,79,199,0.38)"></div>
-          <div class="absolute -left-24 bottom-10 w-[360px] h-[360px] rounded-full blur-[100px]" style="background:rgba(33,79,199,0.20)"></div>
-          <div class="relative">
-            <span class="inline-flex items-center gap-2 px-3 h-8 rounded-full bg-white/10 text-white/80 eyebrow">${ICON.sparkle('w-3.5 h-3.5')} Desde 1995</span>
-          </div>
-          <div class="relative">
-            <h2 class="font-display font-extrabold text-white text-[44px] xl:text-[52px] leading-[1.02] tracking-tight">Tu fit,<br/>perfecto.</h2>
-            <p class="text-white/55 text-[15px] mt-5 max-w-sm leading-relaxed">Gestiona pedidos, catálogo y clientes de tu boutique de moda masculina desde un solo lugar.</p>
-            <div class="grid grid-cols-3 gap-4 mt-10 max-w-sm">
-              ${[['18', 'Productos'], ['340+', 'Pedidos'], ['2', 'Tiendas']].map(([n, l]) => `<div><p class="font-display font-extrabold text-white text-[26px] tnum">${n}</p><p class="eyebrow text-white/40 mt-1">${l}</p></div>`).join('')}
-            </div>
-          </div>
-          <div class="relative flex items-center gap-3 text-white/40 text-[12.5px]">${ICON.map('w-4 h-4')} Colima · Villa de Álvarez</div>
+          <a href="/" class="mt-5 flex items-center justify-center gap-2 min-h-11 text-[13.5px] font-semibold text-muted hover:text-ink transition-colors">
+            ${ICON.store('w-[17px] h-[17px]')} Volver a la tienda
+          </a>
         </div>
       </div>
     `,
