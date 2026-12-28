@@ -386,6 +386,10 @@ export function pageAdminPromotions() {
         $('[data-pclear]').addEventListener('click', () => { selected.clear(); renderPicker(); refresh() })
         renderPicker()
 
+        // Tocar o cambiar el cuadro de color elige "Otro"; si no, el color se ignoraria al guardar
+        const pickCustom = () => { form.querySelector('input[name="color_mode"][value="custom"]').checked = true }
+        form.querySelector('input[name="custom_color"]').addEventListener('click', pickCustom)
+        form.querySelector('input[name="custom_color"]').addEventListener('input', pickCustom)
         form.addEventListener('input', refresh)
         form.addEventListener('change', refresh)
         refresh()
