@@ -71,6 +71,11 @@
 }
 
 :root {
+  /* Resortes de las microinteracciones (curvas de efectos-gl/index.html).
+     --spring rebota un poco; --spring-soft para pastillas; --ease-out-strong para pulsar. */
+  --spring: linear(0, .18 6%, .58 14%, .91 23%, 1.04 32%, 1.05 40%, 1.02 50%, .995 62%, 1);
+  --spring-soft: linear(0, .3 8%, .75 18%, .98 30%, 1.025 40%, 1.01 52%, .998 66%, 1);
+  --ease-out-strong: cubic-bezier(.23, 1, .32, 1);
   /* Digital Atelier Colors */
   --atelier-bg: #f8f9fa;
   --atelier-surface: #edeeef;
@@ -195,6 +200,10 @@ a, button, input, select, textarea, summary,
   transition-duration: 150ms;
 }
 
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root { --spring: cubic-bezier(.34, 1.56, .64, 1); --spring-soft: cubic-bezier(.3, 1.3, .6, 1); }
+}
+
 /* Skeleton loader animation */
 @keyframes skeleton-pulse {
   0%,
@@ -222,14 +231,15 @@ a, button, input, select, textarea, summary,
 }
 
 .skeleton-shimmer {
-  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  /* Base gris y un brillo claro que barre de lado a lado (fondo, sin tocar la forma) */
   background: linear-gradient(
     100deg,
-    #f3f4f6 0%,
-    #f3f4f6 35%,
-    #e9eaed 50%,
-    #f3f4f6 65%,
-    #f3f4f6 100%
+    #e9eaee 0%,
+    #e9eaee 35%,
+    #f8f9fb 50%,
+    #e9eaee 65%,
+    #e9eaee 100%
   );
   background-size: 250% 100%;
   pointer-events: none;
@@ -240,7 +250,7 @@ a, button, input, select, textarea, summary,
     100deg,
     #1f2937 0%,
     #1f2937 35%,
-    #2a3544 50%,
+    #34414f 50%,
     #1f2937 65%,
     #1f2937 100%
   );
@@ -318,11 +328,13 @@ img.loaded + .skeleton-shimmer {
 
 /* Scale animation for buttons */
 .btn-scale {
-  transition: transform 0.15s ease;
+  transition: transform .4s var(--spring);
 }
 
 .btn-scale:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
+  transition-duration: .1s;
+  transition-timing-function: var(--ease-out-strong);
 }
 
 /* Heart animation */
@@ -897,7 +909,7 @@ body.dark {
 .cursor-ring[data-state="zoom"] { width: 64px; height: 64px; opacity: 1; }
 
 /* ─── Catalog Redesign v2 (Bold Editorial) ─── */
-.chip { position: relative; display:inline-flex; align-items:center; gap:4px; padding: 6px 10px; height: 32px; border-radius: 9999px; border: 1px solid rgba(10,10,15,.12); background: white; font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; transition: background-color .25s, color .25s, border-color .25s; cursor: pointer; white-space: nowrap; }
+.chip { position: relative; display:inline-flex; align-items:center; gap:4px; padding: 6px 10px; height: 32px; border-radius: 9999px; border: 1px solid rgba(10,10,15,.12); background: white; font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; transition: background-color .25s, color .25s, border-color .25s, transform .4s var(--spring); cursor: pointer; white-space: nowrap; }
 @media (min-width: 768px) {
   .chip { gap:6px; padding: 8px 14px; height: 36px; font-size: 11px; letter-spacing: .12em; }
   .chip::after { inset: -4px 0; }
@@ -912,7 +924,7 @@ body.dark {
   .chip { height: 40px; padding: 8px 12px; font-size: 11px; }
   .chip::after { inset: -2px 0; }
 }
-.chip:active { transform: scale(.96); }
+.chip:active { transform: scale(.97); transition: background-color .25s, color .25s, border-color .25s, transform .1s var(--ease-out-strong); }
 @media (hover: hover) {
   .chip:hover { border-color: var(--color-ink); background: var(--color-ink); color: white; }
 }
@@ -939,8 +951,9 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; w
 @media (pointer: coarse) {
   .pcard .quick-add, .quick-add-btn { display: none; }
 }
-.pcard .qa-btn { width: 100%; height: 46px; background: white; color: var(--color-ink); border-radius: 9999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background-color .25s, color .25s; cursor: pointer; }
+.pcard .qa-btn { width: 100%; height: 46px; background: white; color: var(--color-ink); border-radius: 9999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background-color .25s, color .25s, transform .4s var(--spring); cursor: pointer; }
 .pcard .qa-btn:hover { background: var(--color-ink); color: white; }
+.pcard .qa-btn:active { transform: scale(.97); transition: background-color .25s, color .25s, transform .1s var(--ease-out-strong); }
 .pcard .swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(10,10,15,.15); flex-shrink: 0; }
 
 .toolbar-shadow { box-shadow: 0 1px 0 rgba(10,10,15,.06); }
@@ -1093,10 +1106,17 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
 @media (prefers-reduced-motion: reduce) { .admin-view-in, .admin-stagger > * { animation: none !important; } }
 
 /* Admin toggle */
-.gl-toggle { display: inline-block; width: 38px; height: 22px; border-radius: 99px; background: #D6D9E0; position: relative; transition: background .2s; cursor: pointer; flex: none; vertical-align: middle; }
-.gl-toggle::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:99px; background:#fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+.gl-toggle { display: inline-block; width: 38px; height: 22px; border-radius: 99px; background: #D6D9E0; position: relative; transition: background .2s; cursor: pointer; flex: none; vertical-align: middle; -webkit-tap-highlight-color: transparent; }
+.gl-toggle::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:99px; background:#fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .45s var(--spring), width .35s var(--spring); }
 .gl-toggle.on { background: var(--color-brand); }
 .gl-toggle.on::after { transform: translateX(16px); }
+/* Al presionar la perilla se estira (18 -> 22 px); encendida se corre 4 px para no salirse del riel */
+.gl-toggle:active::after { width: 22px; transition-duration: .12s, .12s; transition-timing-function: var(--ease-out-strong); }
+.gl-toggle.on:active::after { transform: translateX(12px); }
+/* Interruptores hechos con peer de Tailwind (cupones, promociones): mismo efecto sobre su perilla */
+input.peer[type="checkbox"] ~ div[class*="after:w-5"]::after { transition: transform .45s var(--spring), translate .45s var(--spring), width .35s var(--spring), background-color .2s; }
+label:active > input.peer[type="checkbox"] ~ div[class*="after:w-5"]::after { width: 1.5rem; transition-duration: .12s; transition-timing-function: var(--ease-out-strong); }
+label:active > input.peer[type="checkbox"]:checked ~ div[class*="after:w-5"]::after { translate: .75rem 0; }
 
 /* Admin inputs — using @layer so Tailwind utilities (pl-*, w-auto) can override */
 @layer components {
@@ -1139,7 +1159,8 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
 
 /* Admin buttons — @layer so utilities can override padding/sizing */
 @layer components {
-  .adm-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:600; font-size:14px; border-radius:11px; transition: all .15s; cursor:pointer; white-space:nowrap; }
+  .adm-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:600; font-size:14px; border-radius:11px; transition: transform .4s var(--spring), background-color .15s, border-color .15s, color .15s, opacity .15s, box-shadow .15s; cursor:pointer; white-space:nowrap; }
+  .adm-btn:active { transform: scale(.97); transition: transform .1s var(--ease-out-strong), background-color .15s, border-color .15s, color .15s, opacity .15s, box-shadow .15s; }
   .adm-btn-primary { background:var(--color-brand); color:#fff; padding:10px 16px; }
   .adm-btn-primary:hover { background:var(--color-brand-ink); }
   .adm-btn-ghost { background:#fff; color:var(--color-body); border:1px solid var(--color-line); padding:9px 15px; }
@@ -1157,6 +1178,21 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
 /* Admin modal pop animation */
 @keyframes adm-pop-in { from { opacity:0; transform:translateY(10px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
 .adm-anim-pop { animation: adm-pop-in .26s cubic-bezier(.22,.61,.36,1) both; }
+
+/* Menus desplegables con rebote: caen desde arriba a la derecha con resorte y
+   los renglones entran escalonados 25 ms. Los modales siguen con adm-anim-pop. */
+@keyframes adm-menu-in { from { opacity:0; transform:translateY(-4px) scale(.92); } to { opacity:1; transform:none; } }
+@keyframes adm-menu-item { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+.adm-anim-menu, [data-status-menu].adm-anim-pop { transform-origin: top right; animation: adm-menu-in .4s var(--spring) both; }
+.adm-anim-menu > *, [data-status-menu].adm-anim-pop > * { animation: adm-menu-item .3s var(--ease-out-strong) both; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(1) { animation-delay: 40ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(2) { animation-delay: 65ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(3) { animation-delay: 90ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(4) { animation-delay: 115ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(5) { animation-delay: 140ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(6) { animation-delay: 165ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(7) { animation-delay: 190ms; }
+:is(.adm-anim-menu, [data-status-menu].adm-anim-pop) > :nth-child(8) { animation-delay: 215ms; }
 
 /* Admin fade backdrop */
 @keyframes adm-fade-in { from { opacity:0 } to { opacity:1 } }
@@ -1255,9 +1291,9 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
   border: 1px solid rgba(10,10,15,.10);
   box-shadow: 0 2px 8px rgba(10,10,15,.10), 0 1px 2px rgba(10,10,15,.06);
 }
-.stage-btn { transition: background-color .2s, color .2s, transform .2s; }
+.stage-btn { transition: background-color .2s, color .2s, transform .4s var(--spring); }
 @media (hover: hover) { .stage-btn:hover { background: var(--color-ink); color: var(--color-paper); } }
-.stage-btn:active { transform: scale(.94); }
+.stage-btn:active { transform: scale(.94); transition: background-color .2s, color .2s, transform .1s var(--ease-out-strong); }
 
 /* ── Foco de teclado ──
    No había ninguna regla: quien navega con teclado dependía del contorno por
@@ -1272,8 +1308,8 @@ details.acc .body { padding-bottom: 18px; font-size: 14px; color: rgba(10,10,15,
 h2[tabindex="-1"]:focus-visible { outline: none; }
 
 /* Respuesta al pulsar: sin esto la interfaz no acusa recibo del toque */
-.press { transition: transform 160ms cubic-bezier(.23,1,.32,1); }
-.press:active { transform: scale(.97); }
+.press { transition: transform .4s var(--spring), background-color .2s, color .2s, border-color .2s; }
+.press:active { transform: scale(.97); transition: transform .1s var(--ease-out-strong), background-color .2s, color .2s, border-color .2s; }
 
 /* Buscador del header: el campo ocupa el lugar del menu y el panel baja del header */
 .hs-form { display: none; }
@@ -1314,4 +1350,78 @@ header.hs-open .hs-form { animation: hs-in .26s cubic-bezier(.16,1,.3,1); }
   body:has(#cart-sticky:not(.hidden), #co-bar) .ftr-pad { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
   /* Un campo con foco no queda bajo la barra fija */
   html:has(#cart-sticky:not(.hidden), #co-bar) { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ═══ Microinteracciones (JS en src/utils/motion.js) ═══ */
+
+/* Checks que se dibujan: casilla propia sobre los checkbox accent-brand del panel y
+   el filtro de ofertas. El tamaño sigue siendo el de w-4/w-5; el trazo se revela de
+   izquierda a derecha con clip-path. El foco visible lo pone la regla global. */
+input[type="checkbox"].accent-brand {
+  -webkit-appearance: none; appearance: none; position: relative; cursor: pointer;
+  border: 1.5px solid #C5C9D3; border-radius: 5px; background: #fff;
+  transition: background-color .2s, border-color .2s, transform .35s var(--spring);
+}
+input[type="checkbox"].accent-brand::after {
+  content: ''; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4 4L18.5 7.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path .15s var(--ease-out-strong);
+}
+input[type="checkbox"].accent-brand:checked { background: var(--color-brand); border-color: var(--color-brand); }
+input[type="checkbox"].accent-brand:checked::after { clip-path: inset(0 0 0 0); transition: clip-path .3s var(--ease-out-strong) .05s; }
+input[type="checkbox"].accent-brand:active { transform: scale(.88); transition-duration: .2s, .2s, .1s; }
+input[type="checkbox"].accent-brand:disabled { opacity: .5; cursor: not-allowed; }
+.dark input[type="checkbox"].accent-brand:not(:checked) { background: #1f2937; border-color: #4b5563; }
+
+/* Notificaciones (showToast): caen con rebote leve, salen hacia arriba, se quitan al tocarlas */
+.gl-toast { opacity: 0; transform: translateY(-120%); transition: transform .55s var(--spring), opacity .2s ease; cursor: pointer; }
+.gl-toast.in { opacity: 1; transform: none; }
+.gl-toast.out { opacity: 0; transform: translateY(-40%); transition: transform .22s var(--ease-out-strong), opacity .2s ease; }
+
+/* rollNumber: ventana de un dígito con la columna 0-9 que sube y baja */
+.gl-odo-vis { display: inline-flex; font-variant-numeric: tabular-nums; }
+.gl-dg { display: inline-block; height: 1.2em; overflow: hidden; line-height: 1.2; }
+.gl-dg > i { display: block; font-style: normal; transition: transform .8s var(--ease-out-strong); }
+.gl-dg > i > b { display: block; height: 1.2em; font-weight: inherit; }
+
+/* glidePill: la pastilla va debajo del contenido del grupo (isolation) y se mueve por transform.
+   Color, radio y sombra se ajustan con --pill-bg / --pill-radius / --pill-shadow en el grupo. */
+.gl-glide { isolation: isolate; }
+.gl-pill {
+  position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; opacity: 0;
+  border-radius: var(--pill-radius, 9999px); background: var(--pill-bg, #fff); box-shadow: var(--pill-shadow, 0 1px 2px rgba(20,23,28,.12));
+  transition: transform .45s var(--spring-soft), width .45s var(--spring-soft), height .45s var(--spring-soft), opacity .2s ease;
+}
+
+/* initTilt: brillo suave que sigue al cursor (la clase la pone el JS solo mientras hay inclinación) */
+.gl-tilt::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.35), rgba(255,255,255,0) 55%);
+  opacity: var(--ga, 0);
+}
+
+/* progressButton: el relleno crece sin prometer un porcentaje y se frena cerca del final */
+@keyframes gl-pb-run { from { transform: scaleX(.04); } to { transform: scaleX(.92); } }
+.gl-pb { position: relative; overflow: hidden; transition: background-color .3s, border-color .3s, color .3s, transform .4s var(--spring); }
+.gl-pb[data-gl-pb="run"] { pointer-events: none; }
+.gl-pb-fill { position: absolute; inset: 0; background: rgba(0,0,0,.18); transform-origin: left; transform: scaleX(0); }
+.gl-pb[data-gl-pb="run"] .gl-pb-fill { animation: gl-pb-run 8s cubic-bezier(.1,.6,.2,1) forwards; }
+.gl-pb[data-gl-pb="done"] .gl-pb-fill { opacity: 0; transform: scaleX(1); transition: opacity .3s; }
+.gl-pb-lbl { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.gl-pb[data-gl-pb="done"] { background-color: var(--color-ok); border-color: var(--color-ok); color: #fff; }
+.gl-pb-ck { width: 18px; height: 18px; flex: none; }
+.gl-pb-ck path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: gl-draw .35s var(--ease-out-strong) forwards; }
+@keyframes gl-draw { to { stroke-dashoffset: 0; } }
+
+/* Movimiento reducido: todo instantáneo (los resortes por JS ya saltan al destino) */
+@media (prefers-reduced-motion: reduce) {
+  .gl-toggle::after, input.peer[type="checkbox"] ~ div[class*="after:w-5"]::after,
+  .adm-btn, .chip, .press, .btn-scale, .pcard .qa-btn, .stage-btn, .gl-pb,
+  input[type="checkbox"].accent-brand, input[type="checkbox"].accent-brand::after,
+  .gl-toast, .gl-toast.out, .gl-dg > i, .gl-pill { transition-duration: .01ms !important; transition-delay: 0s !important; }
+  .adm-anim-menu, .adm-anim-menu > *, [data-status-menu].adm-anim-pop, [data-status-menu].adm-anim-pop > * { animation: none !important; }
+  .skeleton-shimmer { animation: none; }
+  .gl-pb-fill { animation: none !important; transform: scaleX(1); opacity: .35; }
+  .gl-pb-ck path { animation: none; stroke-dashoffset: 0; }
 }

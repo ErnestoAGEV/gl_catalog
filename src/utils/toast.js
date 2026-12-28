@@ -18,7 +18,7 @@ export function showToast(message, type = 'success', duration = null) {
   const isDark = document.documentElement.classList.contains('dark')
   
   // Base classes
-  const baseClasses = 'pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full shadow-xl shadow-black/20 text-sm font-medium transform transition-all duration-300 translate-y-8 opacity-0'
+  const baseClasses = 'pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full shadow-xl shadow-black/20 text-sm font-medium gl-toast'
   
   // Color classes
   const colors = type === 'error' 
@@ -41,15 +41,23 @@ export function showToast(message, type = 'success', duration = null) {
 
   container.appendChild(toast)
 
-  // Animate in
-  requestAnimationFrame(() => {
-    toast.classList.remove('translate-y-8', 'opacity-0')
-  })
+  // Cae desde arriba con rebote (.gl-toast/.in en style.css); forzar el layout evita que el navegador se salte el estado inicial
+  void toast.offsetWidth
+  toast.classList.add('in')
+
+  // Sale hacia arriba; se puede quitar tocándola (menos el botón de recargar)
+  let timer
+  const dismiss = () => {
+    if (toast.dataset.out) return
+    toast.dataset.out = '1'
+    clearTimeout(timer)
+    toast.classList.remove('in')
+    toast.classList.add('out')
+    setTimeout(() => toast.remove(), 250)
+  }
+  toast.addEventListener('click', e => { if (!e.target.closest('[data-reload]')) dismiss() })
 
   // Remove after delay (errors stay longer)
   const delay = duration ?? (type === 'error' ? 6000 : 2500)
-  setTimeout(() => {
-    toast.classList.add('translate-y-8', 'opacity-0')
-    setTimeout(() => toast.remove(), 300)
-  }, delay)
+  timer = setTimeout(dismiss, delay)
 }
