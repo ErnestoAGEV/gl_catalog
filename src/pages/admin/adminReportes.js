@@ -5,6 +5,7 @@ import { formatMoney } from '../../utils/format.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { ICON } from './adminIcons.js'
 import { isSuccessful, channelBreakdown } from '../../utils/manualOrder.js'
+import { glideSeg, rollAll } from './adminGlide.js'
 
 function parseCartItems(cartItems) {
   try {
@@ -36,6 +37,7 @@ export function pageAdminReportes(state) {
       const promoHtml = promoSection(orders, promotions.filter(p => Date.parse(p.starts_at) <= Date.now() && (p.active || Date.parse(p.ends_at) <= Date.now())))
 
       let currentRange = '30d'
+      let prevRange = null // de dónde viene la pastilla al repintar
 
       function getRangeDays(range) {
         if (range === '7d') return 7
@@ -360,9 +362,9 @@ export function pageAdminReportes(state) {
           const pct = Math.round(((now - before) / before) * 100)
           return `<span class="${pct >= 0 ? 'text-ok' : 'text-bad'} font-semibold">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</span> <span class="text-muted">vs. periodo anterior</span>`
         }
-        const kpi = (label, value, foot) => `<div class="px-5 py-4">
+        const kpi = (label, value, foot, raw, fmt) => `<div class="px-5 py-4">
             <p class="text-[12px] font-medium text-muted">${label}</p>
-            <p class="font-display font-bold text-ink text-[22px] min-[1280px]:text-[26px] tnum mt-0.5">${value}</p>
+            <p class="font-display font-bold text-ink text-[22px] min-[1280px]:text-[26px] tnum mt-0.5" data-roll="${raw}" data-roll-fmt="${fmt}">${value}</p>
             <p class="text-[12px] tnum mt-1 min-h-[1rem]">${foot || ''}</p>
           </div>`
         const card = (title, sub, body, extra = '') => `<section class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6 ${extra}">
@@ -376,17 +378,17 @@ export function pageAdminReportes(state) {
             <!-- Header -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p class="text-[14px] text-muted">Rendimiento de tu tienda en ${rangeLabel}.</p>
-              <div class="adm-seg self-start sm:self-auto overflow-x-auto no-scrollbar" id="adm-rep-range">
+              <div class="adm-seg self-start sm:self-auto overflow-x-auto no-scrollbar [&_button.active]:bg-transparent! [&_button.active]:shadow-none!" id="adm-rep-range">
                 ${['7d', '30d', '90d', 'Todo'].map(n => `<button data-r="${n}" aria-pressed="${n === currentRange}" class="min-h-[44px] sm:min-h-0 ${n === currentRange ? 'active' : ''}">${n}</button>`).join('')}
               </div>
             </div>
 
             <!-- Totales -->
             <div role="group" aria-label="Totales del periodo" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-line overflow-hidden">
-              ${kpi('Ventas', formatMoney(d.revenue), dl(d.revenue, pr?.revenue) || `${d.successful.length} completadas`)}
-              ${kpi('Pedidos', d.inRange.length, dl(d.inRange.length, pr?.count) || `${d.successful.length} exitosos`)}
-              ${kpi('Ticket promedio', formatMoney(d.avgTicket), dl(d.avgTicket, pr?.avg) || (d.successful.length ? `de ${d.successful.length} pedidos` : 'Sin datos'))}
-              ${kpi('Conversión', d.conversionRate.toFixed(1) + '%', `${d.successful.length} de ${d.inRange.length} pedidos exitosos`)}
+              ${kpi('Ventas', formatMoney(d.revenue), dl(d.revenue, pr?.revenue) || `${d.successful.length} completadas`, d.revenue, 'money')}
+              ${kpi('Pedidos', d.inRange.length, dl(d.inRange.length, pr?.count) || `${d.successful.length} exitosos`, d.inRange.length, 'int')}
+              ${kpi('Ticket promedio', formatMoney(d.avgTicket), dl(d.avgTicket, pr?.avg) || (d.successful.length ? `de ${d.successful.length} pedidos` : 'Sin datos'), d.avgTicket, 'money')}
+              ${kpi('Conversión', d.conversionRate.toFixed(1) + '%', `${d.successful.length} de ${d.inRange.length} pedidos exitosos`, d.conversionRate, 'pct')}
             </div>
 
             <!-- Ingresos + desglose por categoría -->
@@ -404,6 +406,10 @@ export function pageAdminReportes(state) {
               </div>
             </div>
           </div>`
+
+        glideSeg(repRoot.querySelector('#adm-rep-range'), { radius: '8px', shadow: '0 1px 2px rgba(0,0,0,.06)' }, prevRange && `[data-r="${prevRange}"]`, `[data-r="${currentRange}"]`)
+        prevRange = currentRange
+        rollAll(repRoot)
 
         // Wire range selector
         repRoot.querySelectorAll('#adm-rep-range button').forEach(btn => {

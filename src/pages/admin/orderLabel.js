@@ -5,6 +5,7 @@ import { getAdminOrder, saveOrderLabelFields } from '../../store/orders.js'
 import { showToast } from '../../utils/toast.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { confirmDelete } from './adminConfirm.js'
+import { progressButton, reducedMotion } from '../../utils/motion.js'
 import { labelState, labelBodyHtml, ratesHtml, optionExtras, addressFormHtml, ADDRESS_FIELDS, pollDelay, mountMode, balanceNote } from './orderLabelView.js'
 
 export { labelBlockHtml } from './orderLabelView.js'
@@ -122,10 +123,17 @@ export function mountLabelBlock(root, order, onChange) {
     lock(true)
     setError('')
     setStatus('Generando guía…')
-    const r = await labelAction({
+    // El botón de confirmar (la compra ya fue confirmada por el dueño) muestra el avance mientras Envia responde
+    const btn = root.querySelector('[data-label="confirm"]')
+    if (btn) btn.disabled = false // lock() lo apagó; el clic sigue bloqueado por `busy` y por el estado de progreso
+    const req = labelAction({
       mode: 'generate', orderId: id, carrier: o.carrier, serviceCode: o.serviceCode,
       kind: rates.package?.kind, expectedCost: o.cost, ...(address && { address }),
     })
+    let r
+    if (btn) {
+      try { r = await progressButton(btn, req.then((x) => (x.label ? x : Promise.reject(x))), { doneText: 'Guía lista', resetMs: null }) } catch (x) { r = x }
+    } else r = await req
     if (!r.label) return refresh({ error: r.error || 'Algo falló. Intenta de nuevo.', addressError: r.addressError, address })
     const l = r.label
     if (!r.saved) {
@@ -144,6 +152,7 @@ export function mountLabelBlock(root, order, onChange) {
       }
     }
     showToast('Guía generada', 'success')
+    if (btn && !reducedMotion()) await new Promise((res) => setTimeout(res, 900)) // deja ver el check antes de repintar
     return refresh()
   }
 

@@ -7,6 +7,7 @@ import { ICON, statCard, statusPill } from './adminIcons.js'
 import {
   ATTENTION, attentionGroups, attentionTotal, salesOn, monthStats, rangeStats, dailyBuckets, topProducts, shortRef,
 } from './dashboardData.js'
+import { glideSeg, rollAll } from './adminGlide.js'
 
 const LOW_BALANCE = 300
 
@@ -72,6 +73,8 @@ function renderBarChart(buckets, days) {
       </div>
     </div>`
 }
+
+const SEG_LOOK = { radius: '8px', shadow: '0 1px 2px rgba(0,0,0,.06)' }
 
 function thumb(url, name, cls) {
   return url
@@ -166,10 +169,10 @@ export function pageAdminDashboard(state) {
               <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
                 <div>
                   <p class="text-[13px] text-muted">Ventas · últimos ${currentDays} días</p>
-                  <p class="font-display font-extrabold text-ink text-[30px] leading-none tracking-tight mt-2 tnum">${formatMoney(r.revenue)}</p>
+                  <p class="font-display font-extrabold text-ink text-[30px] leading-none tracking-tight mt-2 tnum" data-roll="${r.revenue}" data-roll-fmt="money">${formatMoney(r.revenue)}</p>
                   ${trend.text ? `<p class="text-[12.5px] mt-2 tnum"><span class="font-semibold ${trendCls}">${trend.text}</span> <span class="text-muted">vs periodo previo</span></p>` : ''}
                 </div>
-                <div class="adm-seg" id="adm-dash-range" role="group" aria-label="Rango de días">
+                <div class="adm-seg [&_button.active]:bg-transparent! [&_button.active]:shadow-none!" id="adm-dash-range" role="group" aria-label="Rango de días">
                   ${[7, 30, 90].map(n => `<button type="button" data-d="${n}" aria-pressed="${n === currentDays}" class="${n === currentDays ? 'active' : ''}">${n} días</button>`).join('')}
                 </div>
               </div>
@@ -249,21 +252,29 @@ export function pageAdminDashboard(state) {
           <div id="dash-alerts">${alertsHtml()}</div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            ${statCard({ eyebrow: 'Ventas hoy', value: formatMoney(today), icon: 'cash', accent: '#214FC7', foot: 'en pedidos pagados' })}
-            ${statCard({ eyebrow: 'Ventas del mes', value: formatMoney(month.revenue), icon: 'chart', delta: sales.text, deltaDir: sales.dir, foot: sales.text ? 'vs mes anterior' : '' })}
-            ${statCard({ eyebrow: 'Pedidos del mes', value: month.count, icon: 'orders', delta: cnt.text, deltaDir: cnt.dir, foot: cnt.text ? 'vs mes anterior' : '' })}
-            ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(month.ticket), icon: 'trendUp', delta: tick.text, deltaDir: tick.dir, foot: tick.text ? 'vs mes anterior' : '' })}
+            ${statCard({ eyebrow: 'Ventas hoy', value: formatMoney(today), icon: 'cash', accent: '#214FC7', raw: today, fmt: 'money', foot: 'en pedidos pagados' })}
+            ${statCard({ eyebrow: 'Ventas del mes', value: formatMoney(month.revenue), icon: 'chart', raw: month.revenue, fmt: 'money', delta: sales.text, deltaDir: sales.dir, foot: sales.text ? 'vs mes anterior' : '' })}
+            ${statCard({ eyebrow: 'Pedidos del mes', value: month.count, icon: 'orders', raw: month.count, fmt: 'int', delta: cnt.text, deltaDir: cnt.dir, foot: cnt.text ? 'vs mes anterior' : '' })}
+            ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(month.ticket), icon: 'trendUp', raw: month.ticket, fmt: 'money', delta: tick.text, deltaDir: tick.dir, foot: tick.text ? 'vs mes anterior' : '' })}
           </div>
 
           <div id="dash-range" class="space-y-6">${rangeHtml()}</div>
         </div>`
 
       const rangeEl = dashRoot.querySelector('#dash-range')
+      const paintRange = (prev) => {
+        glideSeg(rangeEl.querySelector('#adm-dash-range'), SEG_LOOK, prev && `[data-d="${prev}"]`, `[data-d="${currentDays}"]`)
+      }
+      paintRange()
+      rollAll(dashRoot)
       rangeEl.addEventListener('click', (e) => {
         const btn = e.target.closest('#adm-dash-range button')
         if (!btn) return
+        const prev = currentDays
         currentDays = Number(btn.dataset.d)
         rangeEl.innerHTML = rangeHtml()
+        paintRange(prev)
+        rollAll(rangeEl)
         rangeEl.querySelector(`[data-d="${currentDays}"]`)?.focus()
       })
 

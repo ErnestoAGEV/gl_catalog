@@ -4,6 +4,7 @@ import { BRAND } from '../../utils/config.js'
 import { splitGalleryImages } from '../../utils/productImages.js'
 import { isPerfumeCategory } from './adminProductsData.js'
 import { formatMoney } from '../../utils/format.js'
+import { glideSeg, glideTabs } from './adminGlide.js'
 import { lockScroll, unlockScroll } from '../../utils/dom.js'
 import { supabase } from '../../core/supabase.js'
 import { showToast } from '../../utils/toast.js'
@@ -214,10 +215,12 @@ function avatarColor(name) {
 
 const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', pagado: 'Pagados', enviado: 'Enviados', completado: 'Completados', cancelado: 'Cancelados' }
 const PAGE_SIZE = 25
-const SEG_ON = 'bg-paper text-ink border-line-strong shadow-sm'
+// La pastilla blanca (glideSeg) hace de fondo del activo: el botón no pinta el suyo
+const SEG_ON = 'bg-transparent text-ink border-transparent'
+const SEG_LOOK = { radius: '10px', shadow: '0 0 0 1px var(--color-line-strong), 0 1px 3px 0 rgb(0 0 0 / .1)' }
 const SEG_OFF = 'bg-transparent text-muted border-transparent hover:text-ink'
 const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 max-lg:flex-1 inline-flex items-center justify-center px-3 h-8 max-lg:h-10 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
-const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
+const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors border-transparent ${on ? 'text-ink' : 'text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
 
 export function pageAdminOrders(state) {
   return {
@@ -298,6 +301,8 @@ export function pageAdminOrders(state) {
       const filtersContainer = root.querySelector('#orders-filters')
 
       if (!tbody || !mobileContainer) return
+      glideTabs(filtersContainer)
+      root.querySelectorAll('#orders-range, #orders-channels').forEach(g => glideSeg(g, SEG_LOOK))
 
       const globalNotifierActive = typeof window !== 'undefined' && window.__glGlobalOrderNotifierActive === true
       let knownOrderIds = new Set()

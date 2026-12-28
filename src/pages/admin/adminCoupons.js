@@ -4,6 +4,7 @@ import { sanitizeCouponCode, sanitizeText, sanitizeNumber, escapeHtml } from '..
 import { couponExpiryIso, couponExpiryDate } from '../../utils/coupons.js'
 import { confirmDelete } from './adminConfirm.js'
 import { ICON } from './adminIcons.js'
+import { glideTabs } from './adminGlide.js'
 
 // ── Helpers ──
 
@@ -66,7 +67,7 @@ function couponMobile(c) {
 }
 
 const TABS = [['all', 'Todos'], ['on', 'Activos'], ['off', 'Vencidos / inactivos']]
-const tabHtml = (v, label, on, n) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${n}</span></button>`
+const tabHtml = (v, label, on, n) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors border-transparent ${on ? 'text-ink' : 'text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${n}</span></button>`
 const TH = 'text-[12px] text-muted font-medium px-4 py-3'
 
 // ── Page ──
@@ -92,6 +93,7 @@ export function pageAdminCoupons() {
     async onMount(root) {
       const listEl = root.querySelector('#coupons-list')
       const tabsEl = root.querySelector('#coupon-tabs')
+      glideTabs(tabsEl)
       let coupons = []
       let filter = 'all'
 

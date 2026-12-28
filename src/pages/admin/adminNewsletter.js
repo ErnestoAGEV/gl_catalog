@@ -6,6 +6,7 @@ import { ICON } from './adminIcons.js'
 import { confirmDelete } from './adminConfirm.js'
 import { CAMPAIGN_DEFAULTS } from './newsletterEmail.js'
 import { emailEditorHtml, mountEmailEditor, savedAt } from './adminEmailEditor.js'
+import { glideTabs } from './adminGlide.js'
 
 const TEST_EMAIL_KEY = 'gl_newsletter_test_email'
 const isActive = (s) => Boolean(s.confirmed_at) && !s.unsubscribed_at
@@ -115,6 +116,7 @@ export function pageAdminNewsletter(state) {
       const searchInput = root.querySelector('#nl-search')
       const exportBtn = root.querySelector('#nl-export')
       const tabs = root.querySelector('#nl-tabs')
+      glideTabs(tabs)
 
       tbody.innerHTML = `<tr><td colspan="3" class="px-5 py-12 text-center text-muted"><div class="animate-pulse">${ICON.mail('w-8 h-8 mx-auto mb-2 text-line-strong')}<p class="text-[13px]">Cargando suscriptores...</p></div></td></tr>`
       mobileList.innerHTML = `<div class="px-5 py-12 text-center text-muted animate-pulse">${ICON.mail('w-8 h-8 mx-auto mb-2 text-line-strong')}<p class="text-[13px]">Cargando...</p></div>`
@@ -150,7 +152,7 @@ export function pageAdminNewsletter(state) {
       const TABS = [['all', 'Todos', subscribers.length], ['Activo', 'Activos', active], ['Pendiente', 'Pendientes', pending], ['Dado de baja', 'De baja', left]]
       const paintTabs = () => {
         tabs.innerHTML = TABS.map(([v, label, n]) => `
-          <button type="button" role="tab" data-tab="${v}" aria-selected="${v === tab}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span class="tnum text-muted font-medium">${n}</span></button>`).join('')
+          <button type="button" role="tab" data-tab="${v}" aria-selected="${v === tab}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:text-ink">${label}<span class="tnum text-muted font-medium">${n}</span></button>`).join('')
       }
       paintTabs()
       tabs.addEventListener('click', (e) => {

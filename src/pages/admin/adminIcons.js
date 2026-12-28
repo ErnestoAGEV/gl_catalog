@@ -61,7 +61,8 @@ export function statusPill(status) {
     <span class="w-1.5 h-1.5 rounded-full" style="background:${m.dot}"></span>${esc(m.label)}</span>`
 }
 
-export function statCard({ eyebrow, value, icon, delta, deltaDir, foot, accent }) {
+// raw/fmt (opcionales): el número rueda al cargar (ver adminGlide.rollAll); el texto de `value` ya viene formateado
+export function statCard({ eyebrow, value, icon, delta, deltaDir, foot, accent, raw, fmt }) {
   const dColor = deltaDir === 'down' ? 'text-bad' : deltaDir === 'flat' ? 'text-muted' : 'text-ok'
   const dIcon = deltaDir === 'down' ? ICON.trendDown('w-3.5 h-3.5') : deltaDir === 'flat' ? '' : ICON.trendUp('w-3.5 h-3.5')
   return `
@@ -72,7 +73,7 @@ export function statCard({ eyebrow, value, icon, delta, deltaDir, foot, accent }
           ${ICON[icon]('w-[17px] h-[17px]')}
         </span>
       </div>
-      <p class="font-display font-extrabold text-ink text-[22px] sm:text-[28px] leading-none tracking-tight mt-3 tnum">${value}</p>
+      <p class="font-display font-extrabold text-ink text-[22px] sm:text-[28px] leading-none tracking-tight mt-3 tnum"${raw != null ? ` data-roll="${raw}" data-roll-fmt="${fmt}"` : ''}>${value}</p>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3">
         ${delta ? `<span class="inline-flex items-center gap-1 ${dColor} text-[12.5px] font-semibold tnum">${dIcon}${delta}</span>` : ''}
         ${foot ? `<span class="text-[12.5px] text-muted">${foot}</span>` : ''}

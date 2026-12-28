@@ -11,6 +11,7 @@ import { productBrand, productModel } from '../../utils/productCopy.js'
 import { confirmDelete } from './adminConfirm.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { ICON } from './adminIcons.js'
+import { glideSeg, glideTabs } from './adminGlide.js'
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 const MAX_IMAGE_SIZE_MB   = 5
@@ -72,15 +73,15 @@ export function pageAdminProducts(state) {
         <!-- Resumen clicable + Agregar -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div id="stock-summary" role="group" aria-label="Resumen de existencias" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-3 divide-x divide-line overflow-hidden flex-1 max-w-2xl">
-            <button type="button" data-seg="all" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
+            <button type="button" data-seg="all" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas">
               <span class="block text-[12px] font-medium text-muted">Productos</span>
               <span id="kpi-total" class="block font-display font-bold text-ink text-[22px] tnum">${counts.total}</span>
             </button>
-            <button type="button" data-seg="low" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
+            <button type="button" data-seg="low" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas">
               <span class="block text-[12px] font-medium text-muted">Stock bajo</span>
               <span id="kpi-low" class="block font-display font-bold ${counts.low > 0 ? 'text-warn' : 'text-ink'} text-[22px] tnum">${counts.low}</span>
             </button>
-            <button type="button" data-seg="out" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas aria-pressed:bg-canvas">
+            <button type="button" data-seg="out" aria-pressed="false" class="px-5 py-3 text-left transition-colors hover:bg-canvas">
               <span class="block text-[12px] font-medium text-muted">Agotados</span>
               <span id="kpi-out" class="block font-display font-bold ${counts.out > 0 ? 'text-bad' : 'text-ink'} text-[22px] tnum">${counts.out}</span>
             </button>
@@ -96,7 +97,7 @@ export function pageAdminProducts(state) {
           <!-- Pestañas de estado -->
           <div id="status-tabs" role="tablist" aria-label="Estado del producto" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden adm-scroll-thin px-5 no-scrollbar border-b border-line">
             ${[['all', 'Todos', counts.total], ['published', 'Publicados', counts.published], ['draft', 'Borradores', counts.draft]].map(([v, label, n]) => `
-            <button type="button" role="tab" data-status="${v}" aria-selected="false" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span data-tab-count="${v}" class="tnum text-muted font-medium">${n}</span></button>`).join('')}
+            <button type="button" role="tab" data-status="${v}" aria-selected="false" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:text-ink">${label}<span data-tab-count="${v}" class="tnum text-muted font-medium">${n}</span></button>`).join('')}
           </div>
 
           <!-- Toolbar -->
@@ -154,6 +155,8 @@ export function pageAdminProducts(state) {
       ${productFormHTML(allColors, dynamicCategories, allBrands)}
     `,
     onMount(root) {
+      glideTabs(qs(root, '#status-tabs'))
+      glideSeg(qs(root, '#stock-summary'), { bg: 'var(--color-canvas)', radius: '0', shadow: 'none' })
       const list = qs(root, '#products-list')
       const mobileContainer = qs(root, '#products-mobile')
       const form = qs(root, '#product-form')
