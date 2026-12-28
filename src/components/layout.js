@@ -158,7 +158,7 @@ export function layoutPublic({ contentHtml, state, showSearch = false, noPadding
       </div>
     </div>
 
-    <header class="relative md:sticky md:top-0 z-40 bg-paper/95 backdrop-blur-lg border-b border-ink/10 ${hideHeader ? 'hidden' : (hideHeaderOnMobile ? 'hidden md:block' : '')}">
+    <header class="relative md:sticky md:top-0 z-40 bg-paper border-b border-ink/10 ${hideHeader ? 'hidden' : (hideHeaderOnMobile ? 'hidden md:block' : '')}">
       <div class="mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 lg:px-10 py-3">
         <!-- Logo -->
         <a href="/" aria-label="${BRAND.name} — inicio" class="hs-hide-m flex items-center hover:opacity-80 transition-opacity">

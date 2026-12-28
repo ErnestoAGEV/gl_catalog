@@ -184,7 +184,7 @@ export function pageCatalog(initialState) {
       </div>
       <div class="min-w-0">
       <!-- STICKY TOOLBAR -->
-      <section id="catalog-toolbar" class="sticky top-0 md:top-[var(--hdr-h,68px)] z-30 bg-paper/95 backdrop-blur-md border-b border-ink/10 toolbar-shadow">
+      <section id="catalog-toolbar" class="sticky top-0 md:top-[var(--hdr-h,68px)] z-30 bg-paper border-b border-ink/10 toolbar-shadow">
         <div class="px-4 md:px-6 lg:px-0 py-2.5 md:py-4">
           <!-- Banda unica: categorias + busqueda + talla + orden + filtros -->
           <!-- En movil tres filas: buscar + filtros, categorias, conteo + orden -->
