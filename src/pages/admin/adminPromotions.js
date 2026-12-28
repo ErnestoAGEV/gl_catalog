@@ -3,6 +3,7 @@ import { showToast } from '../../utils/toast.js'
 import { escapeHtml, sanitizeText } from '../../utils/sanitize.js'
 import { confirmDelete } from './adminConfirm.js'
 import { ICON } from './adminIcons.js'
+import { glideTabs } from './adminGlide.js'
 import { contrastOnWhite, localInputToIso, isoToLocalInput, isRunning, inScope } from '../../utils/promotions.js'
 import { formatMoney } from '../../utils/format.js'
 
@@ -113,7 +114,7 @@ function promoMobile(p, products) {
 }
 
 const TABS = [['all', 'Todas'], ['En curso', 'Activas'], ['Programada', 'Programadas'], ['Terminada', 'Terminadas']]
-const tabHtml = (v, label, on, n) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${n}</span></button>`
+const tabHtml = (v, label, on, n) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors border-transparent ${on ? 'text-ink' : 'text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${n}</span></button>`
 
 export function pageAdminPromotions() {
   return {
@@ -139,6 +140,7 @@ export function pageAdminPromotions() {
     async onMount(root) {
       const listEl = root.querySelector('#promos-list')
       const tabsEl = root.querySelector('#promo-tabs')
+      glideTabs(tabsEl)
       let promos = []
       let filter = 'all'
 
