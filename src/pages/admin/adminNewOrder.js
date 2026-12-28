@@ -9,7 +9,7 @@ import { validateManualOrder, previewTotals, pickQuoteTier } from '../../utils/m
 import { MX_STATES, isMxZip, isFreeShipping } from '../../../supabase/functions/_shared/shipping.js'
 import { confirmDelete } from './adminConfirm.js'
 import { TIER_NAMES, carrierName } from '../checkout/shippingBlock.js'
-import { resultsHtml, itemsHtml, summaryLinesHtml, MAX_QTY } from './newOrderParts.js'
+import { resultsHtml, itemsHtml, summaryLinesHtml, afterSavePath, MAX_QTY } from './newOrderParts.js'
 
 const esc = (v) => escapeHtml(String(v ?? ''))
 const ENVIO = 'Envío a domicilio'
@@ -18,9 +18,9 @@ const STATUSES = [['pendientedepago', 'Pendiente de pago'], ['pagado', 'Pagado']
 const MAX_RESULTS = 8
 const DRAFT = 'gl:newOrderDraft'
 
-const section = (n, title, body) => `
-  <section class="bg-paper rounded-3xl border border-line shadow-card p-5 space-y-4">
-    <h2 class="font-display font-bold text-ink text-[16px]"><span class="text-faint tnum mr-1.5">${n}</span>${title}</h2>
+const section = (title, body, cls = '') => `
+  <section class="bg-paper rounded-3xl border border-line shadow-card p-5 space-y-4 ${cls}">
+    <h2 class="font-display font-bold text-ink text-[16px]">${title}</h2>
     ${body}
   </section>`
 
@@ -31,21 +31,22 @@ export function pageAdminNewOrder() {
   return {
     title: 'Nuevo pedido | G&L Admin',
     html: `
-      <div class="admin-view-in space-y-6 max-w-3xl">
+      <div class="admin-view-in space-y-4">
         <div>
-          <a href="/admin/orders" class="text-[13px] text-muted hover:text-ink">← Pedidos</a>
-          <h1 class="font-display font-extrabold text-ink text-[24px] tracking-tight mt-1">Nuevo pedido</h1>
-          <p class="text-[13px] text-muted mt-1">Para ventas cerradas por WhatsApp. No se manda ningún correo.</p>
+          <a href="/admin/orders" class="inline-flex items-center min-h-11 text-[13px] text-muted hover:text-ink">← Pedidos</a>
+          <p class="text-[13px] text-muted">Para ventas cerradas por WhatsApp. No se manda ningún correo.</p>
         </div>
-        <form id="new-order" class="space-y-6" novalidate>
-          ${section(1, 'Cliente', `
+        <p id="no-guia-note" class="hidden text-[13px] text-ink bg-brand-tint rounded-xl2 px-4 py-3" role="status">Al guardar, se abrirá el pedido para generar la guía.</p>
+        <form id="new-order" class="grid gap-4 min-[1280px]:grid-cols-[minmax(0,1fr)_22rem] min-[1280px]:items-start" novalidate>
+          <div class="space-y-4 min-w-0">
+          ${section('Cliente', `
             <div class="grid sm:grid-cols-2 gap-3">
               ${field('no-name', 'Nombre *', 'name="name" type="text" maxlength="80" autocomplete="off" required')}
               ${field('no-whatsapp', 'WhatsApp *', 'name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="off" required')}
               ${field('no-email', 'Correo (opcional)', 'name="email" type="email" maxlength="120" autocomplete="off"', 'sm:col-span-2')}
             </div>`)}
 
-          ${section(2, 'Productos', `
+          ${section('Productos', `
             <div>
               <label class="adm-lbl" for="no-search">Buscar producto</label>
               <input id="no-search" type="search" class="adm-fld" placeholder="Nombre o marca" autocomplete="off" aria-controls="no-results" />
@@ -53,21 +54,9 @@ export function pageAdminNewOrder() {
             </div>
             <div id="no-items"></div>`)}
 
-          ${section(3, 'Cupón', `
-            <div class="flex gap-2">
-              <div class="flex-1"><label class="adm-lbl" for="no-coupon">Código (opcional)</label>
-                <input id="no-coupon" name="couponCode" type="text" maxlength="30" autocomplete="off" class="adm-fld uppercase" /></div>
-              <button type="button" id="no-coupon-btn" class="adm-btn adm-btn-ghost self-end">Validar</button>
-            </div>
-            <p id="no-coupon-msg" class="text-[13px]" aria-live="polite"></p>`)}
-
-          ${section(4, 'Entrega y pago', `
-            <div class="grid sm:grid-cols-2 gap-3">
-              <div><label class="adm-lbl" for="no-payment">Método de pago</label>
-                <select id="no-payment" name="paymentMethod" class="adm-fld">${PAYMENTS.map(p => `<option>${esc(p)}</option>`).join('')}</select></div>
-              <div><label class="adm-lbl" for="no-delivery">Entrega</label>
-                <select id="no-delivery" name="deliveryMethod" class="adm-fld"><option>Recoger en tienda</option><option>${ENVIO}</option></select></div>
-            </div>
+          ${section('Entrega', `
+            <div class="sm:w-1/2"><label class="adm-lbl" for="no-delivery">Entrega</label>
+              <select id="no-delivery" name="deliveryMethod" class="adm-fld"><option>Recoger en tienda</option><option>${ENVIO}</option></select></div>
             <div id="no-address" class="hidden space-y-3" data-addr>
               <div class="grid sm:grid-cols-2 gap-3">
                 ${field('no-street', 'Calle *', 'name="street" type="text" maxlength="80"')}
@@ -83,24 +72,35 @@ export function pageAdminNewOrder() {
                 ${field('no-references', 'Referencias', 'name="references" type="text" maxlength="120"', 'sm:col-span-2')}
               </div>
               <div class="flex flex-wrap items-center gap-3">
-                <button type="button" id="no-quote-btn" class="adm-btn adm-btn-ghost">Cotizar envío</button>
-                <label class="flex items-center gap-1.5 text-[13px] text-body"><input id="no-local" type="checkbox" class="w-4 h-4 accent-brand"> Entrega local (Colima / Villa de Álvarez)</label>
+                <button type="button" id="no-quote-btn" class="adm-btn adm-btn-ghost min-h-11">Cotizar envío</button>
+                <label class="flex items-center gap-2 min-h-11 text-[13px] text-body"><input id="no-local" type="checkbox" class="w-5 h-5 accent-brand"> Entrega local (Colima / Villa de Álvarez)</label>
               </div>
               <div id="no-quote" aria-live="polite" class="text-[13px]"></div>
               <div><label class="adm-lbl" for="no-shipping">Costo de envío (MXN)</label>
                 <input id="no-shipping" name="shippingCost" type="number" inputmode="decimal" min="0" max="10000" step="0.01" class="adm-fld tnum w-36" />
-                <p class="text-[11.5px] text-faint mt-1">Vacío con cotización: lo calcula el sistema.</p></div>
+                <p class="text-[11.5px] text-muted mt-1">Vacío con cotización: lo calcula el sistema.</p></div>
             </div>`)}
 
-          ${section(5, 'Estado del pedido', `
-            <div><label class="adm-lbl" for="no-status">Estado</label>
-              <select id="no-status" name="status" class="adm-fld sm:w-64">${STATUSES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>`)}
+          ${section('Pago', `
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div><label class="adm-lbl" for="no-payment">Método de pago</label>
+                <select id="no-payment" name="paymentMethod" class="adm-fld">${PAYMENTS.map(p => `<option>${esc(p)}</option>`).join('')}</select></div>
+              <div><label class="adm-lbl" for="no-status">Estado del pedido</label>
+                <select id="no-status" name="status" class="adm-fld">${STATUSES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+            </div>
+            <div class="flex gap-2">
+              <div class="flex-1"><label class="adm-lbl" for="no-coupon">Cupón (opcional)</label>
+                <input id="no-coupon" name="couponCode" type="text" maxlength="30" autocomplete="off" class="adm-fld uppercase" /></div>
+              <button type="button" id="no-coupon-btn" class="adm-btn adm-btn-ghost self-end min-h-11">Validar</button>
+            </div>
+            <p id="no-coupon-msg" class="text-[13px]" aria-live="polite"></p>`)}
+          </div>
 
-          ${section(6, 'Resumen', `
+          ${section('Resumen', `
             <div id="no-summary" aria-live="polite"></div>
             <p id="new-order-errors" role="alert" aria-live="assertive" class="hidden text-[13px] text-bad bg-bad-tint rounded-xl2 px-4 py-2"></p>
-            <div class="flex flex-wrap gap-2"><button type="submit" id="no-save" class="adm-btn adm-btn-primary">Guardar pedido</button>
-              <button type="button" id="no-reset" class="adm-btn adm-btn-ghost">Empezar de nuevo</button></div>`)}
+            <div class="flex flex-wrap gap-2"><button type="submit" id="no-save" class="adm-btn adm-btn-primary min-h-11">Guardar pedido</button>
+              <button type="button" id="no-reset" class="adm-btn adm-btn-ghost min-h-11">Empezar de nuevo</button></div>`, 'min-[1280px]:sticky min-[1280px]:top-4')}
         </form>
       </div>`,
 
@@ -109,7 +109,7 @@ export function pageAdminNewOrder() {
       const form = {
         name: '', whatsapp: '', email: '', items: [], couponCode: '', paymentMethod: PAYMENTS[0],
         deliveryMethod: 'Recoger en tienda', address: { street: '', numExt: '', numInt: '', neighborhood: '', city: '', state: '', stateName: '', zip: '', references: '' },
-        quote: null, tier: null, shippingCost: null, costEdited: false, local: false, status: 'pendientedepago',
+        quote: null, tier: null, shippingCost: null, costEdited: false, local: false, status: 'pendientedepago', guia: false,
       }
       let coupon = null
       let localPrice = null
@@ -211,7 +211,7 @@ export function pageAdminNewOrder() {
           ${disc > 0 ? row(`Descuento (${esc(coupon.code)})`, `−${formatMoney(disc)}`, 'text-ok') : ''}
           ${isHome() ? row('Envío', formatMoney(shipping)) : ''}
           <div class="flex justify-between pt-1"><span class="font-display font-bold text-ink text-[16px]">Total</span><span class="font-display font-extrabold text-ink text-[20px] tnum">${formatMoney(Math.max(0, subtotal - disc) + shipping)}</span></div>
-          <p class="text-[11.5px] text-faint">Aproximado. El total final lo calcula el sistema al guardar.</p></div>`
+          <p class="text-[11.5px] text-muted">Aproximado. El total final lo calcula el sistema al guardar.</p></div>`
       }
 
       // ── Eventos ──
@@ -313,7 +313,8 @@ export function pageAdminNewOrder() {
             showErrors(['Revisa el total con el cupón y vuelve a guardar.'])
             return
           }
-          const { error } = await createManualOrder(form)
+          const guia = !!form.guia
+          const { error, order } = await createManualOrder(form)
           if (error) {
             const m = String(error.message || '')
             showErrors([/ya no est[aá] disponible/i.test(m) ? 'Uno de los productos ya no está disponible.' : m || 'No se pudo guardar el pedido.'])
@@ -321,7 +322,10 @@ export function pageAdminNewOrder() {
           }
           clearDraft()
           showToast('Pedido guardado', 'success')
-          navigate('/admin/orders')
+          // Sin id devuelto no hay a dónde abrir: va a la lista
+          const path = afterSavePath(order, guia)
+          if (path.includes('?')) { try { sessionStorage.setItem('gl:openLabel', String(order.id)) } catch (_e) { /* sin storage: abre el pedido sin enfocar */ } }
+          navigate(path)
         } finally {
           saving = false
           btn.disabled = false
@@ -344,6 +348,7 @@ export function pageAdminNewOrder() {
         })
         $('#no-address').classList.toggle('hidden', !isHome())
         $('#no-local').checked = !!form.local
+        $('#no-guia-note').classList.toggle('hidden', !form.guia)
         renderQuote()
       }
 
@@ -362,7 +367,8 @@ export function pageAdminNewOrder() {
         const ok = await confirmDelete({ title: 'Empezar de nuevo', message: 'Se borra todo lo capturado en este pedido.', confirmLabel: 'Limpiar', icon: 'trash' })
         if (!ok) return
         quoteSeq++; coupon = null
-        Object.assign(form, { name: '', whatsapp: '', email: '', items: [], couponCode: '', paymentMethod: PAYMENTS[0], deliveryMethod: 'Recoger en tienda', address: freshAddress(), quote: null, tier: null, shippingCost: null, costEdited: false, local: false, status: 'pendientedepago' })
+        Object.assign(form, { name: '', whatsapp: '', email: '', items: [], couponCode: '', paymentMethod: PAYMENTS[0], deliveryMethod: 'Recoger en tienda', address: freshAddress(), quote: null, tier: null, shippingCost: null, costEdited: false, local: false, status: 'pendientedepago', guia: false })
+        $('#no-guia-note').classList.add('hidden')
         $('#new-order').reset()
         $('#no-address').classList.add('hidden')
         $('#no-coupon-msg').textContent = ''; $('#no-quote').innerHTML = ''; showErrors([])

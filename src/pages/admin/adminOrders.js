@@ -771,7 +771,17 @@ export function pageAdminOrders(state) {
         if (pendingOpen) {
           const id = pendingOpen
           pendingOpen = null
-          if (ordersById.has(id)) openOrderDetails(id)
+          if (ordersById.has(id)) {
+            openOrderDetails(id)
+            // Viene de "Generar guía": solo se enfoca el botón; la guía la confirma el dueño (cuesta saldo)
+            let mark = null
+            try { mark = sessionStorage.getItem('gl:openLabel'); sessionStorage.removeItem('gl:openLabel') } catch (_e) { /* sin storage */ }
+            if (mark === String(id)) {
+              const btn = document.querySelector('#order-detail-content [data-label="start"]')
+              btn?.scrollIntoView({ block: 'center' })
+              btn?.focus({ preventScroll: true })
+            }
+          }
           window.history.replaceState(null, '', presetFilter ? `/admin/orders?f=${presetFilter}` : '/admin/orders')
         }
       }

@@ -1,5 +1,6 @@
 import { labelAction } from '../../store/shipping.js'
 import { quickQuoteHtml, quoteWhatsappText } from './quickQuoteView.js'
+import { quoteDraft } from './newOrderParts.js'
 import { navigate } from '../../core/router.js'
 import { getShippingSettings, saveShippingSettings, saveCategoryWeight, deleteCategoryWeight, getState } from '../../store/index.js'
 import { showToast } from '../../utils/toast.js'
@@ -209,8 +210,8 @@ export function pageAdminShipping() {
       const qqRender = () => {
         const paid = qqPaid()
         qqOut.innerHTML = quickQuoteHtml(last.r, { paid })
-        qqActions.innerHTML = `<button type="button" data-qq="copy" class="adm-btn adm-btn-ghost h-9 px-3 text-[13px]">Copiar para WhatsApp</button>
-          ${last.r.place?.state && last.r.place?.city ? '<button type="button" data-qq="order" class="adm-btn adm-btn-ghost h-9 px-3 text-[13px]">Crear pedido con esta dirección</button>' : ''}`
+        qqActions.innerHTML = `<button type="button" data-qq="copy" class="adm-btn adm-btn-ghost h-11 px-3 text-[13px]">Copiar para WhatsApp</button>
+          ${last.r.place?.state && last.r.place?.city ? '<button type="button" data-qq="guia" class="adm-btn adm-btn-primary h-11 px-4 text-[13px]">Generar guía</button><button type="button" data-qq="order" class="adm-btn adm-btn-ghost h-11 px-3 text-[13px]">Crear pedido con esta dirección</button>' : ''}`
       }
       // Sin red: con una cotización a la vista, cambiar el monto recalcula
       qq.elements.paid.addEventListener('input', () => { if (last) qqRender() })
@@ -226,7 +227,7 @@ export function pageAdminShipping() {
         let d = null
         try { d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null') } catch (_e) { /* borrador ilegible: se reemplaza */ }
         if ((d?.items?.length || d?.name) && !await confirmDelete({ title: 'Reemplazar borrador', message: 'Ya hay un pedido a medias. Se reemplaza con esta dirección.', confirmLabel: 'Reemplazar', icon: 'close' })) return
-        try { sessionStorage.setItem(DRAFT, JSON.stringify({ deliveryMethod: 'Envío a domicilio', items: [], address: { zip: last.zip, state, stateName, city } })) } catch (_e) { /* sin storage: abre el pedido vacío */ }
+        try { sessionStorage.setItem(DRAFT, JSON.stringify(quoteDraft({ zip: last.zip, state, stateName, city }, act === 'guia'))) } catch (_e) { /* sin storage: abre el pedido vacío */ }
         navigate('/admin/orders/new')
       })
       qq.addEventListener('submit', async (e) => {
