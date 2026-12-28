@@ -221,7 +221,7 @@ export function pageAdminPromotions() {
                   </div>
                 </div>
 
-                <fieldset>
+                <fieldset class="min-w-0">
                   <legend class="adm-lbl">Aplica a</legend>
                   <div class="flex flex-wrap gap-2 mb-2">
                     ${[['all', 'Toda la tienda'], ['cats', 'Categorías'], ['prods', 'Productos']].map(([v, l]) => `
@@ -260,7 +260,7 @@ export function pageAdminPromotions() {
                 </div>
                 <p class="text-[10.5px] text-muted -mt-2">Hora de Colima (centro de México), aunque este equipo tenga otra zona. El fin es exclusivo: "00:00 del martes" termina al acabar el lunes.</p>
 
-                <fieldset>
+                <fieldset class="min-w-0">
                   <legend class="adm-lbl">Color de la promoción</legend>
                   <div class="flex flex-wrap items-center gap-2">
                     <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="" class="sr-only" ${!color ? 'checked' : ''}> Sin cambio</label>

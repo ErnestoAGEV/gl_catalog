@@ -83,10 +83,14 @@ export function pageAdminShipping() {
                 <input id="qq-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="adm-fld tnum w-32" /></div>
               <fieldset>
                 <legend class="adm-lbl">Qué se envía</legend>
-                <div class="grid grid-cols-3 gap-2.5">
-                  ${(categories.length ? categories : [null]).map((cat, i) => `
-                    <div><label class="text-[11px] text-muted" for="qq-q${i}">${cat ? esc(cat) : 'Prendas'}</label>
-                    <input id="qq-q${i}" data-qty data-cat="${esc(cat)}" type="number" min="0" max="30" step="1" value="0" aria-label="${cat ? 'Cantidad de ' + esc(cat) : 'Cantidad de prendas'}" class="adm-fld tnum max-sm:h-10" /></div>`).join('')}
+                <p class="text-[12px] text-muted mb-2">Toca una categoría para sumar una prenda.</p>
+                <div class="flex flex-wrap gap-2">
+                  ${(categories.length ? categories : [null]).map((cat) => `
+                    <div data-qq-chip class="inline-flex items-stretch h-10 rounded-full border border-line bg-paper text-[13px] text-body overflow-hidden">
+                      <button type="button" data-qq-dec class="hidden text-inherit w-10 border-r border-white/20 font-semibold" aria-label="Quitar una de ${cat ? esc(cat) : 'prendas'}">−</button>
+                      <button type="button" data-qq-inc data-name="${cat ? esc(cat) : 'Prendas'}" class="text-inherit px-3.5 inline-flex items-center gap-1.5" aria-label="Agregar ${cat ? esc(cat) : 'prendas'}">${cat ? esc(cat) : 'Prendas'}<span data-qq-n class="hidden tnum font-semibold"></span></button>
+                      <input type="hidden" data-qty data-cat="${esc(cat)}" value="0" />
+                    </div>`).join('')}
                 </div>
                 <p id="qq-total" class="text-[12px] text-muted mt-2" aria-live="polite">0 prendas</p>
               </fieldset>
@@ -202,7 +206,23 @@ export function pageAdminShipping() {
       // Solo filas con cantidad > 0 (Number('') = 0); null = catálogo sin categorías
       const qqItems = () => [...qq.querySelectorAll('[data-qty]')].map(i => ({ category: i.dataset.cat || null, qty: Number(i.value) })).filter(i => i.qty !== 0)
       const qqTotal = (items) => items.reduce((n, i) => n + i.qty, 0)
-      qq.addEventListener('input', () => { const n = qqTotal(qqItems()); qq.querySelector('#qq-total').textContent = `${n} prenda${n === 1 ? '' : 's'}` })
+      // Pastillas de categoría: tocar suma 1, el botón − resta; tope de 30 prendas en total
+      qq.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-qq-inc],[data-qq-dec]')
+        if (!btn) return
+        const chip = btn.closest('[data-qq-chip]')
+        const input = chip.querySelector('[data-qty]')
+        const total = qqTotal(qqItems())
+        const q = Number(input.value) + (btn.matches('[data-qq-inc]') ? (total < 30 ? 1 : 0) : -1)
+        input.value = Math.max(0, q)
+        const on = Number(input.value) > 0
+        for (const [a, b] of [['bg-ink', 'bg-paper'], ['text-white', 'text-body'], ['border-ink', 'border-line']]) { chip.classList.toggle(a, on); chip.classList.toggle(b, !on) }
+        chip.querySelector('[data-qq-dec]').classList.toggle('hidden', !on)
+        const n = chip.querySelector('[data-qq-n]'); n.textContent = input.value; n.classList.toggle('hidden', !on)
+        const inc = chip.querySelector('[data-qq-inc]'); inc.setAttribute('aria-label', `Agregar ${inc.dataset.name}${on ? ` (llevas ${input.value})` : ''}`)
+        if (!on && btn.matches('[data-qq-dec]')) inc.focus() // el − se oculta: el foco no se pierde
+        const t = qqTotal(qqItems()); qq.querySelector('#qq-total').textContent = `${t} prenda${t === 1 ? '' : 's'}${t >= 30 ? ' (máximo)' : ''}`
+      })
       const qqActions = body.querySelector('#quick-quote-actions')
       let last = null // { r, zip } de la última cotización sin error
       // Monto de la compra: vacío = null; fuera de 0–100000 = NaN (se ignora)

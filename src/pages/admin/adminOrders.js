@@ -216,7 +216,7 @@ const FILTER_LABELS = { all: 'Todos', pendientedepago: 'Pendientes', pagado: 'Pa
 const PAGE_SIZE = 25
 const SEG_ON = 'bg-paper text-ink border-line-strong shadow-sm'
 const SEG_OFF = 'bg-transparent text-muted border-transparent hover:text-ink'
-const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 inline-flex items-center px-3 h-8 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
+const segBtn = (attr, v, label, on) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}" class="shrink-0 max-lg:flex-1 inline-flex items-center justify-center px-3 h-8 max-lg:h-10 rounded-[10px] text-[13px] font-semibold border transition-colors ${on ? SEG_ON : SEG_OFF}">${label}</button>`
 const tabHtml = (v, label, on, count) => `<button type="button" role="tab" data-filter="${v}" aria-selected="${on}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 text-[13px] font-semibold transition-colors ${on ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}">${label}<span class="tnum text-muted font-medium">${count}</span></button>`
 
 export function pageAdminOrders(state) {
@@ -233,20 +233,23 @@ export function pageAdminOrders(state) {
           </div>
 
           <!-- Herramientas -->
-          <div class="p-4 flex flex-col lg:flex-row lg:items-center gap-3 border-b border-line">
+          <div class="p-4 flex flex-wrap lg:flex-nowrap lg:items-center gap-3 border-b border-line">
             <div class="relative flex-1 min-w-0">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${ICON.search('w-[18px] h-[18px]')}</span>
               <input id="orders-search" placeholder="Buscar por cliente, pedido o nota..." class="adm-fld pl-10" />
             </div>
-            <div class="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 lg:contents">
-            <div id="orders-range" role="group" aria-label="Fecha" class="inline-flex max-lg:shrink-0 gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
+            <select id="orders-channel-sel" aria-label="Canal" class="lg:hidden adm-fld w-auto shrink-0">
+              <option value="all">Todos</option><option value="web">Web</option><option value="whatsapp">WhatsApp</option>
+            </select>
+            <div class="max-lg:w-full lg:contents">
+            <div id="orders-range" role="group" aria-label="Fecha" class="flex lg:inline-flex gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
               ${[['all', 'Todo'], ['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días']].map(([v, l]) => segBtn('range', v, l, v === 'all')).join('')}
             </div>
-            <div id="orders-channels" role="group" aria-label="Canal" class="inline-flex max-lg:shrink-0 gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
+            <div id="orders-channels" role="group" aria-label="Canal" class="max-lg:hidden inline-flex gap-0.5 p-0.5 rounded-xl border border-line bg-canvas overflow-x-auto adm-scroll-thin">
               ${[['all', 'Todos los canales'], ['web', 'Web'], ['whatsapp', 'WhatsApp']].map(([v, l]) => segBtn('channel', v, l, v === 'all')).join('')}
             </div>
             </div>
-            <a href="/admin/orders/new" class="adm-btn adm-btn-primary shrink-0">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
+            <a href="/admin/orders/new" class="adm-btn adm-btn-primary shrink-0 max-lg:w-full">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
           </div>
 
           <!-- Desktop table -->
@@ -651,6 +654,7 @@ export function pageAdminOrders(state) {
             btn.className = btn.className.replace(on ? SEG_OFF : SEG_ON, on ? SEG_ON : SEG_OFF)
           })
         }
+        const sel = root.querySelector('#orders-channel-sel'); if (sel) sel.value = channelFilter
 
         attachRowHandlers()
         attachDropdownHandlers()
@@ -730,6 +734,11 @@ export function pageAdminOrders(state) {
         const btn = e.target.closest('[data-channel]')
         if (!btn) return
         channelFilter = btn.dataset.channel
+        page = 1
+        renderFiltered()
+      })
+      root.querySelector('#orders-channel-sel')?.addEventListener('change', (e) => {
+        channelFilter = e.target.value
         page = 1
         renderFiltered()
       })
