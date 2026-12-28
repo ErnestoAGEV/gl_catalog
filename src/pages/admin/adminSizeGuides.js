@@ -15,19 +15,13 @@ export function pageAdminSizeGuides() {
   return {
     title: 'Guías de tallas | Admin G&L',
     html: `
-      <div class="admin-view-in max-w-3xl mx-auto space-y-6">
+      <div class="admin-view-in max-w-3xl mx-auto space-y-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p class="eyebrow text-faint">Catálogo</p>
-            <h1 class="font-display font-extrabold text-ink text-[24px] tracking-tight mt-0.5">Guías de tallas</h1>
-          </div>
-          <button id="open-add-guide" class="adm-btn adm-btn-primary">${ICON.plus('w-[18px] h-[18px]')} Nueva guía</button>
+          <p class="text-[13px] text-muted leading-relaxed sm:max-w-xl">Una guía se captura una vez por marca, tipo de prenda y corte, y aparece sola en todos los productos cuyo nombre empieza así (por ejemplo, "Oggi · Vaxter" sale en cualquier "Oggi - Vaxter …"). Las medidas van en centímetros.</p>
+          <button id="open-add-guide" class="adm-btn adm-btn-primary justify-center min-h-[44px] sm:min-h-0 shrink-0">${ICON.plus('w-[18px] h-[18px]')} Nueva guía</button>
         </div>
 
-        <div class="flex items-start gap-3 bg-brand-tint-2 border border-brand-tint rounded-xl2 px-4 py-3">
-          ${ICON.info('w-5 h-5 text-brand shrink-0 mt-0.5')}
-          <p class="text-[13px] text-brand-ink leading-relaxed">Una guía se captura una vez por marca, tipo de prenda y corte, y aparece sola en todos los productos cuyo nombre empieza así (por ejemplo, "Oggi · Vaxter" sale en cualquier "Oggi - Vaxter …"). Las medidas van en centímetros.</p>
-        </div>
+        <div id="guides-summary" role="group" aria-label="Resumen de guías" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-2 divide-x divide-line overflow-hidden"></div>
 
         <div id="guides-list" class="space-y-2"></div>
       </div>
@@ -35,9 +29,13 @@ export function pageAdminSizeGuides() {
 
     async onMount(root) {
       const listEl = root.querySelector('#guides-list')
+      const summaryEl = root.querySelector('#guides-summary')
 
       const renderList = () => {
         const guides = getSizeGuides()
+        const covered = (getState().products || []).filter(p => findSizeGuide(p, guides)).length
+        const stat = (label, n) => `<div class="px-4 sm:px-5 py-3"><span class="block text-[12px] font-medium text-muted">${label}</span><span class="block font-display font-bold text-ink text-[22px] tnum">${n}</span></div>`
+        summaryEl.innerHTML = stat('Guías', guides.length) + stat('Productos con guía', covered)
         if (!guides.length) {
           listEl.innerHTML = `
             <div class="py-16 text-center">
@@ -50,13 +48,15 @@ export function pageAdminSizeGuides() {
         listEl.innerHTML = guides.map(g => {
           const count = productsFor(g, guides).length
           return `
-          <div class="flex items-center gap-3 bg-paper rounded-xl2 border border-line px-3.5 py-3">
-            <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 bg-paper rounded-xl2 border border-line hover:border-line-strong hover:shadow-card px-3.5 py-3 transition-[border-color,box-shadow]">
+            <div class="flex-1 min-w-[10rem]">
               <span class="block text-[14px] font-semibold text-ink truncate">${esc(guideLabel(g))}</span>
-              <span class="block text-[12px] text-faint">${esc(g.type)} · ${g.rows.length} talla${g.rows.length !== 1 ? 's' : ''} · aplica a ${count} producto${count !== 1 ? 's' : ''}</span>
+              <span class="block text-[12px] text-muted">${esc(g.type)} · ${g.rows.length} talla${g.rows.length !== 1 ? 's' : ''} · <span class="${count ? '' : 'text-warn'}">${count ? `aplica a ${count} producto${count !== 1 ? 's' : ''}` : 'sin productos'}</span></span>
             </div>
-            <button type="button" data-edit="${esc(g.id)}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar" aria-label="Editar ${esc(guideLabel(g))}">${ICON.edit('w-[17px] h-[17px]')}</button>
-            <button type="button" data-delete="${esc(g.id)}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar" aria-label="Eliminar ${esc(guideLabel(g))}">${ICON.trash('w-[17px] h-[17px]')}</button>
+            <div class="flex items-center gap-1 shrink-0 basis-full justify-end sm:basis-auto border-t border-line pt-2 sm:border-0 sm:pt-0">
+              <button type="button" data-edit="${esc(g.id)}" class="w-11 h-11 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar" aria-label="Editar ${esc(guideLabel(g))}">${ICON.edit('w-[17px] h-[17px]')}</button>
+              <button type="button" data-delete="${esc(g.id)}" class="w-11 h-11 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar" aria-label="Eliminar ${esc(guideLabel(g))}">${ICON.trash('w-[17px] h-[17px]')}</button>
+            </div>
           </div>`
         }).join('')
 
@@ -91,7 +91,7 @@ export function pageAdminSizeGuides() {
             <div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-paper rounded-3xl border border-line shadow-pop adm-anim-pop" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
               <div class="flex items-center justify-between px-5 pt-5 pb-3">
                 <h2 id="guide-modal-title" class="font-display font-bold text-ink text-[17px]">${isEdit ? 'Editar guía de tallas' : 'Nueva guía de tallas'}</h2>
-                <button type="button" data-close class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors" aria-label="Cerrar">${ICON.close('w-[18px] h-[18px]')}</button>
+                <button type="button" data-close class="w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors" aria-label="Cerrar">${ICON.close('w-[18px] h-[18px]')}</button>
               </div>
               <form data-form class="px-5 pb-5 space-y-4" novalidate>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -109,15 +109,15 @@ export function pageAdminSizeGuides() {
                     <input id="guide-cut" name="cut" class="adm-fld" autocomplete="off" placeholder="Ej: Vaxter" value="${esc(draft.cut)}" />
                   </div>
                 </div>
-                <p class="text-[12px] text-faint -mt-2">Corte: como empieza el nombre después de la marca. Vacío = toda la marca en ese tipo de prenda.</p>
+                <p class="text-[12px] text-muted -mt-2">Corte: como empieza el nombre después de la marca. Vacío = toda la marca en ese tipo de prenda.</p>
                 <p data-preview class="text-[13px] text-body bg-canvas rounded-xl2 px-4 py-2.5"></p>
 
                 <div>
                   <div class="flex items-center justify-between mb-2">
                     <span class="adm-lbl mb-0">Medidas (cm) *</span>
                     <div class="flex gap-2">
-                      <button type="button" data-add-col class="adm-btn adm-btn-ghost !py-1.5 !px-3 !text-[13px]">${ICON.plus('w-4 h-4')} Columna</button>
-                      <button type="button" data-add-row class="adm-btn adm-btn-ghost !py-1.5 !px-3 !text-[13px]">${ICON.plus('w-4 h-4')} Talla</button>
+                      <button type="button" data-add-col class="adm-btn adm-btn-ghost !py-1.5 !px-3 !text-[13px] min-h-[44px] sm:min-h-0">${ICON.plus('w-4 h-4')} Columna</button>
+                      <button type="button" data-add-row class="adm-btn adm-btn-ghost !py-1.5 !px-3 !text-[13px] min-h-[44px] sm:min-h-0">${ICON.plus('w-4 h-4')} Talla</button>
                     </div>
                   </div>
                   <div data-grid class="overflow-x-auto"></div>
@@ -173,12 +173,12 @@ export function pageAdminSizeGuides() {
         }
 
         const cell = 'adm-fld !py-1.5 !px-2 !text-[13px] min-w-[72px]'
-        const removeBtn = (attr, i, label) => `<button type="button" ${attr}="${i}" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint" aria-label="${label}">${ICON.close('w-4 h-4')}</button>`
+        const removeBtn = (attr, i, label) => `<button type="button" ${attr}="${i}" class="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint" aria-label="${label}">${ICON.close('w-4 h-4')}</button>`
         const paintGrid = () => {
           gridEl.innerHTML = `
             <table class="w-full border-separate border-spacing-1">
               <thead><tr>
-                <th scope="col" class="text-left text-[12px] text-faint font-semibold">Talla</th>
+                <th scope="col" class="text-left text-[12px] text-muted font-semibold">Talla</th>
                 ${draft.columns.map((c, i) => `<th scope="col"><div class="flex items-center gap-1"><input data-col="${i}" class="${cell}" value="${esc(c)}" aria-label="Nombre de la columna ${i + 1}" />${removeBtn('data-del-col', i, `Quitar columna ${esc(c)}`)}</div></th>`).join('')}
                 <th></th>
               </tr></thead>

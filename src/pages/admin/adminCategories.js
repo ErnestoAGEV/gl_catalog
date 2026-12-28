@@ -11,25 +11,16 @@ export function pageAdminCategories(state) {
   return {
     title: 'Categorías | Admin G&L',
     html: `
-      <div class="admin-view-in max-w-2xl mx-auto space-y-6">
-        <!-- Header -->
+      <div class="admin-view-in max-w-3xl mx-auto space-y-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p class="eyebrow text-faint">Catálogo</p>
-            <h1 class="font-display font-extrabold text-ink text-[24px] tracking-tight mt-0.5">Categorías</h1>
-          </div>
-          <button id="open-add-category" class="adm-btn adm-btn-primary">${ICON.plus('w-[18px] h-[18px]')} Nueva categoría</button>
+          <p class="text-[13px] text-muted leading-relaxed sm:max-w-md">El orden de esta lista es el del catálogo público. Arrastra el agarre de una categoría para cambiar su lugar.</p>
+          <button id="open-add-category" class="adm-btn adm-btn-primary justify-center min-h-[44px] sm:min-h-0 shrink-0">${ICON.plus('w-[18px] h-[18px]')} Nueva categoría</button>
         </div>
 
-        <!-- Info banner -->
-        <div class="flex items-start gap-3 bg-brand-tint-2 border border-brand-tint rounded-xl2 px-4 py-3">
-          ${ICON.info('w-5 h-5 text-brand shrink-0 mt-0.5')}
-          <p class="text-[13px] text-brand-ink leading-relaxed">El orden aquí determina cómo se muestran en el catálogo público. Arrastra una categoría para cambiar su lugar.</p>
-        </div>
+        <div id="categories-summary" role="group" aria-label="Resumen de categorías" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-3 divide-x divide-line overflow-hidden"></div>
 
-        <!-- List -->
         <div id="categories-list" class="space-y-2 admin-stagger">
-          <div class="py-12 text-center text-faint animate-pulse">
+          <div class="py-12 text-center text-muted animate-pulse">
             ${ICON.tag('w-8 h-8 mx-auto mb-2 text-line-strong')}
             <span class="text-[13px] block">Cargando categorías...</span>
           </div>
@@ -39,6 +30,7 @@ export function pageAdminCategories(state) {
 
     async onMount(root) {
       const listEl = root.querySelector('#categories-list')
+      const summaryEl = root.querySelector('#categories-summary')
       let categories = getCategories()
 
       const getProductCounts = () => {
@@ -53,6 +45,9 @@ export function pageAdminCategories(state) {
       const renderList = () => {
         categories = getCategories()
         const productCounts = getProductCounts()
+        const stat = (label, n) => `<div class="px-4 sm:px-5 py-3"><span class="block text-[12px] font-medium text-muted">${label}</span><span class="block font-display font-bold text-ink text-[22px] tnum">${n}</span></div>`
+        const visibles = categories.filter(c => c.active).length
+        summaryEl.innerHTML = stat('Categorías', categories.length) + stat('Visibles', visibles) + stat('Ocultas', categories.length - visibles)
 
         if (!categories.length) {
           listEl.innerHTML = `
@@ -69,23 +64,22 @@ export function pageAdminCategories(state) {
           const slug = circleSlug(cat.name)
           const photo = cat.image_url || (CIRCLE_IMAGES.has(slug) ? `/img/cat-circle/${slug}.webp` : '')
           return `
-          <div class="group flex items-center gap-3 bg-paper rounded-xl2 border border-line hover:border-line-strong hover:shadow-card px-3.5 py-3 transition-[border-color,box-shadow] select-none cursor-grab" data-sort-id="${cat.id}" data-category-id="${cat.id}" data-category-name="${esc(cat.name)}">
-            ${dragHandle(cat.name)}
-            <div class="w-8 h-8 rounded-lg bg-canvas border border-line flex items-center justify-center eyebrow text-muted tnum shrink-0">${String(i + 1).padStart(2, '0')}</div>
-            <button type="button" data-photo-cat="${cat.id}" class="w-10 h-10 rounded-full overflow-hidden bg-canvas border border-line flex items-center justify-center text-[15px] font-semibold text-muted shrink-0 hover:border-brand transition-colors" title="Cambiar foto" aria-label="Cambiar foto de ${esc(cat.name)}">${photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" loading="lazy">` : esc(cat.name.charAt(0).toUpperCase())}</button>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 bg-paper rounded-xl2 border border-line hover:border-line-strong hover:shadow-card px-3.5 py-3 transition-[border-color,box-shadow] select-none sm:cursor-grab" data-sort-id="${cat.id}" data-category-id="${cat.id}" data-category-name="${esc(cat.name)}">
+            ${dragHandle(cat.name).replace('w-8 h-10','w-11 h-12 sm:w-8 sm:h-10')}
+            <button type="button" data-photo-cat="${cat.id}" class="w-12 h-12 rounded-full overflow-hidden bg-canvas border border-line flex items-center justify-center text-[15px] font-semibold text-muted shrink-0 hover:border-brand transition-colors" title="Cambiar foto" aria-label="Cambiar foto de ${esc(cat.name)}">${photo ? `<img src="${esc(photo)}" alt="" class="w-full h-full object-cover" loading="lazy">` : esc(cat.name.charAt(0).toUpperCase())}</button>
             <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-input="${cat.id}" class="sr-only" tabindex="-1" aria-hidden="true">
-            <div class="flex-1 min-w-0">
+            <div class="flex-1 min-w-[8rem]">
               <div class="flex items-center gap-2">
                 <span class="text-[14px] font-semibold text-ink truncate">${esc(cat.name)}</span>
                 ${!cat.active ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-line text-muted font-medium">Oculta</span>' : ''}
               </div>
-              <span class="text-[12px] text-faint">${count} producto${count !== 1 ? 's' : ''}</span>
+              <span class="text-[12px] text-muted tnum">${count} producto${count !== 1 ? 's' : ''}</span>
             </div>
-            <div class="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 sm:opacity-100 transition-opacity shrink-0">
-              ${cat.image_url ? `<button type="button" data-clear-photo="${cat.id}" class="h-8 px-2 rounded-lg text-[12px] text-muted hover:text-bad hover:bg-bad-tint transition-colors">Quitar foto</button>` : ''}
-              <button type="button" data-toggle-cat="${cat.id}" class="gl-toggle ${cat.active ? 'on' : ''}" title="${cat.active ? 'Ocultar' : 'Mostrar'}"></button>
-              <button type="button" data-edit-cat="${cat.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar">${ICON.edit('w-[17px] h-[17px]')}</button>
-              <button type="button" data-delete-cat="${cat.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar">${ICON.trash('w-[17px] h-[17px]')}</button>
+            <div class="flex items-center gap-1 shrink-0 basis-full justify-end sm:basis-auto border-t border-line pt-2 sm:border-0 sm:pt-0">
+              ${cat.image_url ? `<button type="button" data-clear-photo="${cat.id}" class="h-11 sm:h-9 px-2.5 rounded-lg text-[12px] text-muted hover:text-bad hover:bg-bad-tint transition-colors">Quitar foto</button>` : ''}
+              <span class="w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center"><button type="button" data-toggle-cat="${cat.id}" role="switch" aria-checked="${cat.active ? 'true' : 'false'}" aria-label="Mostrar ${esc(cat.name)} en el catálogo" class="gl-toggle relative before:absolute before:-inset-2 before:content-[''] ${cat.active ? 'on' : ''}" title="${cat.active ? 'Ocultar' : 'Mostrar'}"></button></span>
+              <button type="button" data-edit-cat="${cat.id}" class="w-11 h-11 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar" aria-label="Editar ${esc(cat.name)}">${ICON.edit('w-[17px] h-[17px]')}</button>
+              <button type="button" data-delete-cat="${cat.id}" class="w-11 h-11 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar" aria-label="Eliminar ${esc(cat.name)}">${ICON.trash('w-[17px] h-[17px]')}</button>
             </div>
           </div>`
         }).join('')
@@ -191,10 +185,10 @@ export function pageAdminCategories(state) {
         const wrap = document.createElement('div')
         wrap.innerHTML = `
           <div id="${modalId}" class="fixed inset-0 layer-modal flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4 adm-anim-fade">
-            <div class="w-full max-w-sm bg-paper rounded-3xl border border-line shadow-pop adm-anim-pop overflow-hidden">
+            <div class="w-full max-w-sm bg-paper rounded-3xl border border-line shadow-pop adm-anim-pop overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="${modalId}-title">
               <div class="flex items-center justify-between px-5 pt-5 pb-3">
-                <h2 class="font-display font-bold text-ink text-[17px]">${isEdit ? 'Editar categoría' : 'Nueva categoría'}</h2>
-                <button data-close class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
+                <h2 id="${modalId}-title" class="font-display font-bold text-ink text-[17px]">${isEdit ? 'Editar categoría' : 'Nueva categoría'}</h2>
+                <button type="button" data-close aria-label="Cerrar" class="w-11 h-11 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors">${ICON.close('w-[18px] h-[18px]')}</button>
               </div>
               <form data-form class="px-5 pb-5 space-y-4">
                 <div>
@@ -220,6 +214,7 @@ export function pageAdminCategories(state) {
         modal.querySelector('[data-close]').addEventListener('click', close)
         modal.querySelector('[data-cancel]').addEventListener('click', close)
         modal.addEventListener('click', (e) => { if (e.target === modal) close() })
+        modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
 
         form.addEventListener('submit', async (e) => {
           e.preventDefault()
