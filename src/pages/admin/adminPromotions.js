@@ -266,7 +266,7 @@ export function pageAdminPromotions() {
                     <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="" class="sr-only" ${!color ? 'checked' : ''}> Sin cambio</label>
                     <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="red" class="sr-only" ${color.toUpperCase() === RED ? 'checked' : ''}> <span class="inline-block w-3 h-3 rounded-full" style="background:${RED}"></span> Rojo Buen Fin</label>
                     <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="custom" class="sr-only" ${color && color.toUpperCase() !== RED ? 'checked' : ''}> Otro
-                      <input type="color" name="custom_color" value="${color && color.toUpperCase() !== RED ? color : '#0F7A3D'}" class="w-6 h-6 rounded border-0 p-0 bg-transparent cursor-pointer" aria-label="Elegir color" /></label>
+                      <input type="color" name="custom_color" value="${color && color.toUpperCase() !== RED ? color : '#0F7A3D'}" class="w-7 h-7 rounded-md border border-white/40 p-0 bg-transparent cursor-pointer" aria-label="Elegir color" /></label>
                   </div>
                   <p class="text-[10.5px] text-muted mt-1">Pinta la franja, las etiquetas y los precios con descuento; el resto de la tienda no cambia. Debe ser oscuro para que el texto blanco se lea.</p>
                 </fieldset>
@@ -390,8 +390,14 @@ export function pageAdminPromotions() {
         const pickCustom = () => { form.querySelector('input[name="color_mode"][value="custom"]').checked = true }
         form.querySelector('input[name="custom_color"]').addEventListener('click', pickCustom)
         form.querySelector('input[name="custom_color"]').addEventListener('input', pickCustom)
-        form.addEventListener('input', refresh)
-        form.addEventListener('change', refresh)
+        // Opcion elegida marcada con clase (no con :has(), que algunos navegadores no aplican)
+        const markChips = () => form.querySelectorAll('input[name="scope"], input[name="color_mode"]').forEach(r => {
+          r.closest('label').classList.toggle('active', r.checked)
+        })
+        form.addEventListener('input', () => { markChips(); refresh() })
+        form.addEventListener('change', () => { markChips(); refresh() })
+        form.querySelector('input[name="custom_color"]').addEventListener('click', markChips)
+        markChips()
         refresh()
 
         form.addEventListener('submit', async (e) => {
