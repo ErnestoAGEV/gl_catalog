@@ -463,12 +463,12 @@ export function layoutAdmin({ title, contentHtml, state }) {
         <div class="grid grid-cols-5 max-w-[560px] mx-auto">
           ${BAR.map(b => {
             const on = isOn(b.path)
-            return `<a href="${b.path}"${on ? ' aria-current="page"' : ''} class="relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${on ? 'text-brand font-semibold' : 'text-muted'}">
+            return `<a href="${b.path}"${on ? ' aria-current="page"' : ''} class="relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${on ? 'text-brand font-semibold' : 'text-body'}">
               <span class="relative">${I(b.icon, 'w-[22px] h-[22px]')}${b.badge ? navBadgeHtml('absolute -top-1.5 left-3 min-w-[16px] h-4 px-1 text-[10px]') : ''}</span>
               ${b.label}
             </a>`
           }).join('')}
-          <button type="button" data-admin-bar-more aria-label="Más opciones, abrir menú" class="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11.5px] font-medium text-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+          <button type="button" data-admin-bar-more aria-label="Más opciones, abrir menú" aria-haspopup="dialog" class="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11.5px] ${BAR.some(b => isOn(b.path)) ? 'font-medium text-body' : 'font-semibold text-brand'} transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
             ${I('menu', 'w-[22px] h-[22px]')}
             Más
           </button>

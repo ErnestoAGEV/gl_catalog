@@ -230,7 +230,7 @@ export function pageAdminDashboard(state) {
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <h2 class="font-display font-extrabold text-ink text-[26px] md:text-[30px] leading-tight tracking-tight">Hoy · ${esc(dayLong)}</h2>
             <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <a href="/admin/orders/new" class="adm-btn adm-btn-primary max-sm:px-2">${ICON.plus('w-4 h-4')} Nuevo pedido</a>
+              <a href="/admin/orders/new" class="adm-btn adm-btn-primary max-sm:px-2 max-sm:text-[13px]">${ICON.plus('w-4 h-4 max-sm:hidden')} Nuevo pedido</a>
               <a href="/admin/envios" class="adm-btn adm-btn-ghost max-sm:px-2">${ICON.truck('w-4 h-4')} <span>Cotizar<span class="max-sm:sr-only"> envío</span></span></a>
               <a href="/admin/products?nuevo=1" class="adm-btn adm-btn-ghost max-sm:px-2">${ICON.plus('w-4 h-4')} Producto</a>
             </div>
