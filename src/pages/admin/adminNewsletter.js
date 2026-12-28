@@ -2,7 +2,7 @@ import { getAdminSubscribers, saveEmailTemplate, sendNewsletter, getLastCampaign
 import { escapeHtml as esc } from '../../utils/sanitize.js'
 import { csvRow } from '../../utils/csv.js'
 import { showToast } from '../../utils/toast.js'
-import { ICON, statCard } from './adminIcons.js'
+import { ICON } from './adminIcons.js'
 import { confirmDelete } from './adminConfirm.js'
 import { CAMPAIGN_DEFAULTS } from './newsletterEmail.js'
 import { emailEditorHtml, mountEmailEditor, savedAt } from './adminEmailEditor.js'
@@ -31,6 +31,13 @@ function formatSubscriberTime(sub) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
+const kpi = (label, value, foot = '') => `
+  <div class="px-4 sm:px-5 py-3 min-w-0">
+    <span class="block text-[12px] font-medium text-muted">${label}</span>
+    <span class="block font-display font-bold text-ink text-[20px] sm:text-[22px] tnum truncate">${value}</span>
+    ${foot ? `<span class="block text-[12px] text-muted truncate">${foot}</span>` : ''}
+  </div>`
+
 function avatarInitials(email) {
   return (email.split('@')[0].slice(0, 2) || '??').toUpperCase()
 }
@@ -47,43 +54,43 @@ export function pageAdminNewsletter(state) {
     title: 'Newsletter | G&L Admin',
     html: `
       <div class="admin-view-in space-y-6">
-        <!-- KPIs -->
-        <div id="nl-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-4 admin-stagger">
-          ${statCard({ eyebrow: 'Total suscritos', value: '—', icon: 'mail', foot: 'Cargando...' })}
-          ${statCard({ eyebrow: 'Nuevos (7 días)', value: '—', icon: 'trendUp', accent: '#1E9E6A' })}
-          ${statCard({ eyebrow: 'Top dominio', value: '—', icon: 'users' })}
+        <!-- Resumen -->
+        <div id="nl-kpis" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-3 divide-x divide-line overflow-hidden max-w-2xl">
+          ${kpi('Suscritos activos', '—')}
+          ${kpi('Nuevos (7 días)', '—')}
+          ${kpi('Top dominio', '—')}
         </div>
 
-        <!-- Toolbar + table -->
-        <div class="bg-paper rounded-3xl border border-line shadow-card">
+        <!-- Suscriptores -->
+        <section class="bg-paper rounded-3xl border border-line shadow-card">
+          <div id="nl-tabs" role="tablist" aria-label="Estado del suscriptor" class="flex items-end gap-5 overflow-x-auto overflow-y-hidden px-5 no-scrollbar border-b border-line"></div>
           <div class="p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-b border-line">
             <div class="relative flex-1 min-w-0">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint">${ICON.search('w-[18px] h-[18px]')}</span>
-              <input id="nl-search" placeholder="Buscar por email..." class="adm-fld pl-10" />
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">${ICON.search('w-[18px] h-[18px]')}</span>
+              <input id="nl-search" type="search" placeholder="Buscar por email..." aria-label="Buscar por email" class="adm-fld pl-10" />
             </div>
             <button id="nl-export" class="adm-btn adm-btn-ghost">${ICON.arrowUpR('w-4 h-4')} Exportar CSV</button>
           </div>
 
-          <!-- Desktop table -->
-          <div class="hidden md:block overflow-x-auto adm-scroll-thin">
-            <table class="w-full min-w-[560px]">
+          <!-- Tabla (desde lg) -->
+          <div class="hidden lg:block">
+            <table class="w-full">
               <thead>
                 <tr class="text-left">
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Suscriptor</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Fecha registro</th>
-                  <th class="eyebrow text-faint font-medium px-5 py-3">Estado</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3">Suscriptor</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3">Fecha de registro</th>
+                  <th scope="col" class="text-[12px] text-muted font-medium px-4 py-3">Estado</th>
                 </tr>
               </thead>
               <tbody id="nl-tbody"></tbody>
             </table>
           </div>
 
-          <!-- Mobile cards -->
-          <div id="nl-mobile" class="md:hidden divide-y divide-line"></div>
+          <!-- Tarjetas (debajo de lg) -->
+          <div id="nl-mobile" class="lg:hidden divide-y divide-line"></div>
 
-          <!-- Footer -->
           <div id="nl-footer" class="px-5 py-3 border-t border-line text-[12.5px] text-muted tnum"></div>
-        </div>
+        </section>
 
         ${emailEditorHtml({
           id: 'cp-form',
@@ -107,9 +114,10 @@ export function pageAdminNewsletter(state) {
       const footer = root.querySelector('#nl-footer')
       const searchInput = root.querySelector('#nl-search')
       const exportBtn = root.querySelector('#nl-export')
+      const tabs = root.querySelector('#nl-tabs')
 
-      tbody.innerHTML = `<tr><td colspan="3" class="px-5 py-12 text-center text-faint"><div class="animate-pulse">${ICON.mail('w-8 h-8 mx-auto mb-2 text-line-strong')}<p class="text-[13px]">Cargando suscriptores...</p></div></td></tr>`
-      mobileList.innerHTML = `<div class="px-5 py-12 text-center text-faint animate-pulse">${ICON.mail('w-8 h-8 mx-auto mb-2 text-line-strong')}<p class="text-[13px]">Cargando...</p></div>`
+      tbody.innerHTML = `<tr><td colspan="3" class="px-5 py-12 text-center text-muted"><div class="animate-pulse">${ICON.mail('w-8 h-8 mx-auto mb-2 text-line-strong')}<p class="text-[13px]">Cargando suscriptores...</p></div></td></tr>`
+      mobileList.innerHTML = `<div class="px-5 py-12 text-center text-muted animate-pulse">${ICON.mail('w-8 h-8 mx-auto mb-2 text-line-strong')}<p class="text-[13px]">Cargando...</p></div>`
 
       const subscribers = await getAdminSubscribers()
       setupCampaign(root.querySelector('#cp-form'), subscribers.filter(isActive).length)
@@ -129,21 +137,39 @@ export function pageAdminNewsletter(state) {
       })
       const topDomain = Object.entries(domains).sort((a, b) => b[1] - a[1])[0]
 
+      const active = subscribers.filter(isActive).length
+      const pending = subscribers.filter(s => statusOf(s) === 'Pendiente').length
+      const left = subscribers.filter(s => s.unsubscribed_at).length
       kpis.innerHTML = `
-        ${statCard({ eyebrow: 'Suscritos activos', value: subscribers.filter(isActive).length.toLocaleString(), icon: 'mail', foot: `${subscribers.filter(s => statusOf(s) === 'Pendiente').length} pendientes · ${subscribers.filter(s => s.unsubscribed_at).length} dados de baja` })}
-        ${statCard({ eyebrow: 'Nuevos (7 días)', value: newThisWeek.toString(), icon: 'trendUp', delta: newThisWeek > 0 ? `+${newThisWeek}` : '0', deltaDir: newThisWeek > 0 ? 'up' : 'flat', accent: '#1E9E6A' })}
-        ${statCard({ eyebrow: 'Top dominio', value: topDomain ? `@${esc(topDomain[0])}` : '—', icon: 'users', foot: topDomain ? `${topDomain[1]} suscriptores` : '' })}
+        ${kpi('Suscritos activos', active.toLocaleString(), `${pending} pendientes · ${left} de baja`)}
+        ${kpi('Nuevos (7 días)', newThisWeek.toString())}
+        ${kpi('Top dominio', topDomain ? `@${esc(topDomain[0])}` : '—', topDomain ? `${topDomain[1]} suscriptores` : '')}
       `
+
+      let tab = 'all'
+      const TABS = [['all', 'Todos', subscribers.length], ['Activo', 'Activos', active], ['Pendiente', 'Pendientes', pending], ['Dado de baja', 'De baja', left]]
+      const paintTabs = () => {
+        tabs.innerHTML = TABS.map(([v, label, n]) => `
+          <button type="button" role="tab" data-tab="${v}" aria-selected="${v === tab}" class="shrink-0 inline-flex items-center gap-1.5 h-11 border-b-2 border-transparent text-[13px] font-semibold text-muted hover:text-ink transition-colors aria-selected:border-brand aria-selected:text-ink">${label}<span class="tnum text-muted font-medium">${n}</span></button>`).join('')
+      }
+      paintTabs()
+      tabs.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-tab]')
+        if (!b) return
+        tab = b.dataset.tab
+        paintTabs()
+        render()
+      })
 
       let searchTerm = ''
 
       const render = () => {
         const term = searchTerm.toLowerCase()
-        const filtered = subscribers.filter(s => !term || s.email.toLowerCase().includes(term))
+        const filtered = subscribers.filter(s => (tab === 'all' || statusOf(s) === tab) && (!term || s.email.toLowerCase().includes(term)))
 
         if (!filtered.length) {
-          const msg = searchTerm ? 'Sin resultados' : 'Aún no hay suscriptores'
-          const sub = searchTerm ? 'Prueba con otro email' : 'Los suscriptores aparecerán aquí'
+          const msg = searchTerm || tab !== 'all' ? 'Sin resultados' : 'Aún no hay suscriptores'
+          const sub = searchTerm || tab !== 'all' ? 'Prueba con otro email o cambia de pestaña' : 'Los suscriptores aparecerán aquí'
           tbody.innerHTML = `<tr><td colspan="3" class="px-5 py-16 text-center"><div>${ICON.mail('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body mb-1">${msg}</p><p class="text-[12.5px] text-muted">${sub}</p></div></td></tr>`
           mobileList.innerHTML = `<div class="px-5 py-16 text-center">${ICON.mail('w-10 h-10 mx-auto mb-3 text-line-strong')}<p class="text-[14px] font-semibold text-body">${msg}</p></div>`
           footer.textContent = `0 de ${subscribers.length} suscriptores`
@@ -153,28 +179,28 @@ export function pageAdminNewsletter(state) {
         tbody.innerHTML = filtered.map(sub => {
           const status = statusOf(sub)
           return `<tr class="border-t border-line hover:bg-canvas transition-colors">
-            <td class="px-5 py-3"><div class="flex items-center gap-3">
+            <td class="px-4 py-3"><div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[13px] font-bold uppercase shrink-0">${esc(sub.email[0])}</div>
               <span class="text-[13.5px] font-medium text-ink truncate">${esc(sub.email)}</span>
             </div></td>
-            <td class="px-5 py-3"><span class="text-[13px] text-muted tnum">${formatSubscriberDate(sub)}</span> <span class="text-[11px] text-faint">${formatSubscriberTime(sub)}</span></td>
-            <td class="px-5 py-3"><span class="inline-flex items-center gap-1.5 px-2.5 h-[22px] rounded-full text-[11px] font-semibold ${STATUS_TONE[status][0]}"><span class="w-1.5 h-1.5 rounded-full ${STATUS_TONE[status][1]}"></span>${status}</span></td>
+            <td class="px-4 py-3"><span class="text-[13px] text-muted tnum">${formatSubscriberDate(sub)}</span> <span class="text-[12px] text-muted">${formatSubscriberTime(sub)}</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 px-2.5 h-[24px] rounded-full text-[12px] font-semibold ${STATUS_TONE[status][0]}"><span class="w-1.5 h-1.5 rounded-full ${STATUS_TONE[status][1]}"></span>${status}</span></td>
           </tr>`
         }).join('')
 
         mobileList.innerHTML = filtered.map(sub => {
           const status = statusOf(sub)
-          return `<div class="px-4 py-3 hover:bg-canvas transition-colors"><div class="flex items-center gap-3">
+          return `<div class="px-4 py-3 min-h-[56px] hover:bg-canvas transition-colors"><div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-full bg-brand-tint text-brand flex items-center justify-center text-[13px] font-bold uppercase shrink-0">${esc(sub.email[0])}</div>
             <div class="min-w-0 flex-1">
               <p class="text-[13px] font-medium text-ink truncate">${esc(sub.email)}</p>
-              <p class="text-[11.5px] text-faint mt-0.5 tnum">${formatSubscriberDate(sub)}</p>
+              <p class="text-[12px] text-muted mt-0.5 tnum">${formatSubscriberDate(sub)}</p>
             </div>
-            <span class="inline-flex items-center gap-1 px-2 h-[20px] rounded-full text-[10px] font-semibold ${STATUS_TONE[status][0]} shrink-0">${status}</span>
+            <span class="inline-flex items-center gap-1 px-2 h-[22px] rounded-full text-[11px] font-semibold ${STATUS_TONE[status][0]} shrink-0">${status}</span>
           </div></div>`
         }).join('')
 
-        footer.textContent = searchTerm ? `${filtered.length} de ${subscribers.length} suscriptores` : `${subscribers.length} suscriptores`
+        footer.textContent = searchTerm || tab !== 'all' ? `${filtered.length} de ${subscribers.length} suscriptores` : `${subscribers.length} suscriptores`
       }
 
       render()

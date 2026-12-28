@@ -35,7 +35,7 @@ export function pageAdminBanners() {
   return {
     title: 'Contenido | Admin G&L',
     html: `
-      <div id="adm-banners-root" class="admin-view-in max-w-3xl mx-auto space-y-6">
+      <div id="adm-banners-root" class="admin-view-in max-w-3xl min-[1280px]:max-w-4xl mx-auto space-y-6">
         <div class="flex items-center justify-center py-20">
           <div class="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin"></div>
         </div>
@@ -69,7 +69,7 @@ export function pageAdminBanners() {
       // ── Bloques comunes ──
       const card = (section, body, action = '') => `
         <section class="bg-paper rounded-3xl border border-line shadow-card overflow-hidden" data-section="${section}">
-          <div class="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 px-5 pt-5 pb-3">
             <div class="min-w-0">
               <h2 class="font-display font-bold text-ink text-[17px]">${SECTIONS[section].label}</h2>
               <p class="text-[12.5px] text-muted mt-0.5">${SECTIONS[section].hint}</p>
@@ -86,28 +86,28 @@ export function pageAdminBanners() {
         </div>`
 
       const rowActions = (r, editAttr) => `
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 shrink-0 w-full justify-end sm:w-auto">
           <button type="button" data-toggle="${r.id}" class="gl-toggle ${r.active ? 'on' : ''}" title="${r.active ? 'Ocultar' : 'Mostrar'}" aria-label="${r.active ? 'Ocultar' : 'Mostrar'}"></button>
-          <button type="button" ${editAttr}="${r.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar" aria-label="Editar">${ICON.edit('w-[17px] h-[17px]')}</button>
-          <button type="button" data-delete="${r.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar" aria-label="Eliminar">${ICON.trash('w-[17px] h-[17px]')}</button>
+          <button type="button" ${editAttr}="${r.id}" class="w-11 h-11 lg:w-9 lg:h-9 rounded-lg flex items-center justify-center text-muted hover:text-brand hover:bg-brand-tint transition-colors" title="Editar" aria-label="Editar">${ICON.edit('w-[17px] h-[17px]')}</button>
+          <button type="button" data-delete="${r.id}" class="w-11 h-11 lg:w-9 lg:h-9 rounded-lg flex items-center justify-center text-muted hover:text-bad hover:bg-bad-tint transition-colors" title="Eliminar" aria-label="Eliminar">${ICON.trash('w-[17px] h-[17px]')}</button>
         </div>`
 
-      const hiddenTag = (r) => r.active ? '' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-line text-muted font-medium">Oculto</span>'
+      const hiddenTag = (r) => r.active ? '' : '<span class="text-[11px] px-1.5 py-0.5 rounded bg-line text-muted font-medium">Oculto</span>'
 
       // ── Secciones ──
       const heroHtml = () => {
         const rows = rowsOf('hero_slide')
         if (!rows.length) return card('hero_slide', personalize('hero_slide'))
         const list = rows.map(r => `
-          <div class="group flex items-center gap-3 bg-canvas rounded-xl2 border border-line hover:border-line-strong px-3.5 py-3 transition-[border-color,box-shadow] select-none cursor-grab" data-sort-id="${r.id}">
+          <div class="group flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 bg-canvas rounded-xl2 border border-line hover:border-line-strong px-3.5 py-3 transition-[border-color,box-shadow] select-none cursor-grab" data-sort-id="${r.id}">
             ${dragHandle(r.title || 'slide')}
-            <img src="${esc(thumb(r.image_url))}" alt="" class="w-12 h-12 rounded-lg object-cover shrink-0 border border-line bg-line" />
-            <div class="flex-1 min-w-0">
+            <img src="${esc(thumb(r.image_url))}" alt="" class="w-20 h-14 sm:w-28 sm:h-[72px] rounded-lg object-cover shrink-0 border border-line bg-line" />
+            <div class="flex-1 min-w-0 basis-0 grow">
               <div class="flex items-center gap-2">
                 <span class="text-[14px] font-semibold text-ink truncate">${headlineHtml(r.title, r.content?.accent, r.content?.accentStyle).replace(/<br\/>/g, ' ') || '<span class="text-muted italic">Sin título</span>'}</span>
                 ${hiddenTag(r)}
               </div>
-              <span class="text-[12px] text-faint truncate block">${esc(r.cta_link === '#copy' ? 'Botón: copiar cupón WELCOME10' : (r.subtitle || ''))}</span>
+              <span class="text-[12px] text-muted truncate block">${esc(r.cta_link === '#copy' ? 'Botón: copiar cupón WELCOME10' : (r.subtitle || ''))}</span>
             </div>
             ${rowActions(r, 'data-edit-slide')}
           </div>`).join('')
@@ -135,7 +135,7 @@ export function pageAdminBanners() {
           const kind = r.content?.kind
           const big = kind === 'catalogCount' ? '<span class="text-muted">auto</span>' : headlineHtml(r.title, r.content?.accent, 'brand')
           return `
-          <div class="group flex items-center gap-3 bg-canvas rounded-xl2 border border-line hover:border-line-strong px-3.5 py-3 transition-[border-color,box-shadow] select-none cursor-grab" data-sort-id="${r.id}">
+          <div class="group flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 bg-canvas rounded-xl2 border border-line hover:border-line-strong px-3.5 py-3 transition-[border-color,box-shadow] select-none cursor-grab" data-sort-id="${r.id}">
             ${dragHandle(r.subtitle || 'cifra')}
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
@@ -188,12 +188,12 @@ export function pageAdminBanners() {
             <button type="button" ${r ? `data-edit-tile="${r.id}"` : `data-create-tile="${i + 1}"`} class="group relative aspect-[4/3] rounded-xl2 overflow-hidden border border-line text-left focus-visible:ring-2 focus-visible:ring-brand">
               <img src="${esc(thumb(r?.image_url || base.image))}" alt="" class="absolute inset-0 w-full h-full object-cover" />
               <span class="absolute inset-0 bg-gradient-to-t from-ink/70 to-ink/0"></span>
-              <span class="absolute top-2 left-2 text-[10px] font-mono uppercase tracking-wider bg-paper/90 text-ink px-1.5 py-0.5 rounded">${i + 1} · ${size}</span>
+              <span class="absolute top-2 left-2 text-[11px] font-mono uppercase tracking-wider bg-paper/90 text-ink px-1.5 py-0.5 rounded">${i + 1} · ${size}</span>
               <span class="absolute bottom-2 left-3 right-3 text-paper">
                 <span class="block font-display font-bold text-[16px] leading-tight">${esc(r?.title || base.name)}</span>
-                <span class="block text-[11px] opacity-80 truncate">${esc(r ? (r.content?.eyebrow || '') : base.eyebrow)}</span>
+                <span class="block text-[12px] opacity-90 truncate">${esc(r ? (r.content?.eyebrow || '') : base.eyebrow)}</span>
               </span>
-              <span class="absolute top-2 right-2 w-7 h-7 rounded-lg bg-paper/90 text-ink flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">${ICON.edit('w-4 h-4')}</span>
+              <span class="absolute top-2 right-2 w-7 h-7 rounded-lg bg-paper/90 text-ink flex items-center justify-center opacity-100 min-[1280px]:opacity-0 min-[1280px]:group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">${ICON.edit('w-4 h-4')}</span>
             </button>`
         }).join('')
         return card('category_tile', `<div class="grid grid-cols-2 gap-3">${tiles}</div>`)
@@ -231,10 +231,10 @@ export function pageAdminBanners() {
         modal.id = 'adm-content-modal'
         modal.className = 'fixed inset-0 layer-modal flex items-center justify-center bg-ink/50 backdrop-blur-sm p-4 adm-anim-fade'
         modal.innerHTML = `
-          <div class="w-full max-w-lg bg-paper rounded-3xl border border-line shadow-pop adm-anim-pop overflow-hidden max-h-[92vh] flex flex-col" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+          <div class="w-full max-w-lg bg-paper rounded-3xl border border-line shadow-pop adm-anim-pop overflow-hidden max-h-[92vh] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="adm-content-modal-title">
             <div class="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
-              <h2 class="font-display font-bold text-ink text-[17px]">${esc(title)}</h2>
-              <button type="button" data-close class="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors" aria-label="Cerrar">${ICON.close('w-[18px] h-[18px]')}</button>
+              <h2 id="adm-content-modal-title" class="font-display font-bold text-ink text-[17px]">${esc(title)}</h2>
+              <button type="button" data-close class="w-11 h-11 -mr-2 rounded-lg flex items-center justify-center text-muted hover:text-ink hover:bg-canvas transition-colors" aria-label="Cerrar">${ICON.close('w-[18px] h-[18px]')}</button>
             </div>
             <form data-form class="px-5 pb-5 space-y-4 overflow-y-auto adm-scroll-thin flex-1" novalidate>
               ${body}
@@ -371,7 +371,7 @@ export function pageAdminBanners() {
               </div>
             </div>
             <div class="rounded-xl2 bg-canvas border border-line px-4 py-3">
-              <p class="eyebrow text-faint mb-1">Vista previa</p>
+              <p class="text-[12px] font-medium text-muted mb-1">Vista previa</p>
               <p data-preview class="font-heading font-[800] text-[30px] leading-[0.95] tracking-[-0.03em] text-ink break-words"></p>
             </div>
             <div>
@@ -494,7 +494,7 @@ export function pageAdminBanners() {
                 <input id="tl-eye" name="eyebrow" maxlength="30" class="adm-fld" value="${esc(r ? (r.content?.eyebrow || '') : base.eyebrow)}" placeholder="Ej: 01 · Esenciales" />
               </div>
               <div>
-                <label class="adm-lbl" for="tl-sub">Subtítulo ${position === 1 ? '' : '<span class="text-faint font-normal">(solo tarjeta 1)</span>'}</label>
+                <label class="adm-lbl" for="tl-sub">Subtítulo ${position === 1 ? '' : '<span class="text-muted font-normal">(solo tarjeta 1)</span>'}</label>
                 <input id="tl-sub" name="subtitle" maxlength="40" class="adm-fld" value="${esc(r?.subtitle ?? base.subtitle ?? '')}" />
               </div>
             </div>
@@ -525,12 +525,8 @@ export function pageAdminBanners() {
       function render() {
         pageRoot.innerHTML = `
           <div class="admin-view-in space-y-6">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p class="eyebrow text-faint">Sitio</p>
-                <h1 class="font-display font-extrabold text-ink text-[24px] tracking-tight mt-0.5">Contenido de la página</h1>
-                <p class="text-[13.5px] text-muted mt-1">Lo que guardes aquí se ve en la tienda al momento.</p>
-              </div>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p class="text-[13.5px] text-muted">Lo que guardes aquí se ve en la tienda al momento.</p>
               <a href="/" target="_blank" rel="noopener" class="adm-btn adm-btn-ghost shrink-0">${ICON.eye('w-[18px] h-[18px]')} Ver en la tienda</a>
             </div>
             <div class="flex items-start gap-3 bg-brand-tint-2 border border-brand-tint rounded-xl2 px-4 py-3">
