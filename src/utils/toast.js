@@ -55,7 +55,7 @@ export function showToast(message, type = 'success', duration = null) {
     toast.classList.add('out')
     setTimeout(() => toast.remove(), 250)
   }
-  toast.addEventListener('click', e => { if (!e.target.closest('[data-reload]')) dismiss() })
+  toast.addEventListener('click', e => { if (!e.target.closest('[data-reload]') && !String(getSelection?.() || '')) dismiss() }) // no cerrar al seleccionar texto para copiarlo
 
   // Remove after delay (errors stay longer)
   const delay = duration ?? (type === 'error' ? 6000 : 2500)

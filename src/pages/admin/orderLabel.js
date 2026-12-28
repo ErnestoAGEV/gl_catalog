@@ -46,6 +46,7 @@ export function mountLabelBlock(root, order, onChange) {
     inFlight.delete(id)
     busy = false
     if (!fresh) {
+      lock(true) // sin pedido fresco el boton no puede volver a comprar una guia
       dirty.add(id)
       if (note) carry.set(id, note)
       setStatus('')
