@@ -3,7 +3,7 @@ import { funnelRows } from '../../utils/funnel.js'
 import { promoReport } from '../../utils/promotions.js'
 import { formatMoney } from '../../utils/format.js'
 import { escapeHtml as esc } from '../../utils/sanitize.js'
-import { ICON, statCard } from './adminIcons.js'
+import { ICON } from './adminIcons.js'
 import { isSuccessful, channelBreakdown } from '../../utils/manualOrder.js'
 
 function parseCartItems(cartItems) {
@@ -141,8 +141,18 @@ export function pageAdminReportes(state) {
         const payMethods = [...payMap.entries()].sort((a, b) => b[1] - a[1])
         const payTotal = payMethods.reduce((a, p) => a + p[1], 0)
 
+        // Mismo numero de dias justo antes (solo con periodo acotado)
+        let prev = null
+        if (days) {
+          const t1 = Date.now() - days * 86400000, t0 = t1 - days * 86400000
+          const pIn = orders.filter(o => { const t = new Date(o.created_at).getTime(); return Number.isFinite(t) && t >= t0 && t < t1 })
+          const pOk = pIn.filter(o => isSuccessful(o.status))
+          const pRev = pOk.reduce((a, o) => a + (Number(o.total) || 0), 0)
+          prev = { revenue: pRev, count: pIn.length, avg: pOk.length ? pRev / pOk.length : 0 }
+        }
+
         return {
-          inRange, successful, revenue, avgTicket, conversionRate,
+          prev, inRange, successful, revenue, avgTicket, conversionRate,
           buckets, categories, catTotal, topProducts,
           payMethods, payTotal, useDaily, channels: channelBreakdown(inRange),
         }
@@ -170,7 +180,7 @@ export function pageAdminReportes(state) {
           if (f > 0) {
             lbl = val >= 1000 ? '$' + Math.round(val / 1000) + 'k' : '$' + Math.round(val)
           }
-          return `<div class="flex items-center gap-2"><span class="eyebrow text-faint w-9 text-right tnum">${lbl}</span><div class="flex-1 border-t border-dashed border-line"></div></div>`
+          return `<div class="flex items-center gap-2"><span class="eyebrow text-muted w-9 text-right tnum">${lbl}</span><div class="flex-1 border-t border-dashed border-line"></div></div>`
         }).join('')
 
         return `
@@ -190,69 +200,82 @@ export function pageAdminReportes(state) {
               }).join('')}
             </div>
             <div class="flex gap-[3px] pl-12 pr-1 mt-2">
-              ${buckets.map((b, i) => `<div class="flex-1 text-center">${i % showEvery === 0 ? `<span class="eyebrow text-faint tnum">${b.label}</span>` : ''}</div>`).join('')}
+              ${buckets.map((b, i) => `<div class="flex-1 text-center">${i % showEvery === 0 ? `<span class="eyebrow text-muted tnum">${b.label}</span>` : ''}</div>`).join('')}
             </div>
           </div>`
       }
 
-      function renderCategoryBars(categories, catTotal) {
+      function renderCategoryDonut(categories, catTotal) {
         if (!categories.length) {
           return `<p class="text-[13px] text-muted py-6 text-center">Sin datos de categorías en el periodo.</p>`
         }
-        const maxVal = categories[0]?.[1] || 1
-        return `<div class="space-y-4">
-          ${categories.map(([cat, val]) => {
-            const pct = catTotal ? Math.round((val / catTotal) * 100) : 0
-            const barW = Math.max(4, (val / maxVal) * 100)
-            return `<div>
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[13px] font-medium text-body truncate">${esc(cat)}</span>
-                <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${formatMoney(val)} <span class="text-faint font-normal">(${pct}%)</span></span>
-              </div>
-              <div class="h-2.5 bg-canvas rounded-full overflow-hidden">
-                <div class="h-full rounded-full" style="width:${barW}%;background:linear-gradient(90deg,var(--color-brand),rgba(33,79,199,0.6))"></div>
-              </div>
-            </div>`
-          }).join('')}
+        const COLORS = ['#214FC7', '#1E9E6A', '#C9821A', '#7C3AED', '#9AA0AE']
+        const top = categories.slice(0, 4)
+        const rest = categories.slice(4).reduce((a, c) => a + c[1], 0)
+        const parts = rest > 0 ? [...top, ['Otras', rest]] : top
+        const R = 15.9155 // circunferencia = 100
+        let off = 0
+        const arcs = parts.map(([, v], i) => {
+          const pct = catTotal ? (v / catTotal) * 100 : 0
+          const el = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${COLORS[i]}" stroke-width="5" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${25 - off}"/>`
+          off += pct
+          return el
+        }).join('')
+        return `<div class="flex flex-col sm:flex-row lg:flex-col min-[1280px]:flex-row items-center gap-5">
+          <svg viewBox="0 0 42 42" class="w-36 h-36 shrink-0" role="img" aria-label="Ingresos por categoría">
+            <circle cx="21" cy="21" r="${R}" fill="none" stroke="#EEEFF2" stroke-width="5"/>${arcs}
+          </svg>
+          <ul class="w-full space-y-2.5 min-w-0">
+            ${parts.map(([cat, val], i) => {
+              const pct = catTotal ? Math.round((val / catTotal) * 100) : 0
+              return `<li class="flex items-center gap-2.5 text-[13px]">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${COLORS[i]}"></span>
+                <span class="flex-1 min-w-0 truncate font-medium text-body">${esc(cat)}</span>
+                <span class="font-semibold text-ink tnum shrink-0">${formatMoney(val)} <span class="text-muted font-normal">(${pct}%)</span></span>
+              </li>`
+            }).join('')}
+          </ul>
         </div>`
       }
 
       function renderTopProducts(topProducts) {
         if (!topProducts.length) {
           return `<div class="text-center py-12">
-            <div class="w-14 h-14 mx-auto rounded-2xl bg-canvas border border-line flex items-center justify-center text-faint mb-4">${ICON.products('w-7 h-7')}</div>
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-canvas border border-line flex items-center justify-center text-muted mb-4">${ICON.products('w-7 h-7')}</div>
             <p class="font-display font-bold text-ink text-[15px]">Sin datos</p>
             <p class="text-[13.5px] text-muted mt-1">No hay productos vendidos en el periodo.</p>
           </div>`
         }
-        return `<div class="overflow-x-auto adm-scroll-thin">
+        return `<div class="hidden lg:block">
           <table class="w-full text-left">
             <thead>
               <tr class="border-b border-line">
-                <th class="eyebrow text-faint pb-3 pr-3 w-10">#</th>
-                <th class="eyebrow text-faint pb-3 pr-3">Producto</th>
-                <th class="eyebrow text-faint pb-3 pr-3 text-right">Uds.</th>
-                <th class="eyebrow text-faint pb-3 text-right">Ingresos</th>
+                <th scope="col" class="eyebrow text-muted font-medium px-4 py-3 w-12">#</th>
+                <th scope="col" class="eyebrow text-muted font-medium px-4 py-3">Producto</th>
+                <th scope="col" class="eyebrow text-muted font-medium px-4 py-3 text-right">Uds.</th>
+                <th scope="col" class="eyebrow text-muted font-medium px-4 py-3 text-right">Ingresos</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              ${topProducts.map((p, i) => `<tr class="group">
-                <td class="py-3 pr-3">
-                  <span class="w-6 h-6 rounded-md bg-canvas border border-line flex items-center justify-center eyebrow text-muted tnum">${i + 1}</span>
-                </td>
-                <td class="py-3 pr-3">
-                  <span class="text-[13.5px] font-medium text-body">${esc(p.name)}</span>
-                </td>
-                <td class="py-3 pr-3 text-right">
-                  <span class="text-[13px] font-semibold text-ink tnum">${p.qty}</span>
-                </td>
-                <td class="py-3 text-right">
-                  <span class="text-[13px] font-semibold text-ink tnum">${formatMoney(p.revenue)}</span>
-                </td>
+              ${topProducts.map((p, i) => `<tr>
+                <td class="px-4 py-3 text-[13px] text-muted tnum">${i + 1}</td>
+                <td class="px-4 py-3 text-[13.5px] font-medium text-body">${esc(p.name)}</td>
+                <td class="px-4 py-3 text-right text-[13px] font-semibold text-ink tnum">${p.qty}</td>
+                <td class="px-4 py-3 text-right text-[13px] font-semibold text-ink tnum">${formatMoney(p.revenue)}</td>
               </tr>`).join('')}
             </tbody>
           </table>
-        </div>`
+        </div>
+        <ul class="lg:hidden divide-y divide-line">
+          ${topProducts.map((p, i) => `<li class="flex items-center gap-3 py-3 min-h-[44px]">
+            <span class="w-6 text-[13px] text-muted tnum shrink-0">${i + 1}</span>
+            <span class="flex-1 min-w-0 text-[13.5px] font-medium text-body">${esc(p.name)}</span>
+            <span class="text-right shrink-0">
+              <span class="block text-[13px] font-semibold text-ink tnum">${formatMoney(p.revenue)}</span>
+              <span class="block text-[12px] text-muted tnum">${p.qty} uds.</span>
+            </span>
+          </li>`).join('')}
+        </ul>`
       }
 
       function renderPaymentMethods(payMethods, payTotal) {
@@ -270,7 +293,7 @@ export function pageAdminReportes(state) {
                   <span class="w-8 h-8 rounded-[9px] bg-brand-tint-2 text-brand flex items-center justify-center shrink-0">${getPayIcon(method)}</span>
                   <span class="truncate">${esc(method)}</span>
                 </span>
-                <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${count} <span class="text-faint font-normal">(${pct}%)</span></span>
+                <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${count} <span class="text-muted font-normal">(${pct}%)</span></span>
               </div>
               <div class="h-2.5 bg-canvas rounded-full overflow-hidden ml-10">
                 <div class="h-full rounded-full bg-brand" style="width:${barW}%;opacity:0.75"></div>
@@ -282,7 +305,7 @@ export function pageAdminReportes(state) {
 
       function renderChannels(ch) {
         const rows = [['web', 'Web'], ['whatsapp', 'WhatsApp']].map(([k, l]) => `<div class="bg-canvas rounded-xl2 px-4 py-3">
-            <p class="eyebrow text-faint">${l}</p>
+            <p class="eyebrow text-muted">${l}</p>
             <p class="font-display font-extrabold text-ink text-[20px] tnum mt-1">${formatMoney(ch[k].revenue)}</p>
             <p class="text-[12.5px] text-muted tnum">${esc(String(ch[k].count))} pedido${ch[k].count === 1 ? '' : 's'}</p>
           </div>`).join('')
@@ -330,88 +353,55 @@ export function pageAdminReportes(state) {
         const d = compute(currentRange)
         const rangeLabel = currentRange === 'Todo' ? 'todo el historial' : `los últimos ${currentRange.replace('d', ' días')}`
 
+        const pr = d.prev
+        const dl = (now, before) => {
+          if (!pr) return ''
+          if (!before) return now ? '<span class="text-ok font-semibold">nuevo</span>' : ''
+          const pct = Math.round(((now - before) / before) * 100)
+          return `<span class="${pct >= 0 ? 'text-ok' : 'text-bad'} font-semibold">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</span> <span class="text-muted">vs. periodo anterior</span>`
+        }
+        const kpi = (label, value, foot) => `<div class="px-5 py-4">
+            <p class="text-[12px] font-medium text-muted">${label}</p>
+            <p class="font-display font-bold text-ink text-[22px] min-[1280px]:text-[26px] tnum mt-0.5">${value}</p>
+            <p class="text-[12px] tnum mt-1 min-h-[1rem]">${foot || ''}</p>
+          </div>`
+        const card = (title, sub, body, extra = '') => `<section class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6 ${extra}">
+            <h3 class="font-display font-bold text-ink text-[16px]">${title}</h3>
+            <p class="text-[12.5px] text-muted mt-0.5 mb-5">${sub}</p>
+            ${body}
+          </section>`
+
         repRoot.innerHTML = `
-          <div class="admin-view-in space-y-6">
+          <div class="admin-view-in space-y-5">
             <!-- Header -->
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p class="eyebrow text-brand mb-1.5">Analítica</p>
-                <h2 class="font-display font-extrabold text-ink text-[26px] md:text-[30px] leading-none tracking-tight">Reportes</h2>
-                <p class="text-[14px] text-muted mt-2">Rendimiento de tu tienda en ${rangeLabel}.</p>
-              </div>
-              <div class="adm-seg" id="adm-rep-range">
-                ${['7d', '30d', '90d', 'Todo'].map(n => `<button data-r="${n}" class="${n === currentRange ? 'active' : ''}">${n === 'Todo' ? 'Todo' : n}</button>`).join('')}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-[14px] text-muted">Rendimiento de tu tienda en ${rangeLabel}.</p>
+              <div class="adm-seg self-start sm:self-auto overflow-x-auto no-scrollbar" id="adm-rep-range">
+                ${['7d', '30d', '90d', 'Todo'].map(n => `<button data-r="${n}" aria-pressed="${n === currentRange}" class="min-h-[44px] sm:min-h-0 ${n === currentRange ? 'active' : ''}">${n}</button>`).join('')}
               </div>
             </div>
 
-            <!-- KPIs -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 admin-stagger">
-              ${statCard({ eyebrow: 'Ventas del periodo', value: formatMoney(d.revenue), icon: 'cash', accent: '#214FC7', delta: `${d.successful.length} completadas`, deltaDir: d.revenue > 0 ? 'up' : 'flat', foot: 'ingresos totales' })}
-              ${statCard({ eyebrow: 'Órdenes', value: d.inRange.length, icon: 'orders', delta: `${d.successful.length} exitosas`, deltaDir: d.inRange.length > 0 ? 'up' : 'flat', foot: 'en el periodo' })}
-              ${statCard({ eyebrow: 'Ticket promedio', value: formatMoney(d.avgTicket), icon: 'trendUp', delta: d.successful.length > 0 ? `de ${d.successful.length} órdenes` : 'Sin datos', deltaDir: d.avgTicket > 0 ? 'up' : 'flat', foot: 'por pedido exitoso' })}
-              ${statCard({ eyebrow: 'Tasa de conversión', value: d.conversionRate.toFixed(1) + '%', icon: 'check', accent: '#1E9E6A', delta: `${d.successful.length}/${d.inRange.length}`, deltaDir: d.conversionRate >= 50 ? 'up' : d.conversionRate > 0 ? 'flat' : 'flat', foot: 'órdenes exitosas' })}
+            <!-- Totales -->
+            <div role="group" aria-label="Totales del periodo" class="bg-paper rounded-3xl border border-line shadow-card grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-line overflow-hidden">
+              ${kpi('Ventas', formatMoney(d.revenue), dl(d.revenue, pr?.revenue) || `${d.successful.length} completadas`)}
+              ${kpi('Pedidos', d.inRange.length, dl(d.inRange.length, pr?.count) || `${d.successful.length} exitosos`)}
+              ${kpi('Ticket promedio', formatMoney(d.avgTicket), dl(d.avgTicket, pr?.avg) || (d.successful.length ? `de ${d.successful.length} pedidos` : 'Sin datos'))}
+              ${kpi('Conversión', d.conversionRate.toFixed(1) + '%', `${d.successful.length} de ${d.inRange.length} pedidos exitosos`)}
             </div>
 
-            <!-- Charts: Revenue + Category -->
+            <!-- Ingresos + desglose por categoría -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              ${card(d.useDaily ? 'Ingresos diarios' : 'Ingresos mensuales', `Pedidos exitosos · ${rangeLabel}`, renderBarChart(d.buckets, d.useDaily), 'lg:col-span-2')}
+              ${card('Ingresos por categoría', `Desglose · ${rangeLabel}`, renderCategoryDonut(d.categories, d.catTotal))}
+            </div>
+
+            <!-- Detalle -->
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-              <div class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6">
-                <div class="flex items-start justify-between mb-5">
-                  <div>
-                    <h3 class="font-display font-bold text-ink text-[16px]">${d.useDaily ? 'Ingresos diarios' : 'Ingresos mensuales'}</h3>
-                    <p class="text-[12.5px] text-muted mt-0.5">Pedidos exitosos · ${rangeLabel}</p>
-                  </div>
-                  <span class="w-8 h-8 rounded-[9px] bg-brand-tint-2 text-brand flex items-center justify-center shrink-0">${ICON.trendUp('w-[17px] h-[17px]')}</span>
-                </div>
-                ${renderBarChart(d.buckets, d.useDaily)}
+              ${card('Top 10 productos', `Por unidades vendidas · ${rangeLabel}`, renderTopProducts(d.topProducts))}
+              <div class="space-y-5">
+                ${card('Métodos de pago', `Distribución de pedidos · ${rangeLabel}`, renderPaymentMethods(d.payMethods, d.payTotal))}
+                ${card('Por canal', `Pedidos no cancelados e ingresos de pedidos exitosos · ${rangeLabel}`, renderChannels(d.channels))}
               </div>
-
-              <div class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6">
-                <div class="flex items-start justify-between mb-5">
-                  <div>
-                    <h3 class="font-display font-bold text-ink text-[16px]">Revenue por categoría</h3>
-                    <p class="text-[12.5px] text-muted mt-0.5">Distribución de ingresos · ${rangeLabel}</p>
-                  </div>
-                  <span class="w-8 h-8 rounded-[9px] bg-brand-tint-2 text-brand flex items-center justify-center shrink-0">${ICON.tag('w-[17px] h-[17px]')}</span>
-                </div>
-                ${renderCategoryBars(d.categories, d.catTotal)}
-              </div>
-            </div>
-
-            <!-- Bottom: Top products + Payment methods -->
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
-              <div class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6">
-                <div class="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 class="font-display font-bold text-ink text-[16px]">Top 10 productos</h3>
-                    <p class="text-[12.5px] text-muted mt-0.5">Por unidades vendidas · ${rangeLabel}</p>
-                  </div>
-                  <span class="w-8 h-8 rounded-[9px] bg-brand-tint-2 text-brand flex items-center justify-center shrink-0">${ICON.sparkle('w-[17px] h-[17px]')}</span>
-                </div>
-                ${renderTopProducts(d.topProducts)}
-              </div>
-
-              <div class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6">
-                <div class="flex items-start justify-between mb-5">
-                  <div>
-                    <h3 class="font-display font-bold text-ink text-[16px]">Métodos de pago</h3>
-                    <p class="text-[12.5px] text-muted mt-0.5">Distribución de órdenes · ${rangeLabel}</p>
-                  </div>
-                  <span class="w-8 h-8 rounded-[9px] bg-brand-tint-2 text-brand flex items-center justify-center shrink-0">${ICON.card('w-[17px] h-[17px]')}</span>
-                </div>
-                ${renderPaymentMethods(d.payMethods, d.payTotal)}
-              </div>
-            </div>
-
-            <!-- Por canal -->
-            <div class="bg-paper rounded-3xl border border-line shadow-card p-5 md:p-6">
-              <div class="flex items-start justify-between mb-5">
-                <div>
-                  <h3 class="font-display font-bold text-ink text-[16px]">Por canal</h3>
-                  <p class="text-[12.5px] text-muted mt-0.5">Pedidos no cancelados e ingresos de pedidos exitosos · ${rangeLabel}</p>
-                </div>
-                <span class="w-8 h-8 rounded-[9px] bg-brand-tint-2 text-brand flex items-center justify-center shrink-0">${ICON.whatsapp('w-[17px] h-[17px]')}</span>
-              </div>
-              ${renderChannels(d.channels)}
             </div>
           </div>`
 
@@ -451,9 +441,9 @@ function funnelHtml(f) {
       <div class="space-y-4 mt-5">${rows.map((r, i) => `<div>
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-[13px] font-medium text-body">${esc(r.label)}</span>
-          <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${r.sessions} <span class="text-faint font-normal">(${r.pctOfCart}%)</span></span>
+          <span class="text-[12.5px] font-semibold text-ink tnum shrink-0 ml-3">${r.sessions} <span class="text-muted font-normal">(${r.pctOfCart}%)</span></span>
         </div>
-        <div class="h-2.5 bg-canvas rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${r.sessions ? Math.max(4, r.pctOfCart) : 0}%;background:linear-gradient(90deg,var(--color-brand),rgba(33,79,199,0.6))"></div></div>
+        <div class="h-2.5 bg-canvas rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${r.sessions ? Math.max(4, r.pctOfCart) : 0}%;background:var(--color-brand);opacity:.8"></div></div>
       </div>`).join('')}</div>${since}`
   }
   return `<div class="flex items-start justify-between gap-3 mb-4">
@@ -476,7 +466,7 @@ function promoSection(orders, promos) {
     const running = Date.parse(p.ends_at) > Date.now()
     const row = (label, now, before, money) => `
       <div class="bg-canvas rounded-xl2 p-3">
-        <p class="eyebrow text-faint">${label}</p>
+        <p class="eyebrow text-muted">${label}</p>
         <p class="font-display font-bold text-ink text-[18px] tnum mt-1">${money ? formatMoney(now) : now}</p>
         <p class="text-[11.5px] text-muted tnum mt-0.5">antes ${money ? formatMoney(before) : before} · ${delta(now, before)}</p>
       </div>`
@@ -486,7 +476,7 @@ function promoSection(orders, promos) {
           <p class="font-display font-bold text-ink text-[16px]">${esc(p.name)} <span class="text-brand tnum">−${p.discount_pct}%</span></p>
           <p class="text-[12px] text-muted tnum">${DAY_FMT.format(new Date(p.starts_at))} – ${DAY_FMT.format(new Date(p.ends_at))}${running ? ' · en curso' : ''}</p>
         </div>
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 min-[480px]:grid-cols-3 gap-2.5">
           ${row('Pedidos', r.orders, r.prev.orders, false)}
           ${row('Ventas', r.sales, r.prev.sales, true)}
           ${row('Ticket prom.', r.avg, r.prev.avg, true)}
