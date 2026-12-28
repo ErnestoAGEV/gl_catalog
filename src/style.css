@@ -931,7 +931,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; w
   .pcard:hover .pimg { transform: scale(1.04); }
   .pcard:hover .pimg.alt { opacity: 1; }
 }
-.pcard .badge-wrap { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
+.pcard .badge-wrap { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.pcard .badge-dot { max-width: 100%; white-space: nowrap; }
 .pcard .badge-dot { display: inline-flex; align-items:center; gap:4px; padding: 4px 9px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; border-radius: 9999px; }
 .pcard .quick-add { position: absolute; left: 12px; right: 12px; bottom: 12px; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .35s; pointer-events: none; }
 @media (hover: hover) { .pcard:hover .quick-add { opacity: 1; transform: translateY(0); pointer-events: auto; } }

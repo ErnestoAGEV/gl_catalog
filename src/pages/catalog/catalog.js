@@ -551,7 +551,7 @@ export function pageCatalog(initialState) {
         chip = document.createElement('div')
         chip.id = 'promo-chip'
         chip.className = 'mb-4'
-        chip.innerHTML = `<button type="button" class="chip !text-[11px] bg-brand text-paper" aria-label="Quitar filtro: en promoción">En promoción <span aria-hidden="true">&times;</span></button>`
+        chip.innerHTML = `<button type="button" class="chip !text-[11px] !bg-brand !text-paper !border-brand" aria-label="Quitar filtro: en promoción">En promoción <span aria-hidden="true">&times;</span></button>`
         chip.querySelector('button').addEventListener('click', () => {
           const url = new URL(window.location.href)
           url.searchParams.delete('promo')

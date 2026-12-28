@@ -49,7 +49,7 @@ export function productCard(p, idx) {
   const badges = []
   if (p.originalPrice && p.originalPrice > p.price) {
     const pct = Math.round((1 - p.price / p.originalPrice) * 100)
-    const label = p.promo ? `${escapeHtml(p.promo.name)} \u2212${pct}%` : `\u2212${pct}%`
+    const label = p.promo ? `<span class="truncate min-w-0">${escapeHtml(p.promo.name)}</span><span class="shrink-0">\u2212${pct}%</span>` : `\u2212${pct}%`
     badges.push(`<span class="badge-dot ${p.promo ? 'promo-bg' : 'bg-brand'} text-paper"${promoStyle(p.promo)}>${label}</span>`)
   } else if (p.badge === 'Oferta') {
     badges.push(`<span class="badge-dot bg-brand text-paper">Oferta</span>`)
@@ -86,7 +86,7 @@ export function productCard(p, idx) {
         <img src="${img1}" alt="${escapeHtml(p.name)}" class="${imgClass}" ${idx < EAGER_CARDS ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
         <img data-src="${img2}" alt="" class="${imgAltClass}" loading="lazy" decoding="async" />
         <div class="badge-wrap">${badges.join('')}</div>
-        <div class="hidden md:block absolute top-3 right-3 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/70 bg-paper/80 backdrop-blur px-2 py-1 rounded-full" aria-hidden="true">${ord}</div>
+        ${p.promo ? '' : `<div class="hidden md:block absolute top-3 right-3 font-mono text-[11px] tracking-[0.2em] uppercase text-ink/70 bg-paper/80 backdrop-blur px-2 py-1 rounded-full" aria-hidden="true">${ord}</div>`}
         <div class="quick-add">
           <button class="qa-btn" data-quickview="${escapeHtml(String(p.id))}" type="button" tabindex="-1">
             <span>Ver producto</span>
