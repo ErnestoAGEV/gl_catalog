@@ -1327,14 +1327,20 @@ header.hs-open .hs-panel {
 header.hs-open .hs-form { animation: hs-in .26s cubic-bezier(.16,1,.3,1); }
 @keyframes hs-in { from { opacity: 0; transform: scaleX(.96); } }
 /* Celular: el campo crece desde la lupa (recorte, no escala: el texto no se deforma) */
-@keyframes hs-grow { from { opacity: 0; clip-path: inset(0 0 0 82% round 22px); } }
+/* Arranca como el circulo de la lupa (44px a la derecha) y se estira; sin fundido para que se vea */
+@keyframes hs-grow {
+  from { clip-path: inset(0 0 0 calc(100% - 44px) round 22px); }
+  to { clip-path: inset(0 0 0 0 round 22px); }
+}
+@keyframes hs-text-in { from { opacity: 0; } 40% { opacity: 0; } }
 @media (max-width: 767px) {
-  header.hs-open .hs-form { animation: hs-grow .38s var(--ease-out-strong); }
+  header.hs-open .hs-form { animation: hs-grow .55s cubic-bezier(.32,.72,0,1); }
+  header.hs-open .hs-form > * { animation: hs-text-in .55s ease-out; }
 }
 .hs-form input[type="search"]::-webkit-search-cancel-button { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .hs-panel { transform: none; }
-  header.hs-open .hs-form { animation: none !important; }
+  header.hs-open .hs-form, header.hs-open .hs-form > * { animation: none !important; }
 }
 /* El borde del campo ya marca el foco; sin el anillo global encima */
 .hs-form input:focus-visible { outline: none; }
