@@ -5,6 +5,7 @@ import { buildOrderMessage, openWhatsAppWithMessage } from '../../utils/whatsapp
 import { on, qs } from '../../utils/dom.js'
 import { formatMoney } from '../../utils/format.js'
 import { isInfiniteStock } from '../../utils/stock.js'
+import { parseCheckoutSuccess } from './checkoutSuccess.js'
 import { checkoutHTML, checkoutSummaryHTML, couponAppliedHTML, couponInputHTML, checkoutSuccessHTML, shippingBlockHTML, carrierName, TIER_NAMES } from './checkoutView.js'
 import { chargeFor, isFreeShipping, isMxZip, cartKey, MX_STATES } from '../../../supabase/functions/_shared/shipping.js'
 import { sizeSelectionModal, trapModal } from '../catalog/catalogModals.js'
@@ -24,14 +25,7 @@ function persistCheckoutSuccess(payload) {
 
 function readCheckoutSuccess() {
   try {
-    const raw = sessionStorage.getItem(CHECKOUT_SUCCESS_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object') return null
-    return {
-      name: sanitizeText(String(parsed.name || 'Cliente')) || 'Cliente',
-      waUrl: typeof parsed.waUrl === 'string' ? parsed.waUrl : '',
-    }
+    return parseCheckoutSuccess(sessionStorage.getItem(CHECKOUT_SUCCESS_STORAGE_KEY))
   } catch (_err) {
     return null
   }
@@ -855,7 +849,20 @@ export function pageCheckout(state) {
             console.error('WhatsApp failed to open', err)
           }
 
-          persistCheckoutSuccess({ name, waUrl })
+          persistCheckoutSuccess({
+            name,
+            waUrl,
+            items: liveCart.slice(0, 20).map(i => ({
+              name: getProductById(i.productId)?.name || '',
+              size: i.size,
+              color: i.color,
+              qty: i.qty,
+              img: getProductById(i.productId)?.images?.[0] || '',
+            })),
+            total: serverTotal ?? currentTotal,
+            delivery: orderData.deliveryMethod === ENVIO ? 'envio' : 'recoger',
+            payment: orderData.paymentMethod,
+          })
           navigate('/checkout/success')
           clearCart()
           // El cupon de bienvenida ya se uso: no debe quedar puesto para el siguiente pedido
@@ -906,7 +913,7 @@ export function pageCheckoutSuccess() {
   }
 
   return {
-    title: 'Pedido Confirmado | G&L',
+    title: 'Pedido recibido | G&L',
     noPaddingTop: true,
     fullWidth: true,
     forceLight: true,

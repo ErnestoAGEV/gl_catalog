@@ -1438,3 +1438,33 @@ input[type="checkbox"].accent-brand:disabled { opacity: .5; cursor: not-allowed;
    El botón activo no pinta fondo (lo pone la pastilla); texto claro sobre --pill-bg. */
 #pdp-sizes, #pdp-colors { --pill-bg: var(--color-ink); }
 .gl-glide .size-pill.active, .gl-glide .swatch-btn.active { background: transparent; }
+
+/* ── Pedido recibido: marca dibujada, tracker y entrada escalonada ──
+   El estado base es el final; las animaciones parten de oculto (fill both).
+   Sin color-mix ni :has() (Chrome viejo). */
+/* Largos reales del trazo (circulo r=40: 252; palomita: 47), sin pathLength que Chrome viejo ignora */
+.os-circle { stroke-dasharray: 252; stroke-dashoffset: 0; animation: os-draw-c .6s var(--ease-out-strong) both; }
+.os-check { stroke-dasharray: 47; stroke-dashoffset: 0; animation: os-draw-k .35s var(--ease-out-strong) .55s both; }
+@keyframes os-draw-c { from { stroke-dashoffset: 252; } to { stroke-dashoffset: 0; } }
+@keyframes os-draw-k { from { stroke-dashoffset: 47; } to { stroke-dashoffset: 0; } }
+.os-mark { animation: os-pop .5s ease-out .9s both; animation: os-pop .5s var(--spring) .9s both; }
+@keyframes os-pop { from { transform: scale(.92); } to { transform: scale(1); } }
+.os-spark { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; opacity: 0; animation: os-burst .6s var(--ease-out-strong) .9s both; }
+@keyframes os-burst {
+  /* Arranca invisible: con fill "both" el primer cuadro se ve durante la espera */
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-40px) scale(1); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-76px) scale(.4); }
+}
+.os-in { animation: os-in .5s var(--ease-out-strong) var(--d, 0s) both; }
+@keyframes os-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.os-dot { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+.os-dot-now::after { content: ""; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px; border-radius: 50%; border: 2px solid #214fc7; animation: os-ring 1.8s ease-out 1.6s infinite; }
+@keyframes os-ring { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+.os-line { position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: var(--color-line-strong); }
+.os-line-fill { display: block; height: 100%; background: #214fc7; transform-origin: left; animation: os-fill .5s var(--ease-out-strong) 1s both; }
+@keyframes os-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .os-circle, .os-check, .os-mark, .os-in, .os-line-fill, .os-dot-now::after { animation: none; }
+  .os-spark { display: none; }
+}

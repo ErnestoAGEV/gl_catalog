@@ -344,46 +344,102 @@ export function couponInputHTML() {
   return ''
 }
 
-export function checkoutSuccessHTML({ name, waUrl }) {
+const CHECK_SM = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+
+function successStepsHTML(delivery, payment) {
+  const rest = delivery === 'envio' ? ['Pago', 'Envío']
+    : payment === 'Pago al recoger' ? ['Recoges y pagas en tienda']
+    : ['Pago', 'Recoges en tienda']
+  const steps = ['Recibido', 'Te confirmamos por WhatsApp', ...rest]
+  return steps.map((label, i) => {
+    const state = i === 0 ? 'done' : i === 1 ? 'current' : 'todo'
+    const marker = state === 'done'
+      ? `<span class="os-dot bg-brand text-paper">${CHECK_SM}</span>`
+      : state === 'current'
+        ? `<span class="os-dot os-dot-now bg-paper border-2 border-brand"><span class="w-2 h-2 rounded-full bg-brand"></span></span>`
+        : `<span class="os-dot bg-canvas border-2 border-line-strong"></span>`
+    const line = i === 0 ? '' : `<span class="os-line" aria-hidden="true">${i === 1 ? '<span class="os-line-fill"></span>' : ''}</span>`
+    return `<li class="os-step relative flex-1 min-w-0 flex flex-col items-center text-center px-0.5" ${state === 'current' ? 'aria-current="step"' : ''}>
+      ${line}${marker}
+      <span class="mt-2 font-mono text-[10px] sm:text-[11px] leading-snug tracking-[.04em] uppercase break-words max-w-full ${state === 'todo' ? 'text-muted' : 'text-ink'}">${escapeHtml(label)}</span>
+    </li>`
+  }).join('')
+}
+
+function successItemsHTML(items, total) {
+  if (!items.length) return ''
+  const rows = items.map(i => {
+    const meta = [i.size && `Talla ${i.size}`, i.color].filter(Boolean).map(escapeHtml).join(' · ')
+    const thumb = i.img
+      ? `<img src="${escapeHtml(i.img)}" alt="" width="56" height="70" loading="lazy" class="w-14 h-[70px] object-cover rounded-md bg-fog flex-shrink-0">`
+      : `<span class="w-14 h-[70px] rounded-md bg-fog flex-shrink-0" aria-hidden="true"></span>`
+    return `<li class="flex items-center gap-3 py-3">
+      ${thumb}
+      <div class="min-w-0 flex-1">
+        <p class="text-[14px] font-semibold text-ink leading-snug">${escapeHtml(i.name)}</p>
+        ${meta ? `<p class="text-[12px] text-muted mt-0.5">${meta}</p>` : ''}
+      </div>
+      <span class="font-mono text-[12px] text-body bg-fog rounded-full px-2.5 py-1 flex-shrink-0">×${i.qty}</span>
+    </li>`
+  }).join('')
+  return `<section class="os-in bg-paper border border-line rounded-xl px-5 py-4 mb-6 text-left" style="--d:.95s" aria-label="Tu pedido">
+      <h2 class="font-mono text-[11px] tracking-[.18em] uppercase text-muted mb-1">Tu pedido</h2>
+      <ul class="divide-y divide-line">${rows}</ul>
+      ${total === null ? '' : `<div class="flex items-baseline justify-between border-t border-line-strong pt-3 mt-1"><span class="text-[14px] text-body">Total</span><span class="font-display font-extrabold text-[22px] tracking-[-0.02em] text-ink">${formatMoney(total)}</span></div>`}
+    </section>`
+}
+
+const BURST_COLORS = ['#214fc7', '#1E9E6A', '#0b0b0f']
+
+export function checkoutSuccessHTML({ name, waUrl, items = [], total = null, delivery = 'recoger', payment = '' }) {
   const safeName = escapeHtml(name || 'Cliente')
   const safeWaUrl = escapeHtml(waUrl || '')
+  const burst = Array.from({ length: 8 }, (_, i) => `<span class="os-spark" style="--a:${i * 45}deg;background:${BURST_COLORS[i % 3]}"></span>`).join('')
+  const extra = delivery === 'envio'
+    ? 'Si pagas por transferencia, en esa misma conversaci&oacute;n te comparte los datos bancarios. Una vez confirmado el pago, enviamos tu pedido y te compartimos la gu&iacute;a por WhatsApp.'
+    : payment === 'Pago al recoger'
+      ? 'Recoges tu pedido en tienda y pagas al recoger.'
+      : 'Si pagas por transferencia, en esa misma conversaci&oacute;n te comparte los datos bancarios. Recoges tu pedido en tienda.'
   return `
-    <div class="fixed inset-0 z-50 bg-paper flex flex-col items-center justify-center p-4">
-      <div class="w-full max-w-md bg-paper rounded-lg p-10 text-center border border-ink/10">
+    <div class="min-h-screen -mb-24 bg-canvas flex flex-col items-center px-5 pt-24 pb-16 sm:pt-28">
+      <div class="w-full max-w-[560px] text-center">
 
-        <div class="w-24 h-24 mx-auto mb-6 bg-brand/10 rounded-full flex items-center justify-center">
-          <svg class="w-12 h-12 text-brand animate-[bounce_1s_ease-in-out_1]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path d="M5 13l4 4L19 7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <div class="os-mark relative w-[88px] h-[88px] mx-auto mb-7" aria-hidden="true">
+          <svg viewBox="0 0 88 88" width="88" height="88" fill="none" aria-hidden="true">
+            <circle class="os-circle" cx="44" cy="44" r="40" stroke="#214fc7" stroke-width="3" stroke-linecap="round" transform="rotate(-90 44 44)"/>
+            <path class="os-check" d="M28 45.5l11 11 21-23" stroke="#214fc7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
+          ${burst}
         </div>
 
-        <h2 class="font-display font-extrabold text-[clamp(36px,6vw,64px)] tracking-[-0.04em] leading-none mb-4">Pedido recibido</h2>
-        <p class="text-[15px] text-ink/70 max-w-sm mx-auto mb-8 leading-relaxed">
-          Gracias, <strong>${safeName}</strong>. Registramos tu pedido con &eacute;xito y te contactaremos por WhatsApp en los pr&oacute;ximos minutos.
-        </p>
+        <p class="os-in font-mono text-[11px] tracking-[.18em] text-muted mb-3" style="--d:.5s">PEDIDO RECIBIDO</p>
+        <h1 class="os-in font-display font-extrabold text-[clamp(36px,8vw,56px)] tracking-[-0.04em] leading-[1.02] text-ink mb-3" style="--d:.57s">Gracias, ${safeName}.</h1>
+        <p class="os-in text-[15px] text-body leading-relaxed max-w-sm mx-auto mb-9" style="--d:.64s">Registramos tu pedido con &eacute;xito y te contactaremos por WhatsApp en los pr&oacute;ximos minutos.</p>
 
-        <ol class="text-left text-[14px] text-ink/70 leading-relaxed space-y-2 max-w-sm mx-auto mb-8 list-decimal pl-5">
-          <li>Un asesor te contacta por WhatsApp en horario de tienda para confirmar tallas, total y env&iacute;o.</li>
-          <li>Si pagas por transferencia, en esa misma conversaci&oacute;n te comparte los datos bancarios. Si recoges en tienda, pagas al recoger.</li>
-          <li>Una vez confirmado el pago, enviamos tu pedido y te compartimos la gu&iacute;a por WhatsApp.</li>
-        </ol>
+        <div class="os-in mb-9" style="--d:.75s">
+          <ol class="flex items-start">${successStepsHTML(delivery, payment)}</ol>
+          <p class="text-[13px] text-body leading-relaxed max-w-md mx-auto mt-5">Un asesor te contacta por WhatsApp en horario de tienda para confirmar tallas, total${delivery === 'envio' ? ' y env&iacute;o' : ''}. ${extra}</p>
+        </div>
 
-        <a
-          href="${safeWaUrl}"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="flex items-center justify-between gap-3 bg-[#25D366] text-paper pl-7 pr-3 h-16 w-full rounded-full text-[17px] font-semibold hover:bg-[#1ebc59] transition-colors"
-        >
-          <span class="flex items-center gap-3">
-            ${waIcon}
-            Abrir WhatsApp
-          </span>
-          <span class="w-12 h-12 rounded-full bg-paper text-[#25D366] flex items-center justify-center flex-shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
-          </span>
-        </a>
+        ${successItemsHTML(items, total)}
 
-        <a href="/catalog" class="ul-link text-[14px] font-semibold mt-6 inline-block">Volver a la tienda</a>
+        <div class="os-in" style="--d:1.05s">
+          ${safeWaUrl ? `<a
+            href="${safeWaUrl}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center justify-between gap-3 bg-[#25D366] text-paper pl-7 pr-3 h-16 w-full rounded-full text-[17px] font-semibold hover:bg-[#1ebc59] transition-colors"
+          >
+            <span class="flex items-center gap-3">
+              ${waIcon}
+              Abrir WhatsApp
+            </span>
+            <span class="w-12 h-12 rounded-full bg-paper text-[#25D366] flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </span>
+          </a>` : ''}
+          <a href="/catalog" class="ul-link text-[14px] font-semibold mt-6 inline-block">Volver a la tienda</a>
+        </div>
       </div>
     </div>`
 }
