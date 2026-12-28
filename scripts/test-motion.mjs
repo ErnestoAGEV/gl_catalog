@@ -34,7 +34,7 @@ assert.equal(magnetOffsets(0, 200, 200, 50, 60), null)
 const m = magnetOffsets(50, 20, 200, 50, 60)
 assert.equal(m.length, 4)
 assert.ok(m[0] > 0 && m[1] > 0 && m[2] > 0 && m[3] > 0, 'sigue al cursor')
-assert.ok(Math.abs(m[0]) <= 10 && Math.abs(m[1]) <= 8 && Math.abs(m[2]) <= 8 && Math.abs(m[3]) <= 6, 'tope de desplazamiento')
+assert.ok(Math.abs(m[0]) <= 6 && Math.abs(m[1]) <= 5 && Math.abs(m[2]) <= 4 && Math.abs(m[3]) <= 3, 'tope de desplazamiento')
 assert.equal(magnetOffsets(1000, 0, 2000, 50, 60).length, 4, 'borde ancho: dentro del alcance')
 
 console.log('test-motion: ok')

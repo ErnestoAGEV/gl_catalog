@@ -33,7 +33,7 @@ export const tiltFor = (nx, ny, max) => [clamp(-ny * max, max) + 0, clamp(nx * m
 /** Desplazamiento [botón x, y, texto x, y] si el cursor (dx, dy desde el centro) está a `reach` px del botón; si no, null. */
 export function magnetOffsets(dx, dy, w, h, reach = 60) {
   if (Math.abs(dx) >= w / 2 + reach || Math.abs(dy) >= h / 2 + reach) return null
-  return [clamp(dx * 0.22, 10), clamp(dy * 0.22, 8), clamp(dx * 0.12, 8), clamp(dy * 0.12, 6)]
+  return [clamp(dx * 0.13, 6), clamp(dy * 0.13, 5), clamp(dx * 0.07, 4), clamp(dy * 0.07, 3)]
 }
 
 // Resorte multicanal que se puede interrumpir sin saltos. Con movimiento reducido salta directo al destino.
