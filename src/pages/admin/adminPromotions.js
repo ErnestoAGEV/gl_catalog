@@ -7,6 +7,9 @@ import { contrastOnWhite, localInputToIso, isoToLocalInput, isRunning, inScope }
 import { formatMoney } from '../../utils/format.js'
 
 const RED = '#D7262B'
+// Colores oscuros listos (todos con contraste >= 4.5 con texto blanco): no dependen del selector nativo
+const PRESETS = ['#0F7A3D', '#0E6B6B', '#1A3E9E', '#5B2A86', '#7A1F3D', '#A1285A', '#9A4A0B', '#15171C']
+const PRESET_NAMES = { '#0F7A3D': 'Verde', '#0E6B6B': 'Verde azulado', '#1A3E9E': 'Azul', '#5B2A86': 'Morado', '#7A1F3D': 'Vino', '#A1285A': 'Rosa oscuro', '#9A4A0B': 'Café', '#15171C': 'Negro' }
 const DATE = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' })
 const DAY_FMT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })
 const toggle = (name, checked) => `
@@ -191,7 +194,8 @@ export function pageAdminPromotions() {
         // Solo los que aún existen: al guardar se limpian los borrados
         const selected = new Set((promo?.product_ids || []).filter(id => allProducts.some(p => p.id === id)))
         const startScope = promo?.product_ids?.length ? 'prods' : cats.length ? 'cats' : 'all'
-        const color = promo?.accent_color || ''
+        const color = /^#[0-9a-f]{6}$/i.test(promo?.accent_color || '') ? promo.accent_color : ''
+        const customColor = color && color.toUpperCase() !== RED ? color.toUpperCase() : ''
         // Por defecto: mañana 00:00 a 4 días después, en hora de Colima
         const mxDay = (days) => {
           const d = new Date(`${isoToLocalInput(new Date().toISOString()).slice(0, 10)}T12:00:00Z`)
@@ -225,7 +229,7 @@ export function pageAdminPromotions() {
                   <legend class="adm-lbl">Aplica a</legend>
                   <div class="flex flex-wrap gap-2 mb-2">
                     ${[['all', 'Toda la tienda'], ['cats', 'Categorías'], ['prods', 'Productos']].map(([v, l]) => `
-                    <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"><input type="radio" name="scope" value="${v}" class="sr-only" ${startScope === v ? 'checked' : ''}> ${l}</label>`).join('')}
+                    <label class="chip cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"><input type="radio" name="scope" value="${v}" class="sr-only" ${startScope === v ? 'checked' : ''}> ${l}</label>`).join('')}
                   </div>
                   <div data-cats class="${startScope === 'cats' ? '' : 'hidden'} grid grid-cols-2 gap-2 bg-canvas p-3 rounded-xl2 border border-line max-h-36 overflow-y-auto adm-scroll-thin">
                     ${types.map(t => `
@@ -263,10 +267,14 @@ export function pageAdminPromotions() {
                 <fieldset class="min-w-0">
                   <legend class="adm-lbl">Color de la promoción</legend>
                   <div class="flex flex-wrap items-center gap-2">
-                    <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="" class="sr-only" ${!color ? 'checked' : ''}> Sin cambio</label>
-                    <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="red" class="sr-only" ${color.toUpperCase() === RED ? 'checked' : ''}> <span class="inline-block w-3 h-3 rounded-full" style="background:${RED}"></span> Rojo Buen Fin</label>
-                    <label class="chip cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-ink"><input type="radio" name="color_mode" value="custom" class="sr-only" ${color && color.toUpperCase() !== RED ? 'checked' : ''}> Otro
-                      <input type="color" name="custom_color" value="${color && color.toUpperCase() !== RED ? color : '#0F7A3D'}" class="w-7 h-7 rounded-md border border-white/40 p-0 bg-transparent cursor-pointer" aria-label="Elegir color" /></label>
+                    <label class="chip cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"><input type="radio" name="color_mode" value="" class="sr-only" ${!color ? 'checked' : ''}> Sin cambio</label>
+                    <label class="chip cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"><input type="radio" name="color_mode" value="red" class="sr-only" ${color.toUpperCase() === RED ? 'checked' : ''}> <span class="inline-block w-3 h-3 rounded-full" style="background:${RED}"></span> Rojo Buen Fin</label>
+                    <label class="chip cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand"><input type="radio" name="color_mode" value="custom" class="sr-only" ${customColor ? 'checked' : ''}> Otro
+                      <span data-swatch class="inline-block w-4 h-4 rounded-full border border-white" style="background:${customColor || PRESETS[0]}"></span></label>
+                  </div>
+                  <div data-custom class="${customColor ? '' : 'hidden'} mt-2 flex flex-wrap items-center gap-2">
+                    ${PRESETS.map(c => `<button type="button" data-preset="${c}" class="w-10 h-10 rounded-full border border-white" style="background:${c}" aria-label="${PRESET_NAMES[c]}"></button>`).join('')}
+                    <input type="text" name="custom_color" value="${customColor || PRESETS[0]}" maxlength="7" autocomplete="off" spellcheck="false" class="adm-fld font-mono tnum !w-28" aria-label="Código del color, por ejemplo #0F7A3D" />
                   </div>
                   <p class="text-[10.5px] text-muted mt-1">Pinta la franja, las etiquetas y los precios con descuento; el resto de la tienda no cambia. Debe ser oscuro para que el texto blanco se lea.</p>
                 </fieldset>
@@ -327,7 +335,7 @@ export function pageAdminPromotions() {
               include_on_sale: $('input[name="include_on_sale"]').checked,
               starts_at: startV ? localInputToIso(startV) : null,
               ends_at: endV ? localInputToIso(endV) : null,
-              accent_color: mode === 'red' ? RED : mode === 'custom' ? $('input[name="custom_color"]').value.toUpperCase() : null,
+              accent_color: mode === 'red' ? RED : mode === 'custom' ? $('input[name="custom_color"]').value.trim().toUpperCase() : null,
               show_countdown: $('input[name="show_countdown"]').checked,
               countdown_lead_days: Math.max(0, Math.min(30, Math.round(Number($('input[name="lead"]').value) || 0))),
               active: $('input[name="active"]').checked,
@@ -386,17 +394,33 @@ export function pageAdminPromotions() {
         $('[data-pclear]').addEventListener('click', () => { selected.clear(); renderPicker(); refresh() })
         renderPicker()
 
-        // Tocar o cambiar el cuadro de color elige "Otro"; si no, el color se ignoraria al guardar
+        // Elegir un color listo o escribir uno elige "Otro"; si no, el color se ignoraria al guardar
+        const hexIn = form.querySelector('input[name="custom_color"]')
         const pickCustom = () => { form.querySelector('input[name="color_mode"][value="custom"]').checked = true }
-        form.querySelector('input[name="custom_color"]').addEventListener('click', pickCustom)
-        form.querySelector('input[name="custom_color"]').addEventListener('input', pickCustom)
-        // Opcion elegida marcada con clase (no con :has(), que algunos navegadores no aplican)
-        const markChips = () => form.querySelectorAll('input[name="scope"], input[name="color_mode"]').forEach(r => {
-          r.closest('label').classList.toggle('active', r.checked)
+        hexIn.addEventListener('input', pickCustom)
+        form.querySelector('[data-custom]').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-preset]')
+          if (!b) return
+          hexIn.value = b.dataset.preset
+          pickCustom()
+          hexIn.dispatchEvent(new Event('input', { bubbles: true }))
         })
+        // Opcion elegida marcada con clase (no con :has(), que algunos navegadores no aplican)
+        const markChips = () => {
+          form.querySelectorAll('input[name="scope"], input[name="color_mode"]').forEach(r => r.closest('label').classList.toggle('active', r.checked))
+          const custom = form.querySelector('input[name="color_mode"][value="custom"]').checked
+          form.querySelector('[data-custom]').classList.toggle('hidden', !custom)
+          const hex = hexIn.value.trim().toUpperCase()
+          if (/^#[0-9A-F]{6}$/.test(hex)) form.querySelector('[data-swatch]').style.background = hex
+          form.querySelectorAll('[data-preset]').forEach(b => {
+            const on = custom && b.dataset.preset === hex
+            b.style.outline = on ? '2px solid #15171C' : ''
+            b.style.outlineOffset = on ? '2px' : ''
+            b.setAttribute('aria-pressed', String(on))
+          })
+        }
         form.addEventListener('input', () => { markChips(); refresh() })
         form.addEventListener('change', () => { markChips(); refresh() })
-        form.querySelector('input[name="custom_color"]').addEventListener('click', markChips)
         markChips()
         refresh()
 
@@ -411,6 +435,7 @@ export function pageAdminPromotions() {
           if (scopeProds && !payload.product_ids.length) return fail('Elige al menos un producto o cambia a "Toda la tienda".')
           if (!payload.starts_at || !payload.ends_at) return fail('Pon la fecha y hora de inicio y de fin.')
           if (Date.parse(payload.ends_at) <= Date.parse(payload.starts_at)) return fail('El fin debe ser después del inicio.')
+          if (payload.accent_color && !/^#[0-9A-F]{6}$/.test(payload.accent_color)) return fail('Escribe el color como # y 6 letras o números, por ejemplo #0F7A3D, o toca uno de los colores.')
           if (payload.accent_color && contrastOnWhite(payload.accent_color) < 4.5) {
             return fail('Ese color es muy claro: el texto blanco encima no se leería. Elige uno más oscuro.')
           }
