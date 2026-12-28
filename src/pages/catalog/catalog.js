@@ -332,13 +332,17 @@ export function pageCatalog(initialState) {
       // La busqueda viaja en ?q= para que se pueda compartir y sobreviva al
       // recargar. replaceState: escribir no debe llenar el historial.
       const CATALOG_PATH = /^\/(catalog|categoria\/|marca\/)/
+      // Intencion de ?ofertas=1: no se pierde si los productos llegan antes que las
+      // promociones; solo un cambio explicito del comprador la apaga.
+      let ofertasWanted = new URLSearchParams(window.location.search).get('ofertas') === '1'
+      const ofertasOn = () => ofertasWanted || !!root.querySelector('input[name="ofertas"]:checked')
       const withQuery = (path) => {
         const params = new URLSearchParams()
         const q = getSearchQuery()
         if (q) params.set('q', q)
         // "Ver promociones" sigue puesto al cambiar de categoria
         if (new URLSearchParams(window.location.search).get('promo') === '1') params.set('promo', '1')
-        if (root.querySelector('input[name="ofertas"]:checked')) params.set('ofertas', '1')
+        if (ofertasOn()) params.set('ofertas', '1')
         const qs = params.toString()
         return qs ? `${path}?${qs}` : path
       }
@@ -349,7 +353,7 @@ export function pageCatalog(initialState) {
         const q = getSearchQuery()
         if (q) url.searchParams.set('q', q)
         else url.searchParams.delete('q')
-        if (root.querySelector('input[name="ofertas"]:checked')) url.searchParams.set('ofertas', '1')
+        if (ofertasOn()) url.searchParams.set('ofertas', '1')
         else url.searchParams.delete('ofertas')
         const next = url.pathname + url.search
         if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next)
@@ -362,7 +366,7 @@ export function pageCatalog(initialState) {
       }
 
       // ?ofertas=1 marca el filtro antes del primer pintado
-      if (new URLSearchParams(window.location.search).get('ofertas') === '1') {
+      if (ofertasWanted) {
         root.querySelector('input[name="ofertas"]').checked = true
       }
 
@@ -604,7 +608,6 @@ export function pageCatalog(initialState) {
       }
 
       const renderGrid = (options = {}) => {
-        const filters = getFilterState(root)
         const searchQuery = getSearchQuery()
 
         if (state.isLoading) {
@@ -613,6 +616,21 @@ export function pageCatalog(initialState) {
           emptyState.classList.add('hidden')
           return
         }
+
+        // Antes de leer los filtros: sin nada en oferta el control no existe. Lo
+        // pedido por la URL (ofertasWanted) sobrevive hasta que lleguen las promos.
+        // Con "En promoción" puesto, Ofertas es un subconjunto: se oculta.
+        const ofertasBox = root.querySelector('input[name="ofertas"]')
+        const anySale = publicProducts.some(isOnSale)
+        const promoOnlyNow = new URLSearchParams(window.location.search).get('promo') === '1' && publicProducts.some(p => p.promo)
+        ofertasBox.checked = anySale && !promoOnlyNow && (ofertasBox.checked || ofertasWanted)
+        root.querySelector('#fs-ofertas').hidden = !anySale || promoOnlyNow
+        const ofertasChip = root.querySelector('#ofertas-chip')
+        ofertasChip.classList.toggle('!hidden', !anySale || promoOnlyNow)
+        ofertasChip.classList.toggle('active', ofertasBox.checked)
+        ofertasChip.setAttribute('aria-pressed', String(ofertasBox.checked))
+
+        const filters = getFilterState(root)
 
         // Update filter options dynamically
         const currentTypes = uniqueSorted(publicProducts.map(p => p.type))
@@ -656,16 +674,6 @@ export function pageCatalog(initialState) {
           }
           setActiveChip(grid.dataset.multiTypeFilter || filters.type || '')
         }
-
-        // Sin nada en oferta el control no existe (y un ?ofertas=1 viejo se ignora)
-        const ofertasBox = root.querySelector('input[name="ofertas"]')
-        const anySale = publicProducts.some(isOnSale)
-        if (!anySale) ofertasBox.checked = false
-        root.querySelector('#fs-ofertas').hidden = !anySale
-        const ofertasChip = root.querySelector('#ofertas-chip')
-        ofertasChip.classList.toggle('!hidden', !anySale)
-        ofertasChip.classList.toggle('active', ofertasBox.checked)
-        ofertasChip.setAttribute('aria-pressed', String(ofertasBox.checked))
 
         settleSeo()
         syncQueryToUrl()
@@ -954,8 +962,14 @@ export function pageCatalog(initialState) {
       // no la vuelve a montar, asi que el cambio de ?promo se repinta aqui.
       const offPromoRoute = onRouteChange(() => {
         if (!CATALOG_PATH.test(window.location.pathname)) return
-        const promoParam = new URLSearchParams(window.location.search).get('promo')
-        if (promoParam === lastPromoParam) return
+        const params = new URLSearchParams(window.location.search)
+        const ofertasUrl = params.get('ofertas') === '1'
+        const ofertasChanged = ofertasUrl !== ofertasOn()
+        if (params.get('promo') === lastPromoParam && !ofertasChanged) return
+        if (ofertasChanged) {
+          ofertasWanted = ofertasUrl
+          root.querySelector('input[name="ofertas"]').checked = ofertasUrl
+        }
         renderGrid({ resetPage: true })
       })
       mobilePanel?.addEventListener('keydown', (e) => {
@@ -1007,6 +1021,7 @@ export function pageCatalog(initialState) {
         syncSortLabel()
         root.querySelectorAll('input[name="minPrice"], input[name="maxPrice"]').forEach(inp => { inp.value = '' })
         root.querySelector('input[name="ofertas"]').checked = false
+        ofertasWanted = false
         if (!keepSearch) clearSearch()
         delete grid.dataset.multiTypeFilter
         activeBrand = ''
@@ -1053,7 +1068,7 @@ export function pageCatalog(initialState) {
       on(root, 'click', '[data-clear-filter]', (ev, btn) => {
         ev.preventDefault()
         if (btn.dataset.clearFilter === 'search') clearSearch()
-        else if (btn.dataset.clearFilter === 'ofertas') root.querySelector('input[name="ofertas"]').checked = false
+        else if (btn.dataset.clearFilter === 'ofertas') { root.querySelector('input[name="ofertas"]').checked = false; ofertasWanted = false }
         else root.querySelectorAll(`[name="${btn.dataset.clearFilter}"]`).forEach(el => { el.value = '' })
         renderGrid({ resetPage: true })
       })
@@ -1062,7 +1077,7 @@ export function pageCatalog(initialState) {
       const applyControl = (el) => {
         const name = el.getAttribute('name')
         const val = el.value
-        if (name === 'ofertas') { renderGrid({ resetPage: true }); return }
+        if (name === 'ofertas') { ofertasWanted = false; renderGrid({ resetPage: true }); return }
         // Sync across all panels
         root.querySelectorAll(`[name="${name}"]`).forEach(s => { if (s !== el) s.value = val })
 
