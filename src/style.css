@@ -1024,12 +1024,12 @@ select.bare { -webkit-appearance: none; appearance: none; }
    Con la proporción de la foto, la altura queda siempre dentro de la pantalla. */
 @media (min-width: 1024px) {
   .pdp-gallery { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8)); margin-inline-end: auto; }
-  .pdp-gallery:has(.pdp-rail) { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8) + 6.5rem); }
+  .pdp-gallery.has-rail { max-width: calc((100svh - 120px) * var(--stage-ar, 0.8) + 6.5rem); }
 }
 /* Escritorio: miniaturas en columna a la izquierda de la foto. El riel mide lo
    mismo que la foto (la tira va absoluta dentro) y hace scroll si hay muchas. */
 @media (min-width: 768px) {
-  .pdp-gallery:has(.pdp-rail) { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1.25rem; }
+  .pdp-gallery.has-rail { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1.25rem; }
   .pdp-rail { position: relative; }
   .pdp-rail .thumb-rail { position: absolute; inset: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px; }
   .gallery-stage { cursor: zoom-in; }
@@ -1048,16 +1048,25 @@ select.bare { -webkit-appearance: none; appearance: none; }
 /* Celular horizontal: el 4:5 no pasa de la pantalla. En vertical va a sangre. */
 @media (max-width: 767px) and (orientation: landscape) {
   .gallery-stage { max-width: calc(70svh * 0.8); margin-inline: auto; }
+  .pdp-rail { width: 100%; max-width: calc(70svh * 0.8 + 32px); margin-inline: auto; }
 }
-/* Puntos de la galeria en movil. Sin display aqui: lo manda md:hidden */
-.pdp-dots i { width: 6px; height: 6px; border-radius: 9999px; background: rgba(255,255,255,.65); box-shadow: 0 0 0 1px rgba(21,23,28,.25); transition: background-color .2s; }
-.pdp-dots i.on { background: var(--color-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
+/* Celular con varias fotos: miniaturas debajo y foto un poco mas baja, para que
+   el nombre y el precio sigan en la primera pantalla. */
+@media (max-width: 767px) {
+  .pdp-gallery.has-rail { display: flex; flex-direction: column; }
+  .pdp-gallery.has-rail .gallery-stage { aspect-ratio: 8 / 9; }
+  .pdp-rail { order: 2; margin-bottom: -10px; }
+  .pdp-rail .thumb-rail { gap: 8px; padding: 10px 16px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .pdp-rail .thumb-rail::-webkit-scrollbar { display: none; }
+}
+/* Foto que sale durante el deslizamiento (product.js) */
+.gallery-stage .stage-old { position: absolute; top: 0; left: 0; pointer-events: none; }
 
 .thumb-rail { display: flex; gap: 10px; }
 .thumb-rail .thumb { position: relative; width: 100%; aspect-ratio: 4/5; border-radius: 6px; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(10,10,15,.1); transition: border-color .25s, transform .25s; }
-/* Misma razon: la tira se comia otros 115px antes del precio. */
-@media (max-width: 767px) { .thumb-rail .thumb { width: 60px; } }
+@media (max-width: 767px) { .thumb-rail .thumb { width: 56px; } }
 .thumb-rail .thumb img { width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; }
+.thumb-rail .thumb:active { transform: scale(.95); transition: transform .1s var(--ease-out-strong); }
 .thumb-rail .thumb.active { border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
 .thumb-rail .thumb:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 @media (hover: hover) { .thumb-rail .thumb:hover { transform: translateY(-2px); border-color: var(--color-ink); } }
@@ -1312,7 +1321,7 @@ h2[tabindex="-1"]:focus-visible { outline: none; }
 .press { transition: transform .4s var(--spring), background-color .2s, color .2s, border-color .2s; }
 .press:active { transform: scale(.97); transition: transform .1s var(--ease-out-strong), background-color .2s, color .2s, border-color .2s; }
 /* Estos ya responden al toque (se hunden o se deslizan): sin el recuadro gris del navegador encima */
-.press, .chip, .adm-btn, .btn-scale, .stage-btn, .qa-btn, .size-pill, .swatch-btn { -webkit-tap-highlight-color: transparent; }
+.press, .chip, .adm-btn, .btn-scale, .stage-btn, .qa-btn, .size-pill, .swatch-btn, .thumb { -webkit-tap-highlight-color: transparent; }
 
 /* Buscador del header: el campo ocupa el lugar del menu y el panel baja del header */
 .hs-form { display: none; }

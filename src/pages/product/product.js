@@ -1,5 +1,5 @@
 import { getState, addToCart, trackProductView, getProductById } from '../../store/index.js'
-import { findProductByPath, fitNote, productPath, sortSizes, displayName, productBrand, productModel, galleryDots } from '../../utils/productCopy.js'
+import { findProductByPath, fitNote, productPath, sortSizes, displayName, productBrand, productModel } from '../../utils/productCopy.js'
 import { openLightbox } from './lightbox.js'
 import { isInStock } from '../../utils/stock.js'
 import { navigate, normalizePath } from '../../core/router.js'
@@ -15,7 +15,7 @@ import { flyToCart, lockScroll, unlockScroll } from '../../utils/dom.js'
 import { pageNotFound } from '../notFound/notFound.js'
 import { findSizeGuide, measuresFor, guideLabel, rowsForProduct } from '../../utils/sizeGuides.js'
 import { colorHex } from '../../utils/colors.js'
-import { magnetic, glidePill } from '../../utils/motion.js'
+import { magnetic, glidePill, reducedMotion } from '../../utils/motion.js'
 import { promoStyle } from '../../utils/promotions.js'
 
 /* ── Name formatting: last word → brand color ── */
@@ -299,8 +299,8 @@ export function pageProduct(initialState) {
                  el LCP — que acababa ganando el texto del marquee. El resto de
                  la pagina, mas abajo, conserva la animacion. -->
             <div class="lg:col-span-6">
-              <div class="relative pdp-gallery max-md:-mx-4 sm:max-md:-mx-6">
-                ${images.length > 1 ? `<div class="pdp-rail max-md:hidden"><div class="thumb-rail" id="pdp-thumbs"></div></div>` : ''}
+              <div class="relative pdp-gallery${images.length > 1 ? ' has-rail' : ''} max-md:-mx-4 sm:max-md:-mx-6">
+                ${images.length > 1 ? `<div class="pdp-rail"><div class="thumb-rail" id="pdp-thumbs"></div></div>` : ''}
                 <div class="pdp-stage-wrap min-w-0">
                 <!-- Stage -->
                 <div class="gallery-stage${isPerfume ? ' !bg-white is-contain' : ''}" id="pdp-stage">
@@ -312,7 +312,6 @@ export function pageProduct(initialState) {
                     </button>
                   </div>
                   <button type="button" id="pdp-open-viewer" class="stage-btn md:hidden absolute left-4 top-4 z-10 w-11 h-11 rounded-full flex items-center justify-center text-[18px] leading-none" aria-label="Ver en grande"><span aria-hidden="true">⤢</span></button>
-                  ${images.length > 1 ? `<div id="pdp-dots" class="pdp-dots absolute bottom-3 inset-x-0 z-10 flex justify-center gap-1.5 pointer-events-none md:hidden" aria-hidden="true">${galleryDots(images.length)}</div>` : ''}
                 </div>
                 </div>
               </div>
@@ -536,7 +535,6 @@ export function pageProduct(initialState) {
       const stage = root.querySelector('#pdp-stage')
       const stageImg = root.querySelector('#pdp-stage-img')
       const thumbsEl = root.querySelector('#pdp-thumbs')
-      const dotsEl = root.querySelector('#pdp-dots')
 
       // El escenario toma la proporción de la foto principal: así la llena
       // entera sin recortarla (zapatos 1:1, ropa 3:4, algún short 4:3). Solo la
@@ -550,8 +548,8 @@ export function pageProduct(initialState) {
       }
       // Fotos cuadradas u horizontales (botas, zapatos; w/h > 0.9) se ven enteras en el 4:5
       // del celular, no recortadas: se decide por foto al cargar. Perfumes siempre enteros.
-      const fitFit = () => {
-        const { naturalWidth: w, naturalHeight: h } = stageImg
+      const fitFit = (img = stageImg) => {
+        const { naturalWidth: w, naturalHeight: h } = img
         if (w && h) stage.classList.toggle('is-contain', isPerfume || w / h > 0.9)
       }
       stageImg.addEventListener('load', () => { fitStage(); fitFit() })
@@ -564,6 +562,9 @@ export function pageProduct(initialState) {
         const r = rail.getBoundingClientRect(), t = b.getBoundingClientRect()
         if (t.top < r.top) rail.scrollTop += t.top - r.top
         else if (t.bottom > r.bottom) rail.scrollTop += t.bottom - r.bottom
+        // En celular la tira es horizontal
+        if (t.left < r.left + 16) rail.scrollLeft += t.left - r.left - 16
+        else if (t.right > r.right - 16) rail.scrollLeft += t.right - r.right + 16
       }
       function paintThumbs() {
         if (!thumbsEl) return
@@ -580,14 +581,49 @@ export function pageProduct(initialState) {
             <img src="${escapeHtml(String(img))}" alt="thumb ${i + 1}" loading="lazy" decoding="async" class="${isPerfume ? 'object-contain p-1' : ''}"/>
           </button>
         `).join('')
-        thumbsEl.querySelectorAll('.thumb').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.i))))
+        thumbsEl.querySelectorAll('.thumb').forEach(b => b.addEventListener('click', () => {
+          const n = Number(b.dataset.i)
+          go(n, Math.sign(n - idx))
+        }))
       }
 
-      function go(i) {
-        idx = (i + images.length) % images.length
-        stageImg.src = images[idx]
-        dotsEl?.querySelectorAll('i').forEach((d, n) => d.classList.toggle('on', n === idx))
+      // Desliza la foto nueva y saca la anterior hacia el lado contrario.
+      // dir: 1 avanza, -1 regresa, 0 sin animación (teclado y al cerrar el visor)
+      let endSlide = null
+      function slideTo(src, dir) {
+        endSlide?.()
+        const old = document.createElement('img')
+        old.src = stageImg.src
+        old.alt = ''
+        old.className = 'stage-main stage-old'
+        old.style.objectFit = getComputedStyle(stageImg).objectFit // is-contain puede cambiar con la nueva
+        stage.appendChild(old)
+        stageImg.src = src
+        const opts = { duration: 320, easing: 'cubic-bezier(.23, 1, .32, 1)' }
+        const out = old.animate([{ transform: 'none' }, { transform: `translateX(${-100 * dir}%)` }], { ...opts, fill: 'forwards' })
+        const inn = stageImg.animate([{ transform: `translateX(${100 * dir}%)` }, { transform: 'none' }], opts)
+        endSlide = () => { endSlide = null; inn.cancel(); out.cancel(); old.remove() }
+        out.onfinish = endSlide
+      }
+      function go(i, dir = 0) {
+        const n = (i + images.length) % images.length
+        idx = n
         paintThumbs()
+        if (!dir || reducedMotion() || stage.classList.contains('zoomed')) {
+          endSlide?.()
+          stageImg.src = images[n]
+          return
+        }
+        // Se espera a que la foto esté lista para no deslizar un cuadro vacío
+        const next = new Image()
+        next.src = images[n]
+        const show = () => {
+          if (idx !== n || !stage.isConnected || stageImg.getAttribute('src') === images[n]) return
+          slideTo(images[n], dir)
+          fitFit(next)
+        }
+        next.decode().then(show, show)
+        setTimeout(show, 1500) // internet lento: cambia aunque no haya terminado de cargar
       }
 
       const onKey = (e) => {
@@ -615,7 +651,7 @@ export function pageProduct(initialState) {
           const dy = e.changedTouches[0].clientY - sy
           if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return
           swiped = true
-          go(dx < 0 ? idx + 1 : idx - 1)
+          dx < 0 ? go(idx + 1, 1) : go(idx - 1, -1)
         }, { passive: true })
       }
 

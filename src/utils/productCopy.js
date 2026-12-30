@@ -60,12 +60,6 @@ export function displayName(name) {
   return productModel(name).replace(/\.+$/, '').trim().replace(/\s+\d{5,}$/, '').trim()
 }
 
-/** Puntos de la galeria en movil; el primero va activo. Vacio con una sola foto. */
-export function galleryDots(count) {
-  if (count < 2) return ''
-  return Array.from({ length: count }, (_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')
-}
-
 export function typeSingular(type) {
   return TYPE_SINGULAR[type] || 'Prenda'
 }
